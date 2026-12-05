@@ -77,7 +77,9 @@ cat script.js | qpsc -o output.png
 
 ## Development
 
-- Requires Meson, ninja and curl to compile the project.
+The core (`libquickps`, `qpsc`, `qps.so`) is written in plain, libc-agnostic **C23 + POSIX.1-2008** (GTest is used for unit tests, and Blend2D/AsmJit are built as C++20 subprojects).
+
+- Requires Meson, ninja, a C23/C++20 compiler (`clang` 20+ or `gcc` 15+), and `curl` to compile the project.
 
 ```bash
 git clone git@github.com:keisrk/quickps.git
@@ -86,6 +88,16 @@ CC=clang-20 CXX=clang++-20 meson setup build
 meson compile -C build
 meson test -C build
 ```
+
+### Formal Verification (CBMC)
+
+If [CBMC](https://www.cprover.org/cbmc/) is installed, `meson test -C build` automatically runs the bounded model checking harnesses in `verify/` (checking buffer bounds, pointer safety, division by zero, signed/unsigned overflow, and parser invariants for `base64`, CSS `color`, and CSS `font` parsing):
+
+```bash
+meson test -C build "cbmc base64" "cbmc color parser" "cbmc font parser"
+```
+
+### Integration Tests
 
 Optionally, activate a Python virtual environment and run more tests in `examples`
 directory.

@@ -1,13 +1,18 @@
 #ifndef PAPER_H_
 #define PAPER_H_
 
-#include <cstdint>
-#include <span>
-#include <string_view>
+#include <stddef.h>
+#include <stdint.h>
 
-namespace paper {
-std::span<const uint8_t> GetByteCode();
-std::string_view GetSource();
-}  // namespace paper
+#ifdef __cplusplus
+extern "C" {
+#endif
 
-#endif  // PAPER_H_
+const uint8_t *paper_get_bytecode(size_t *out_len);
+const char *paper_get_source(size_t *out_len);
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif /* PAPER_H_ */

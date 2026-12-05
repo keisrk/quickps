@@ -1,29 +1,29 @@
+quickjs_headers_dep = quickjs_dep.partial_dependency(
+    includes: true,
+    compile_args: true,
+)
+
 src = files(
-    'color.cpp',
-    'context.cpp',
-    'facade.cpp',
-    'font.cpp',
-    'image.cpp',
-    'state.cpp',
-    'style.cpp',
+    'base64.c',
+    'color.c',
+    'context.c',
+    'font.c',
+    'font_parse.c',
+    'image.c',
+    'facade.c',
+    'style.c',
 )
 
 canvas = library(
     'canvas',
     src,
+    c_args: ['--embed-dir=' + meson.project_source_root()],
     include_directories: inc,
-    cpp_args: [
-        '-Wno-c23-extensions',
-        '--embed-dir=@0@'.format(
-            meson.project_source_root()
-            / 'subprojects/blend2d/blend2d-testing/resources',
-        ),
-    ],
-    dependencies: [blend2d_dep, quickjsmm_dep],
+    dependencies: [blend2d_dep, quickjs_headers_dep, m_dep],
 )
 
 canvas_dep = declare_dependency(
     include_directories: inc,
     link_with: [canvas],
-    dependencies: [blend2d_dep, quickjsmm_dep],
+    dependencies: [blend2d_dep, quickjs_headers_dep, m_dep],
 )

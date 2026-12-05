@@ -1,21 +1,22 @@
 project(
     'quickps',
-    'cpp',
+    'c', 'cpp',
     version: '0.3.0',
     default_options: [
         'warning_level=3',
-        'cpp_std=c++26',
+        'c_std=c23',
+        'cpp_std=c++20',
         'python.install_env=auto',
         'default_library=static',
-        'cpp_args=-stdlib=libc++',
-        'cpp_link_args=-stdlib=libc++',
         'force_fallback_for=gtest',
         'b_lundef=false',
     ],
 )
 
-add_project_arguments(['-stdlib=libc++', '-D_LIBCPP_REGEX'], language: 'cpp')
-add_project_link_arguments(['-stdlib=libc++'], language: 'cpp')
+add_project_arguments(['-D_XOPEN_SOURCE=700'], language: 'c')
+
+cc = meson.get_compiler('c')
+m_dep = cc.find_library('m', required: false)
 
 blend2d_dep = dependency('blend2d')
 gtest_dep = dependency('gtest_main', fallback: ['gtest', 'gtest_main_dep'])
@@ -27,6 +28,7 @@ subdir('libquickps')
 subdir('quickps')
 subdir('quickps-core')
 subdir('examples')
+subdir('verify')
 
 add_test_setup(
     'default',

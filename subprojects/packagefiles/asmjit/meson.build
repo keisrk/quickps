@@ -1,5 +1,5 @@
 project('asmjit', 'cpp',
-  default_options : ['cpp_std=c++26']
+  default_options : ['cpp_std=c++20']
 )
 
 inc = include_directories('.', is_system : true)

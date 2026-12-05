@@ -1,5 +1,5 @@
-project('quickjs', 'c',  version : '2026-06-04')
-inc = include_directories('.')
+project('quickjs', 'c', version : '2026-06-04')
+inc = include_directories('.', is_system : true)
 cc = meson.get_compiler('c')
 m_dep = cc.find_library('m')
 dl_dep = dependency('dl')
@@ -19,6 +19,7 @@ extra_args = [
 
 quickjs = both_libraries('quickjs', src,
   c_args : extra_args,
+  override_options : ['c_std=gnu11'],
   dependencies: [m_dep, dl_dep, thread_dep])
 
 quickjs_dep = declare_dependency(
@@ -30,6 +31,7 @@ qjs = executable('qjs',
   'quickjs-libc.c',
   'repl_stub.c',
   c_args : extra_args,
+  override_options : ['c_std=gnu11'],
   dependencies : [quickjs_dep, m_dep, dl_dep, thread_dep],
   export_dynamic : true,
   native : true,
@@ -40,6 +42,7 @@ compile_bc = executable('compile_bc',
   'compile_bc.c',
   'quickjs-libc.c',
   c_args : extra_args,
+  override_options : ['c_std=gnu11'],
   dependencies : [quickjs_dep, m_dep, dl_dep, thread_dep],
   native : true,
 )

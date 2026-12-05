@@ -1,18 +1,22 @@
 #include <gtest/gtest.h>
-#include <paperjs/paper.h>
+#include <libquickps/quickps.h>
 
-#include <libquickps/quickps.hpp>
+#include <cstdlib>
+#include <filesystem>
+#include <string>
+#include <vector>
 
 namespace {
-using namespace quickps;
 
 class E2eTest : public ::testing::Test {
  protected:
-  E2eTest() : qps_() {}
-  void SetUp() override { qps_.Init(); }
-  void TearDown() override { qps_.Terminate(); }
+  void SetUp() override {
+    ASSERT_TRUE(qps_init(&qps_));
+    JS_SetMaxStackSize(qps_.rt, 2u * 1024u * 1024u);
+  }
+  void TearDown() override { qps_terminate(&qps_); }
 
-  QuickPs qps_;
+  qps_t qps_{};
 };
 
 const char *kSource = R"(
@@ -26,42 +30,52 @@ const char *kSource = R"(
     first.style = style;
 
     var path = new Path();
-    // Give the stroke a color
     path.strokeColor = new Color(74, 21, 173);
     var start = new Point(100, 100);
-    // Move to start and draw a line from there
     path.moveTo(start);
-    // Note the plus operator on Point objects.
-    // PaperScript does that for us, and much more!
     path.lineTo(start + [ 100, -50 ]);
 )";
 
 TEST_F(E2eTest, AllTheWay) {
-  auto scope = qps_.CreatePaperScope();
-  auto canvas = scope.Inject().CreateCanvas(640, 480);
-  auto *canvas_ptr = qps_.ctx().GetOpaque<canvas::Canvas>(canvas.value);
-  auto engine = scope.SetUp(canvas);
-  auto exe = engine.Compile(kSource);
-  engine.Execute(exe);
-  EXPECT_TRUE(true);
+  JSValue canvas = JS_UNDEFINED;
+  ASSERT_TRUE(qps_create_canvas(&qps_, 640, 480, &canvas));
+  qps_canvas_t *cvs = qps_js_get_canvas(qps_.ctx, canvas);
+  ASSERT_NE(cvs, nullptr);
 
-  std::filesystem::path output = "output.png";
-  canvas_ptr->Write(output);
+  JSValue scope = JS_UNDEFINED;
+  ASSERT_TRUE(qps_setup(&qps_, canvas, &scope));
+  JSValue code = JS_UNDEFINED;
+  ASSERT_TRUE(qps_compile(&qps_, kSource, &code));
+  ASSERT_TRUE(qps_execute(&qps_, scope, code));
+
+  EXPECT_TRUE(qps_canvas_write(cvs, "output.png"));
+
+  JS_FreeValue(qps_.ctx, code);
+  JS_FreeValue(qps_.ctx, scope);
 }
 
 TEST_F(E2eTest, ExportSvg) {
-  auto scope = qps_.CreatePaperScope();
-  auto canvas = scope.Inject().CreateCanvas(640, 480);
-  auto engine = scope.SetUp(canvas);
-  auto exe = engine.Compile(kSource);
-  engine.Execute(exe);
+  JSValue canvas = JS_UNDEFINED;
+  ASSERT_TRUE(qps_create_canvas(&qps_, 640, 480, &canvas));
+  JSValue scope = JS_UNDEFINED;
+  ASSERT_TRUE(qps_setup(&qps_, canvas, &scope));
+  JSValue code = JS_UNDEFINED;
+  ASSERT_TRUE(qps_compile(&qps_, kSource, &code));
+  ASSERT_TRUE(qps_execute(&qps_, scope, code));
 
-  auto svg = engine.ExportSVG();
+  char *svg_cstr = nullptr;
+  ASSERT_TRUE(qps_export_svg(&qps_, scope, &svg_cstr));
+  std::string svg(svg_cstr);
+  free(svg_cstr);
+
   EXPECT_NE(svg.find("<svg"), std::string::npos);
   EXPECT_NE(svg.find("xmlns=\"http://www.w3.org/2000/svg\""),
             std::string::npos);
   EXPECT_NE(svg.find("</svg>"), std::string::npos);
   EXPECT_NE(svg.find("<path"), std::string::npos);
+
+  JS_FreeValue(qps_.ctx, code);
+  JS_FreeValue(qps_.ctx, scope);
 }
 
 TEST_F(E2eTest, PointTextFillAndStroke) {
@@ -80,15 +94,19 @@ TEST_F(E2eTest, PointTextFillAndStroke) {
     });
   )";
 
-  auto scope = qps_.CreatePaperScope();
-  auto canvas = scope.Inject().CreateCanvas(300, 150);
-  auto *canvas_ptr = qps_.ctx().GetOpaque<canvas::Canvas>(canvas.value);
-  auto engine = scope.SetUp(canvas);
-  auto exe = engine.Compile(kTextSource);
-  engine.Execute(exe);
+  JSValue canvas = JS_UNDEFINED;
+  ASSERT_TRUE(qps_create_canvas(&qps_, 300, 150, &canvas));
+  qps_canvas_t *cvs = qps_js_get_canvas(qps_.ctx, canvas);
+  ASSERT_NE(cvs, nullptr);
+
+  JSValue scope = JS_UNDEFINED;
+  ASSERT_TRUE(qps_setup(&qps_, canvas, &scope));
+  JSValue code = JS_UNDEFINED;
+  ASSERT_TRUE(qps_compile(&qps_, kTextSource, &code));
+  ASSERT_TRUE(qps_execute(&qps_, scope, code));
 
   BLImageData data{};
-  ASSERT_EQ(canvas_ptr->Impl().get_data(&data), BL_SUCCESS);
+  ASSERT_EQ(bl_image_get_data(qps_canvas_surface(cvs), &data), BL_SUCCESS);
   const auto *pixels = static_cast<const uint32_t *>(data.pixel_data);
   const auto stride = data.stride / sizeof(uint32_t);
 
@@ -109,6 +127,9 @@ TEST_F(E2eTest, PointTextFillAndStroke) {
   }
   EXPECT_GT(red_stroke_pixels, 50U);
   EXPECT_GT(white_fill_pixels, 50U);
+
+  JS_FreeValue(qps_.ctx, code);
+  JS_FreeValue(qps_.ctx, scope);
 }
 
 TEST_F(E2eTest, RasterCreationAndPixelManipulation) {
@@ -122,11 +143,16 @@ TEST_F(E2eTest, RasterCreationAndPixelManipulation) {
     }
   )";
 
-  auto scope = qps_.CreatePaperScope();
-  auto canvas = scope.Inject().CreateCanvas(100, 100);
-  auto engine = scope.SetUp(canvas);
-  auto exe = engine.Compile(kRasterSource);
-  engine.Execute(exe);
+  JSValue canvas = JS_UNDEFINED;
+  ASSERT_TRUE(qps_create_canvas(&qps_, 100, 100, &canvas));
+  JSValue scope = JS_UNDEFINED;
+  ASSERT_TRUE(qps_setup(&qps_, canvas, &scope));
+  JSValue code = JS_UNDEFINED;
+  ASSERT_TRUE(qps_compile(&qps_, kRasterSource, &code));
+  ASSERT_TRUE(qps_execute(&qps_, scope, code));
+
+  JS_FreeValue(qps_.ctx, code);
+  JS_FreeValue(qps_.ctx, scope);
 }
 
 TEST_F(E2eTest, RasterFromDataUrl) {
@@ -145,11 +171,16 @@ TEST_F(E2eTest, RasterFromDataUrl) {
     }
   )";
 
-  auto scope = qps_.CreatePaperScope();
-  auto canvas = scope.Inject().CreateCanvas(100, 100);
-  auto engine = scope.SetUp(canvas);
-  auto exe = engine.Compile(kRasterDataUrlSource);
-  engine.Execute(exe);
+  JSValue canvas = JS_UNDEFINED;
+  ASSERT_TRUE(qps_create_canvas(&qps_, 100, 100, &canvas));
+  JSValue scope = JS_UNDEFINED;
+  ASSERT_TRUE(qps_setup(&qps_, canvas, &scope));
+  JSValue code = JS_UNDEFINED;
+  ASSERT_TRUE(qps_compile(&qps_, kRasterDataUrlSource, &code));
+  ASSERT_TRUE(qps_execute(&qps_, scope, code));
+
+  JS_FreeValue(qps_.ctx, code);
+  JS_FreeValue(qps_.ctx, scope);
 }
 
 static std::filesystem::path FindSmileyPngPath() {
@@ -176,7 +207,6 @@ TEST_F(E2eTest, RasterFromSmileyPngFile) {
   auto smiley_path = FindSmileyPngPath();
   ASSERT_TRUE(std::filesystem::exists(smiley_path));
 
-  // 1. Direct filesystem paths in PaperScript are disallowed for security.
   std::string disallowed_source =
       "var unauth = new Raster('" + smiley_path.string() +
       "');\n"
@@ -184,8 +214,7 @@ TEST_F(E2eTest, RasterFromSmileyPngFile) {
       "  throw new Error('Direct filesystem read should be disallowed');\n"
       "}\n";
 
-  // 2. Pre-registered images via host API resolve properly.
-  qps_.RegisterImage("smiley", smiley_path);
+  ASSERT_TRUE(qps_register_image(&qps_, "smiley", smiley_path.c_str()));
 
   std::string source =
       disallowed_source +
@@ -204,11 +233,19 @@ TEST_F(E2eTest, RasterFromSmileyPngFile) {
       "  throw new Error('Eye color mismatch: ' + eye);\n"
       "}\n";
 
-  auto scope = qps_.CreatePaperScope();
-  auto canvas = scope.Inject().CreateCanvas(200, 200);
-  auto engine = scope.SetUp(canvas);
-  auto exe = engine.Compile(source);
-  engine.Execute(exe);
+  JSValue canvas = JS_UNDEFINED;
+  ASSERT_TRUE(qps_create_canvas(&qps_, 200, 200, &canvas));
+  JSValue scope = JS_UNDEFINED;
+  ASSERT_TRUE(qps_setup(&qps_, canvas, &scope));
+  JSValue code = JS_UNDEFINED;
+  ASSERT_TRUE(qps_compile(&qps_, source.c_str(), &code));
+  if (!qps_execute(&qps_, scope, code)) {
+    qps_dump_error(qps_.ctx, stderr);
+    FAIL() << "QuickJS exception thrown";
+  }
+
+  JS_FreeValue(qps_.ctx, code);
+  JS_FreeValue(qps_.ctx, scope);
 }
 
 }  // namespace

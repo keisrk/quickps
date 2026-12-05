@@ -1,17 +1,17 @@
 qps_so_link_args = ['-Wl,--exclude-libs,ALL']
-if get_option('b_sanitize') == 'none'
-    qps_so_link_args += ['-static-libstdc++', '-static-libgcc']
+if get_option('b_sanitize') == 'none' and cc.has_link_argument('-static-libgcc')
+    qps_so_link_args += ['-static-libgcc']
 endif
 
 # Native QuickJS C-Module (qps.so) for stock qjs interpreter
 qps_so = shared_module(
     'qps',
-    'module.cpp',
+    ['module.c', '../libquickps/logger.c'],
     name_prefix: '',
     gnu_symbol_visibility: 'hidden',
-    cpp_args: ['-Wno-c99-extensions', '-Wno-unused-parameter'],
+    include_directories: inc,
     link_args: qps_so_link_args,
-    dependencies: [canvas_dep, quickjsmm_dep, paperjs_core_dep],
+    dependencies: [canvas_dep, paperjs_core_dep],
     install: true,
 )
 

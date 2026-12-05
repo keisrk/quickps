@@ -1,70 +1,80 @@
 #include <gtest/gtest.h>
+#include <libquickps/quickps.h>
 
-#include <libquickps/quickps.hpp>
+#include <cstdlib>
+#include <filesystem>
 
 namespace {
 
-using namespace quickps;
-
 class QuickPsTest : public ::testing::Test {
  protected:
-  QuickPsTest() : qps_() {}
-  void SetUp() override { qps_.Init(); }
-  void TearDown() override { qps_.Terminate(); }
+  void SetUp() override {
+    ASSERT_TRUE(qps_init(&qps_));
+    JS_SetMaxStackSize(qps_.rt, 2u * 1024u * 1024u);
+  }
+  void TearDown() override { qps_terminate(&qps_); }
 
-  QuickPs qps_;
+  qps_t qps_{};
 };
 
 TEST_F(QuickPsTest, Init) {
-  auto scope = qps_.CreatePaperScope();
-  EXPECT_NE(&scope, nullptr);
-  auto canvas = scope.Inject().CreateCanvas(640, 480);
+  JSValue canvas = JS_UNDEFINED;
+  ASSERT_TRUE(qps_create_canvas(&qps_, 640, 480, &canvas));
 
-  auto canvas_ctor = qps_.ctx().GetGlobalThis().Get("self").Get("window").Get(
-      "HTMLCanvasElement");
+  JSValue global = JS_GetGlobalObject(qps_.ctx);
+  JSValue self = JS_GetPropertyStr(qps_.ctx, global, "self");
+  JSValue window = JS_GetPropertyStr(qps_.ctx, self, "window");
+  JSValue ctor = JS_GetPropertyStr(qps_.ctx, window, "HTMLCanvasElement");
+  EXPECT_TRUE(JS_IsInstanceOf(qps_.ctx, canvas, ctor));
+  JS_FreeValue(qps_.ctx, ctor);
+  JS_FreeValue(qps_.ctx, window);
+  JS_FreeValue(qps_.ctx, self);
+  JS_FreeValue(qps_.ctx, global);
 
-  auto is_instanceof_canvas = JS_IsInstanceOf(
-      qps_.ctx().cobj(), canvas.value.cobj(), canvas_ctor.cobj());
-  EXPECT_TRUE(is_instanceof_canvas);
+  JSValue scope = JS_UNDEFINED;
+  ASSERT_TRUE(qps_setup(&qps_, canvas, &scope));
+  JS_FreeValue(qps_.ctx, scope);
+}
 
-  auto engine = scope.SetUp(canvas);
-  EXPECT_NE(&engine, nullptr);
+struct DrawnState {
+  int width = 0;
+  int height = 0;
+};
+
+static void OnDrawRecord(qps_canvas_t *cvs, void *ud) {
+  auto *st = static_cast<DrawnState *>(ud);
+  st->width = qps_canvas_width(cvs);
+  st->height = qps_canvas_height(cvs);
 }
 
 TEST_F(QuickPsTest, DefineScope) {
-  int drawn_width = 0;
-  int drawn_height = 0;
+  DrawnState state;
+  qps_scope_config_t cfg = {};
+  cfg.width = 800;
+  cfg.height = 600;
+  cfg.on_draw = OnDrawRecord;
+  cfg.on_draw_user_data = &state;
 
-  ScopeConfig config{
-      .width = 800,
-      .height = 600,
-      .on_draw =
-          [&](canvas::Canvas &cvs) {
-            drawn_width = cvs.width();
-            drawn_height = cvs.height();
-          },
-  };
-  auto scope = qps_.CreatePaperScope();
-  auto canvas = scope.DefineScope(config);
+  JSValue canvas = JS_UNDEFINED;
+  ASSERT_TRUE(qps_define_scope(&qps_, &cfg, &canvas));
 
-  auto canvas_ctor = qps_.ctx().GetGlobalThis().Get("self").Get("window").Get(
-      "HTMLCanvasElement");
-  auto is_instanceof_canvas = JS_IsInstanceOf(
-      qps_.ctx().cobj(), canvas.value.cobj(), canvas_ctor.cobj());
-  EXPECT_TRUE(is_instanceof_canvas);
+  JSValue scope = JS_UNDEFINED;
+  ASSERT_TRUE(qps_setup(&qps_, canvas, &scope));
 
-  auto engine = scope.SetUp(canvas);
-  EXPECT_NE(&engine, nullptr);
+  JSValue code = JS_UNDEFINED;
+  ASSERT_TRUE(qps_compile(
+      &qps_, "var p = new Path.Circle([100, 100], 50); p.fillColor = 'red';",
+      &code));
+  ASSERT_TRUE(qps_execute(&qps_, scope, code));
+  EXPECT_EQ(state.width, 800);
+  EXPECT_EQ(state.height, 600);
 
-  auto exe = engine.Compile(
-      "var p = new Path.Circle([100, 100], 50); p.fillColor = 'red';");
-  engine.Execute(exe);
-  EXPECT_EQ(drawn_width, 800);
-  EXPECT_EQ(drawn_height, 600);
+  JS_FreeValue(qps_.ctx, code);
+  JS_FreeValue(qps_.ctx, scope);
 }
 
 TEST_F(QuickPsTest, RegisterImageAndResolveViaRaster) {
-  auto smiley_path = std::filesystem::path("examples/smiley.png");
+  std::filesystem::path smiley_path("examples/smiley.png");
   if (!std::filesystem::exists(smiley_path)) {
     if (const char *src_root = std::getenv("MESON_SOURCE_ROOT")) {
       smiley_path = std::filesystem::path(src_root) / "examples" / "smiley.png";
@@ -74,11 +84,12 @@ TEST_F(QuickPsTest, RegisterImageAndResolveViaRaster) {
   }
   ASSERT_TRUE(std::filesystem::exists(smiley_path));
 
-  qps_.RegisterImage("smiley", smiley_path);
+  ASSERT_TRUE(qps_register_image(&qps_, "smiley", smiley_path.c_str()));
 
-  auto scope = qps_.CreatePaperScope();
-  auto canvas = scope.Inject().CreateCanvas(400, 400);
-  auto engine = scope.SetUp(canvas);
+  JSValue canvas = JS_UNDEFINED;
+  ASSERT_TRUE(qps_create_canvas(&qps_, 400, 400, &canvas));
+  JSValue scope = JS_UNDEFINED;
+  ASSERT_TRUE(qps_setup(&qps_, canvas, &scope));
 
   const char *kScript = R"(
     var img = document.getElementById('smiley');
@@ -95,15 +106,15 @@ TEST_F(QuickPsTest, RegisterImageAndResolveViaRaster) {
     }
   )";
 
-  try {
-    auto exe = engine.Compile(kScript);
-    engine.Execute(exe);
-  } catch (const quickjs::Exception &) {
-    std::cerr << "QuickJS error: " << qps_.ctx() << std::endl;
+  JSValue code = JS_UNDEFINED;
+  ASSERT_TRUE(qps_compile(&qps_, kScript, &code));
+  if (!qps_execute(&qps_, scope, code)) {
+    qps_dump_error(qps_.ctx, stderr);
     FAIL() << "QuickJS exception thrown";
-  } catch (const std::exception &e) {
-    FAIL() << "C++ exception: " << e.what();
   }
+
+  JS_FreeValue(qps_.ctx, code);
+  JS_FreeValue(qps_.ctx, scope);
 }
 
 }  // namespace

@@ -1,130 +1,90 @@
 #include <gtest/gtest.h>
+#include <libquickps/canvas/facade.h>
 #include <paperjs/paper.h>
-
-#include <array>
-#include <libquickps/canvas/context.hpp>
-#include <libquickps/quickjsmm/context.hpp>
+#include <quickjs.h>
 
 namespace {
 
-using namespace quickps::quickjs;
-
 class PaperJsTest : public ::testing::Test {
  protected:
-  void SetUp() override { Runtime::Init(); }
-  void TearDown() override { Runtime::Terminate(); }
+  void SetUp() override {
+    rt_ = JS_NewRuntime();
+    ctx_ = JS_NewContext(rt_);
+    qps_register_canvas_module(ctx_);
+  }
+  void TearDown() override {
+    JS_FreeContext(ctx_);
+    JS_FreeRuntime(rt_);
+  }
+  JSRuntime *rt_ = nullptr;
+  JSContext *ctx_ = nullptr;
 };
 
 TEST_F(PaperJsTest, PaperJsGetByteCode) {
-  auto buf = paper::GetByteCode();
-  EXPECT_GT(buf.size(), 0);
+  size_t len = 0;
+  const uint8_t *buf = paper_get_bytecode(&len);
+  EXPECT_NE(buf, nullptr);
+  EXPECT_GT(len, 0U);
 }
 
 TEST_F(PaperJsTest, LoadByteCode) {
-  auto buf = paper::GetByteCode();
-  const auto &ctx = Runtime::CreateContext();
-  quickps::canvas::RegisterCanvasModule(*ctx);
+  size_t len = 0;
+  const uint8_t *buf = paper_get_bytecode(&len);
+  JSValue mod = JS_ReadObject(ctx_, buf, len, JS_READ_OBJ_BYTECODE);
+  ASSERT_FALSE(JS_IsException(mod));
+  EXPECT_EQ(JS_VALUE_GET_TAG(mod), JS_TAG_MODULE);
+  ASSERT_EQ(JS_ResolveModule(ctx_, mod), 0);
 
-  auto module = ctx->LoadModule(buf);
-  EXPECT_FALSE(module.IsException());
-  EXPECT_EQ(JS_VALUE_GET_TAG(module.cobj()), JS_TAG_MODULE);
-  JSModuleDef *m = static_cast<JSModuleDef *>(module.cobj().u.ptr);
-  EXPECT_NE(m, nullptr);
-  auto module_name_obj = JS_GetModuleName(ctx->cobj(), m);
-  const char *module_name = JS_AtomToCString(ctx->cobj(), module_name_obj);
-  EXPECT_STREQ(module_name, "paper-full.js");
+  auto *m = static_cast<JSModuleDef *>(JS_VALUE_GET_PTR(mod));
+  ASSERT_NE(m, nullptr);
+  JSAtom name_atom = JS_GetModuleName(ctx_, m);
+  const char *name = JS_AtomToCString(ctx_, name_atom);
+  EXPECT_STREQ(name, "paper-full.js");
+  JS_FreeCString(ctx_, name);
+  JS_FreeAtom(ctx_, name_atom);
 
-  JS_FreeCString(ctx->cobj(), module_name);
-  JS_FreeAtom(ctx->cobj(), module_name_obj);
-
-  auto module_eval = Value(JS_EvalFunction(ctx->cobj(), module.cobj()));
-  EXPECT_FALSE(module_eval.IsException());
-  EXPECT_EQ(JS_VALUE_GET_TAG(module_eval.cobj()), JS_TAG_OBJECT);
-  JS_FreeValue(ctx->cobj(), module_eval.cobj());
+  JSValue eval_ret = JS_EvalFunction(ctx_, mod);
+  EXPECT_FALSE(JS_IsException(eval_ret));
+  EXPECT_EQ(JS_VALUE_GET_TAG(eval_ret), JS_TAG_OBJECT);
+  JS_FreeValue(ctx_, eval_ret);
 }
 
-TEST_F(PaperJsTest, PaperScope) {
-  auto buf = paper::GetByteCode();
-  const auto &ctx = Runtime::CreateContext();
-  quickps::canvas::RegisterCanvasModule(*ctx);
-  auto module = ctx->LoadModule(buf);
-  JSModuleDef *m = static_cast<JSModuleDef *>(module.cobj().u.ptr);
-  auto module_eval = Value(JS_EvalFunction(ctx->cobj(), module.cobj()));
-  EXPECT_FALSE(module_eval.IsException());
-  JS_FreeValue(ctx->cobj(), module_eval.cobj());
+TEST_F(PaperJsTest, PaperScopeAndPaperScript) {
+  size_t len = 0;
+  const uint8_t *buf = paper_get_bytecode(&len);
+  JSValue mod = JS_ReadObject(ctx_, buf, len, JS_READ_OBJ_BYTECODE);
+  ASSERT_EQ(JS_ResolveModule(ctx_, mod), 0);
+  auto *m = static_cast<JSModuleDef *>(JS_VALUE_GET_PTR(mod));
+  JSValue eval_ret = JS_EvalFunction(ctx_, mod);
+  ASSERT_FALSE(JS_IsException(eval_ret));
+  JS_FreeValue(ctx_, eval_ret);
 
-  auto ns = Value(JS_GetModuleNamespace(ctx->cobj(), m));
-  EXPECT_FALSE(ns.IsException());
+  JSValue ns = JS_GetModuleNamespace(ctx_, m);
+  JSValue paper = JS_GetPropertyStr(ctx_, ns, "default");
+  JSValue scope = JS_GetPropertyStr(ctx_, paper, "PaperScope");
+  JSValue inject = JS_GetPropertyStr(ctx_, scope, "inject");
+  EXPECT_TRUE(JS_IsFunction(ctx_, inject));
 
-  auto paper = Value(JS_GetPropertyStr(ctx->cobj(), ns.cobj(), "default"));
-  EXPECT_FALSE(paper.IsException());
-  EXPECT_EQ(JS_VALUE_GET_TAG(paper.cobj()), JS_TAG_OBJECT);
+  JSValue inst = JS_CallConstructor(ctx_, scope, 0, nullptr);
+  ASSERT_FALSE(JS_IsException(inst));
+  JSValue setup = JS_GetPropertyStr(ctx_, inst, "setup");
+  EXPECT_TRUE(JS_IsFunction(ctx_, setup));
 
-  auto paper_scope =
-      Value(JS_GetPropertyStr(ctx->cobj(), paper.cobj(), "PaperScope"));
-  EXPECT_FALSE(paper_scope.IsException());
-  EXPECT_EQ(JS_VALUE_GET_TAG(paper_scope.cobj()), JS_TAG_OBJECT);
+  JSValue ps = JS_GetPropertyStr(ctx_, paper, "PaperScript");
+  JSValue compile = JS_GetPropertyStr(ctx_, ps, "compile");
+  JSValue execute = JS_GetPropertyStr(ctx_, ps, "execute");
+  EXPECT_TRUE(JS_IsFunction(ctx_, compile));
+  EXPECT_TRUE(JS_IsFunction(ctx_, execute));
 
-  auto inject =
-      Value(JS_GetPropertyStr(ctx->cobj(), paper_scope.cobj(), "inject"));
-  EXPECT_FALSE(inject.IsException());
-  EXPECT_TRUE(JS_IsFunction(ctx->cobj(), inject.cobj()));
-
-  auto paper_scope_instance =
-      Value(JS_CallConstructor(ctx->cobj(), paper_scope.cobj(), 0, nullptr));
-  EXPECT_FALSE(paper_scope_instance.IsException());
-  EXPECT_EQ(JS_VALUE_GET_TAG(paper_scope_instance.cobj()), JS_TAG_OBJECT);
-
-  auto setup = Value(
-      JS_GetPropertyStr(ctx->cobj(), paper_scope_instance.cobj(), "setup"));
-  EXPECT_FALSE(setup.IsException());
-  EXPECT_TRUE(JS_IsFunction(ctx->cobj(), setup.cobj()));
-
-  JS_FreeValue(ctx->cobj(), ns.cobj());
-  JS_FreeValue(ctx->cobj(), paper.cobj());
-  JS_FreeValue(ctx->cobj(), paper_scope.cobj());
-  JS_FreeValue(ctx->cobj(), inject.cobj());
-  JS_FreeValue(ctx->cobj(), paper_scope_instance.cobj());
-  JS_FreeValue(ctx->cobj(), setup.cobj());
-}
-
-TEST_F(PaperJsTest, PaperScript) {
-  auto buf = paper::GetByteCode();
-  const auto &ctx = Runtime::CreateContext();
-  quickps::canvas::RegisterCanvasModule(*ctx);
-  auto module = ctx->LoadModule(buf);
-  JSModuleDef *m = static_cast<JSModuleDef *>(module.cobj().u.ptr);
-  auto module_eval = Value(JS_EvalFunction(ctx->cobj(), module.cobj()));
-  EXPECT_FALSE(module_eval.IsException());
-  JS_FreeValue(ctx->cobj(), module_eval.cobj());
-
-  auto ns = Value(JS_GetModuleNamespace(ctx->cobj(), m));
-  EXPECT_FALSE(ns.IsException());
-
-  auto paper = Value(JS_GetPropertyStr(ctx->cobj(), ns.cobj(), "default"));
-  EXPECT_FALSE(paper.IsException());
-  EXPECT_EQ(JS_VALUE_GET_TAG(paper.cobj()), JS_TAG_OBJECT);
-
-  auto paper_script =
-      Value(JS_GetPropertyStr(ctx->cobj(), paper.cobj(), "PaperScript"));
-  EXPECT_FALSE(paper_script.IsException());
-  EXPECT_EQ(JS_VALUE_GET_TAG(paper_script.cobj()), JS_TAG_OBJECT);
-
-  auto compile =
-      Value(JS_GetPropertyStr(ctx->cobj(), paper_script.cobj(), "compile"));
-  EXPECT_FALSE(compile.IsException());
-  EXPECT_TRUE(JS_IsFunction(ctx->cobj(), compile.cobj()));
-
-  auto execute =
-      Value(JS_GetPropertyStr(ctx->cobj(), paper_script.cobj(), "execute"));
-  EXPECT_FALSE(execute.IsException());
-  EXPECT_TRUE(JS_IsFunction(ctx->cobj(), execute.cobj()));
-
-  JS_FreeValue(ctx->cobj(), ns.cobj());
-  JS_FreeValue(ctx->cobj(), paper.cobj());
-  JS_FreeValue(ctx->cobj(), paper_script.cobj());
-  JS_FreeValue(ctx->cobj(), compile.cobj());
-  JS_FreeValue(ctx->cobj(), execute.cobj());
+  JS_FreeValue(ctx_, execute);
+  JS_FreeValue(ctx_, compile);
+  JS_FreeValue(ctx_, ps);
+  JS_FreeValue(ctx_, setup);
+  JS_FreeValue(ctx_, inst);
+  JS_FreeValue(ctx_, inject);
+  JS_FreeValue(ctx_, scope);
+  JS_FreeValue(ctx_, paper);
+  JS_FreeValue(ctx_, ns);
 }
 
 }  // namespace

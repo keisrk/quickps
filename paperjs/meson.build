@@ -22,13 +22,9 @@ paperjs_full_bc = custom_target('paperjs_full_bc',
 )
 
 paperjs_full = library('paperjs_full',
-  'paper-full.cpp',
-  include_directories : inc,
-  cpp_args : [
-    '-Wno-c23-extensions',
-    '--embed-dir=paperjs',
-  ],
-  dependencies : declare_dependency(sources : paperjs_full_bc))
+  ['paper-full.c', paperjs_full_bc],
+  c_args : ['--embed-dir=' + meson.current_build_dir()],
+  include_directories : inc)
 
 paperjs_full_dep = declare_dependency(
   include_directories : inc,
@@ -45,13 +41,9 @@ paperjs_core_esm = custom_target('paperjs_core_esm',
 )
 
 paperjs_core = library('paperjs_core',
-  'paper-core.cpp',
-  include_directories : inc,
-  cpp_args : [
-    '-Wno-c23-extensions',
-    '--embed-dir=paperjs',
-  ],
-  dependencies : declare_dependency(sources : paperjs_core_esm))
+  ['paper-core.c', paperjs_core_esm],
+  c_args : ['--embed-dir=' + meson.current_build_dir()],
+  include_directories : inc)
 
 paperjs_core_dep = declare_dependency(
   include_directories : inc,

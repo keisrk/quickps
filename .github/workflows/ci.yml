@@ -46,8 +46,8 @@ jobs:
       - name: Run clang-tidy
         run: ninja -C build tidy
 
-      - name: Run unit, integration, and native module tests
-        run: meson test -C build --no-suite cbmc --print-errorlogs
+      - name: Run unit, integration, and native module tests (ASAN + UBSAN + LSAN)
+        run: meson test -C build --no-suite cbmc --setup=leakcheck --print-errorlogs
 
       - name: Run CBMC formal verification
         run: meson test -C build --suite cbmc --print-errorlogs

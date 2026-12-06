@@ -1,0 +1,3 @@
+# Upstream QuickJS subproject UBSAN suppressions under Clang 20.
+function:subprojects/quickjs/cutils.c
+shift-base:subprojects/quickjs/quickjs.c

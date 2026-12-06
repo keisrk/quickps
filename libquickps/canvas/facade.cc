@@ -1414,7 +1414,7 @@ static JSValue js_canvas_ctor(JSContext* ctx, JSValueConst new_target, int argc,
 static JSValue js_create_canvas(JSContext* ctx, JSValueConst this_val, int argc,
                                 JSValueConst* argv) {
   (void)this_val;
-  qps_log_debug("createCanvas");
+  qps::LogDebug("createCanvas");
   int32_t width = 300, height = 150;
   if (argc >= 1 && !JS_IsUndefined(argv[0])) {
     if (JS_ToInt32(ctx, &width, argv[0]) != 0) return JS_EXCEPTION;
@@ -1443,7 +1443,7 @@ static JSValue js_create_canvas(JSContext* ctx, JSValueConst this_val, int argc,
 static JSValue js_canvas_get_context(JSContext* ctx, JSValueConst this_val,
                                      int argc, JSValueConst* argv) {
   GET_CVS();
-  qps_log_debug("getContext");
+  qps::LogDebug("getContext");
   if (argc < 1) return JS_NULL;
   {
     qps::JsStrGuard kind(*ctx, argv[0]);

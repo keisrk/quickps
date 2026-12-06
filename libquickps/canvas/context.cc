@@ -1222,9 +1222,9 @@ qps_image_data_t qps_context_get_image_data(qps_context_t* ctx, int sx, int sy,
       &ctx->context, ctx->canvas != nullptr ? &ctx->canvas->surface : nullptr};
   qps::OwnedBuf<uint8_t> pixels;
   size_t len = 0;
-  qps_status_t err =
+  qps::Status err =
       qps::context_get_image_data(ref, sx, sy, sw, sh, pixels, len);
-  if (err == QPS_OK) {
+  if (err == qps::kOk) {
     out.data = pixels.release();
     out.data_len = len;
   }
@@ -1279,8 +1279,8 @@ double* qps_context_get_line_dash(const qps_context_t* ctx, size_t* out_count) {
                               nullptr};
   qps::OwnedBuf<double> segs;
   size_t count = 0;
-  qps_status_t err = qps::context_get_line_dash(ref, segs, count);
-  if (err != QPS_OK) {
+  qps::Status err = qps::context_get_line_dash(ref, segs, count);
+  if (err != qps::kOk) {
     return nullptr;
   }
   if (out_count != nullptr) {

@@ -26,7 +26,7 @@ QPS_EXPORT JSModuleDef* js_init_module_qps(JSContext* ctx,
   qps_register_canvas_module(ctx);
 
   size_t src_len = 0;
-  const char* src = paper_get_source(&src_len);
+  const char* src = qps::GetPaperSource(&src_len);
   qps::JsValGuard mod_val(
       *ctx, JS_Eval(ctx, src, src_len, module_name,
                     JS_EVAL_TYPE_MODULE | JS_EVAL_FLAG_COMPILE_ONLY));

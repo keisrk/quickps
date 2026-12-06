@@ -197,51 +197,51 @@ void CanvasBackend::set_line_dash(Context2dHandle& c2d, const double* segments,
   (void)count;
 }
 
-qps_status_t CanvasBackend::get_line_dash(const Context2dHandle& c2d,
-                                          OwnedBuf<double>& out_segs,
-                                          size_t& out_count) {
+qps::Status CanvasBackend::get_line_dash(const Context2dHandle& c2d,
+                                         OwnedBuf<double>& out_segs,
+                                         size_t& out_count) {
   (void)c2d;
   out_segs.reset();
   out_count = 0;
   uint32_t n = nondet_uint32();
   verify_assume(n <= 4u);
   if (n == 0) {
-    return QPS_OK;
+    return qps::kOk;
   }
   OwnedBuf<double> tmp(
       static_cast<double*>(malloc(static_cast<size_t>(n) * sizeof(double))));
   if (!tmp.ok()) {
-    return QPS_ERR_OOM;
+    return qps::kErrOom;
   }
   for (uint32_t i = 0; i < n; i++) {
     tmp[i] = 1.0;
   }
   out_segs.swap(tmp);
   out_count = n;
-  return QPS_OK;
+  return qps::kOk;
 }
 
-qps_status_t CanvasBackend::to_data_url(const CanvasHandle& cvs,
-                                        const char* type,
-                                        OwnedBuf<char>& out_url) {
+qps::Status CanvasBackend::to_data_url(const CanvasHandle& cvs,
+                                       const char* type,
+                                       OwnedBuf<char>& out_url) {
   (void)cvs;
   (void)type;
   out_url.reset();
   OwnedBuf<char> tmp(static_cast<char*>(malloc(8u)));
   if (!tmp.ok()) {
-    return QPS_ERR_OOM;
+    return qps::kErrOom;
   }
   tmp[0] = 'd';
   tmp[1] = '\0';
   out_url.swap(tmp);
-  return QPS_OK;
+  return qps::kOk;
 }
 
-qps_status_t CanvasBackend::write_file(const CanvasHandle& cvs,
-                                       const char* path) {
+qps::Status CanvasBackend::write_file(const CanvasHandle& cvs,
+                                      const char* path) {
   (void)cvs;
   (void)path;
-  return nondet_bool() ? QPS_OK : QPS_ERR_IO;
+  return nondet_bool() ? qps::kOk : qps::kErrIo;
 }
 
 }  // namespace qps

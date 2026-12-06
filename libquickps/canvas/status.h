@@ -3,14 +3,30 @@
 
 #include "libquickps/status.h"
 
-/* Canvas subproject errors (Slot 1: 1024..2047). */
-typedef enum {
-  QPS_CANVAS_ERR_INVALID_DIM = QPS_STATUS_BEGIN(QPS_SLOT_CANVAS) + 1,
-  QPS_CANVAS_ERR_LOCK_FAILED = QPS_STATUS_BEGIN(QPS_SLOT_CANVAS) + 2,
-  QPS_CANVAS_ERR_CODEC = QPS_STATUS_BEGIN(QPS_SLOT_CANVAS) + 3,
-  QPS_CANVAS_ERR_FONT_LOAD = QPS_STATUS_BEGIN(QPS_SLOT_CANVAS) + 4,
-  QPS_CANVAS_ERR_IMAGE_LOAD = QPS_STATUS_BEGIN(QPS_SLOT_CANVAS) + 5,
-  QPS_CANVAS_ERR_SURFACE_ALLOC = QPS_STATUS_BEGIN(QPS_SLOT_CANVAS) + 6,
-} qps_canvas_err_t;
+namespace qps {
 
-#endif /* QUICKPS_CANVAS_STATUS_H_ */
+// Canvas subproject errors (Slot 1: 1024..2047).
+enum CanvasErr : uint32_t {
+  kCanvasErrInvalidDim = static_cast<uint32_t>(kSlotCanvas) *
+                             static_cast<uint32_t>(kStatusStride) +
+                         1,
+  kCanvasErrLockFailed = static_cast<uint32_t>(kSlotCanvas) *
+                             static_cast<uint32_t>(kStatusStride) +
+                         2,
+  kCanvasErrCodec = static_cast<uint32_t>(kSlotCanvas) *
+                        static_cast<uint32_t>(kStatusStride) +
+                    3,
+  kCanvasErrFontLoad = static_cast<uint32_t>(kSlotCanvas) *
+                           static_cast<uint32_t>(kStatusStride) +
+                       4,
+  kCanvasErrImageLoad = static_cast<uint32_t>(kSlotCanvas) *
+                            static_cast<uint32_t>(kStatusStride) +
+                        5,
+  kCanvasErrSurfaceAlloc = static_cast<uint32_t>(kSlotCanvas) *
+                               static_cast<uint32_t>(kStatusStride) +
+                           6,
+};
+
+}  // namespace qps
+
+#endif  // QUICKPS_CANVAS_STATUS_H_

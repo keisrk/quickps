@@ -33,8 +33,8 @@ class QuickPs {
   JSValue c2d_ctor_;
   JSValue create_canvas_fn_;
 
-  QPS_NODISCARD qps_status_t load_paper_module();
-  QPS_NODISCARD qps_status_t inject_paper_scope();
+  QPS_NODISCARD qps::Status load_paper_module();
+  QPS_NODISCARD qps::Status inject_paper_scope();
 
  public:
   QuickPs();
@@ -42,23 +42,23 @@ class QuickPs {
   QuickPs(const QuickPs&) = delete;
   QuickPs& operator=(const QuickPs&) = delete;
 
-  QPS_NODISCARD qps_status_t init();
+  QPS_NODISCARD qps::Status init();
   void terminate();
 
   JSContext& ctx() { return *ctx_; }
   void dump_error(FILE* out) const;
 
-  QPS_NODISCARD qps_status_t register_image(const char* id, const char* path);
-  QPS_NODISCARD qps_status_t create_canvas(int width, int height,
-                                           JsValGuard& out_canvas);
-  QPS_NODISCARD qps_status_t define_scope(const ScopeConfig& config,
+  QPS_NODISCARD qps::Status register_image(const char* id, const char* path);
+  QPS_NODISCARD qps::Status create_canvas(int width, int height,
                                           JsValGuard& out_canvas);
-  QPS_NODISCARD qps_status_t setup(JsValGuard& canvas, JsValGuard& out_scope);
-  QPS_NODISCARD qps_status_t compile(const char* source, JsValGuard& out_code);
-  QPS_NODISCARD qps_status_t execute(const JsValGuard& scope,
-                                     const JsValGuard& code);
-  QPS_NODISCARD qps_status_t export_svg(const JsValGuard& scope,
-                                        OwnedBuf<char>& out_svg);
+  QPS_NODISCARD qps::Status define_scope(const ScopeConfig& config,
+                                         JsValGuard& out_canvas);
+  QPS_NODISCARD qps::Status setup(JsValGuard& canvas, JsValGuard& out_scope);
+  QPS_NODISCARD qps::Status compile(const char* source, JsValGuard& out_code);
+  QPS_NODISCARD qps::Status execute(const JsValGuard& scope,
+                                    const JsValGuard& code);
+  QPS_NODISCARD qps::Status export_svg(const JsValGuard& scope,
+                                       OwnedBuf<char>& out_svg);
 };
 
 }  // namespace qps

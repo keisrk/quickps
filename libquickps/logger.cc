@@ -3,14 +3,13 @@
 #include <stdarg.h>
 #include <stdio.h>
 
-static qps_log_level_t g_log_level = QPS_LOG_WARN;
+namespace qps {
+namespace {
 
-void qps_log_set_level(qps_log_level_t level) { g_log_level = level; }
+LogLevel g_log_level = LogLevel::kWarn;
 
-qps_log_level_t qps_log_get_level(void) { return g_log_level; }
-
-static void log_vprint(qps_log_level_t level, const char* prefix,
-                       const char* fmt, va_list ap) {
+void LogVprint(LogLevel level, const char* prefix, const char* fmt,
+               va_list ap) {
   if (g_log_level > level) {
     return;
   }
@@ -19,30 +18,38 @@ static void log_vprint(qps_log_level_t level, const char* prefix,
   fputc('\n', stderr);
 }
 
-void qps_log_debug(const char* fmt, ...) {
+}  // namespace
+
+void SetLogLevel(LogLevel level) { g_log_level = level; }
+
+LogLevel GetLogLevel() { return g_log_level; }
+
+void LogDebug(const char* fmt, ...) {
   va_list ap;
   va_start(ap, fmt);
-  log_vprint(QPS_LOG_DEBUG, "[DEBUG]", fmt, ap);
+  LogVprint(LogLevel::kDebug, "[DEBUG]", fmt, ap);
   va_end(ap);
 }
 
-void qps_log_info(const char* fmt, ...) {
+void LogInfo(const char* fmt, ...) {
   va_list ap;
   va_start(ap, fmt);
-  log_vprint(QPS_LOG_INFO, "[INFO] ", fmt, ap);
+  LogVprint(LogLevel::kInfo, "[INFO] ", fmt, ap);
   va_end(ap);
 }
 
-void qps_log_warn(const char* fmt, ...) {
+void LogWarn(const char* fmt, ...) {
   va_list ap;
   va_start(ap, fmt);
-  log_vprint(QPS_LOG_WARN, "[WARN] ", fmt, ap);
+  LogVprint(LogLevel::kWarn, "[WARN] ", fmt, ap);
   va_end(ap);
 }
 
-void qps_log_error(const char* fmt, ...) {
+void LogError(const char* fmt, ...) {
   va_list ap;
   va_start(ap, fmt);
-  log_vprint(QPS_LOG_ERROR, "[ERROR]", fmt, ap);
+  LogVprint(LogLevel::kError, "[ERROR]", fmt, ap);
   va_end(ap);
 }
+
+}  // namespace qps

@@ -4,7 +4,11 @@
 #include <stddef.h>
 #include <stdint.h>
 
-const uint8_t* paper_get_bytecode(size_t* out_len);
-const char* paper_get_source(size_t* out_len);
+namespace qps {
+
+const uint8_t* GetPaperBytecode(size_t* out_len);
+const char* GetPaperSource(size_t* out_len);
+
+}  // namespace qps
 
 #endif  // QUICKPS_PAPERJS_PAPER_H_

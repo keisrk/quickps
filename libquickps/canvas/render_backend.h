@@ -97,16 +97,16 @@ class RenderSurface {
   RenderSurface(const RenderSurface&) = delete;
   RenderSurface& operator=(const RenderSurface&) = delete;
 
-  QPS_NODISCARD qps_status_t create(int w, int h) {
+  QPS_NODISCARD qps::Status create(int w, int h) {
     if (w <= 0 || h <= 0) {
-      return QPS_CANVAS_ERR_INVALID_DIM;
+      return qps::kCanvasErrInvalidDim;
     }
     if (impl_ == nullptr || !RenderBackend::surface_alloc(impl_, w, h)) {
-      return QPS_CANVAS_ERR_SURFACE_ALLOC;
+      return qps::kCanvasErrSurfaceAlloc;
     }
     width_ = w;
     height_ = h;
-    return QPS_OK;
+    return qps::kOk;
   }
   void reset() {
     RenderBackend::surface_reset(impl_);

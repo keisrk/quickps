@@ -1,12 +1,19 @@
 #include "paperjs/paper.h"
 
-static const uint8_t paper_full_bc_data[] = {
+namespace qps {
+namespace {
+
+const uint8_t kPaperFullBcData[] = {
 #embed "paper-full.bc"
 };
 
-const uint8_t* paper_get_bytecode(size_t* out_len) {
+}  // namespace
+
+const uint8_t* GetPaperBytecode(size_t* out_len) {
   if (out_len != nullptr) {
-    *out_len = sizeof(paper_full_bc_data);
+    *out_len = sizeof(kPaperFullBcData);
   }
-  return paper_full_bc_data;
+  return kPaperFullBcData;
 }
+
+}  // namespace qps

@@ -128,13 +128,13 @@ static bool file_exists(const char* path) {
   return stat(path, &st) == 0;
 }
 
-static qps_status_t read_all_stream(FILE* fp, qps::OwnedBuf<char>& out) {
+static qps::Status read_all_stream(FILE* fp, qps::OwnedBuf<char>& out) {
   out.reset();
   size_t cap = 4096u;
   size_t len = 0;
   qps::OwnedBuf<char> buf(static_cast<char*>(malloc(cap)));
   if (!buf.ok()) {
-    return QPS_ERR_OOM;
+    return qps::kErrOom;
   }
   size_t n;
   while ((n = fread(buf.get() + len, 1u, cap - len - 1u, fp)) > 0) {
@@ -142,16 +142,16 @@ static qps_status_t read_all_stream(FILE* fp, qps::OwnedBuf<char>& out) {
     if (cap - len - 1u == 0) {
       cap *= 2u;
       if (!buf.reallocate(cap)) {
-        return QPS_ERR_OOM;
+        return qps::kErrOom;
       }
     }
   }
   if (ferror(fp)) {
-    return QPS_CLI_ERR_INPUT_READ;
+    return qps::kCliErrInputRead;
   }
   buf[len] = '\0';
   out.swap(buf);
-  return QPS_OK;
+  return qps::kOk;
 }
 
 struct DrawCtx {
@@ -163,7 +163,7 @@ static void on_draw_callback(qps_canvas_t* cvs, void* user_data) {
   DrawCtx* dc = static_cast<DrawCtx*>(user_data);
   if (!has_svg_extension(dc->output_path)) {
     if (!qps_canvas_write(cvs, dc->output_path)) {
-      qps_log_error("Failed to write image file: %s", dc->output_path);
+      qps::LogError("Failed to write image file: %s", dc->output_path);
       dc->write_failed = true;
     }
   }
@@ -173,22 +173,22 @@ static bool run_compiler(FILE* input, const char* output_path, int width,
                          int height, const ImageList& images) {
   for (size_t i = 0; i < images.size(); i++) {
     if (!file_exists(images[i].path)) {
-      qps_log_error("Image file does not exist: %s", images[i].path);
+      qps::LogError("Image file does not exist: %s", images[i].path);
       return false;
     }
   }
 
   qps::OwnedBuf<char> source;
-  qps_status_t err = read_all_stream(input, source);
-  if (err != QPS_OK) {
-    qps_log_error("[%s] Failed to read input", qps_status_name(err));
+  qps::Status err = read_all_stream(input, source);
+  if (err != qps::kOk) {
+    qps::LogError("[%s] Failed to read input", qps::StatusName(err));
     return false;
   }
 
   qps::QuickPs qps;
   err = qps.init();
-  if (err != QPS_OK) {
-    qps_log_error("[%s] Failed to initialize QuickPS", qps_status_name(err));
+  if (err != qps::kOk) {
+    qps::LogError("[%s] Failed to initialize QuickPS", qps::StatusName(err));
     return false;
   }
 
@@ -197,7 +197,7 @@ static bool run_compiler(FILE* input, const char* output_path, int width,
     specs.reset(static_cast<qps::ImageSpec*>(
         malloc(images.size() * sizeof(qps::ImageSpec))));
     if (!specs.ok()) {
-      qps_log_error("Out of memory");
+      qps::LogError("Out of memory");
       return false;
     }
     for (size_t i = 0; i < images.size(); i++) {
@@ -223,29 +223,29 @@ static bool run_compiler(FILE* input, const char* output_path, int width,
   qps::JsValGuard code(qps.ctx());
 
   err = qps.define_scope(cfg, canvas);
-  if (err != QPS_OK) {
-    qps_log_error("[%s] define_scope failed", qps_status_name(err));
+  if (err != qps::kOk) {
+    qps::LogError("[%s] define_scope failed", qps::StatusName(err));
     qps.dump_error(stderr);
     return false;
   }
 
   err = qps.setup(canvas, scope);
-  if (err != QPS_OK) {
-    qps_log_error("[%s] setup failed", qps_status_name(err));
+  if (err != qps::kOk) {
+    qps::LogError("[%s] setup failed", qps::StatusName(err));
     qps.dump_error(stderr);
     return false;
   }
 
   err = qps.compile(source.get(), code);
-  if (err != QPS_OK) {
-    qps_log_error("[%s] compile failed", qps_status_name(err));
+  if (err != qps::kOk) {
+    qps::LogError("[%s] compile failed", qps::StatusName(err));
     qps.dump_error(stderr);
     return false;
   }
 
   err = qps.execute(scope, code);
-  if (err != QPS_OK) {
-    qps_log_error("[%s] execute failed", qps_status_name(err));
+  if (err != qps::kOk) {
+    qps::LogError("[%s] execute failed", qps::StatusName(err));
     qps.dump_error(stderr);
     return false;
   }
@@ -257,14 +257,14 @@ static bool run_compiler(FILE* input, const char* output_path, int width,
   if (has_svg_extension(output_path)) {
     qps::OwnedBuf<char> svg;
     err = qps.export_svg(scope, svg);
-    if (err != QPS_OK) {
-      qps_log_error("[%s] export_svg failed", qps_status_name(err));
+    if (err != qps::kOk) {
+      qps::LogError("[%s] export_svg failed", qps::StatusName(err));
       qps.dump_error(stderr);
       return false;
     }
     qps::OwnedFile out(fopen(output_path, "wb"));
     if (!out.ok()) {
-      qps_log_error("Failed to open output file: %s", output_path);
+      qps::LogError("Failed to open output file: %s", output_path);
       return false;
     }
     fputs(svg.get(), out.get());
@@ -290,7 +290,7 @@ int main(int argc, char** argv) {
       fputs(kUsage, stdout);
       return EXIT_SUCCESS;
     } else if (strcmp(arg, "--verbose") == 0) {
-      qps_log_set_level(QPS_LOG_DEBUG);
+      qps::SetLogLevel(qps::LogLevel::kDebug);
     } else if ((val = match_opt_arg(argc, argv, i, "-i", "--input")) !=
                nullptr) {
       input_path = val;
@@ -315,7 +315,7 @@ int main(int argc, char** argv) {
   }
 
   if (output_path == nullptr || output_path[0] == '\0') {
-    qps_log_error("Output file path (-o, --output) is required.");
+    qps::LogError("Output file path (-o, --output) is required.");
     return EXIT_FAILURE;
   }
 
@@ -325,7 +325,7 @@ int main(int argc, char** argv) {
   } else {
     qps::OwnedFile fp(fopen(input_path, "rb"));
     if (!fp.ok()) {
-      qps_log_error("Failed to open input file: %s", input_path);
+      qps::LogError("Failed to open input file: %s", input_path);
       return EXIT_FAILURE;
     }
     ok = run_compiler(fp.get(), output_path, width, height, images);

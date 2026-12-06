@@ -6,15 +6,15 @@ quickjs_headers_dep = quickjs_dep.partial_dependency(
 src = files(
     'base64.c',
     'color.c',
-    'context.cpp',
-    'context_ops.cpp',
-    'font.cpp',
+    'context.cc',
+    'context_ops.cc',
+    'font.cc',
     'font_parse.c',
-    'image.cpp',
-    'facade.cpp',
-    'facade_ops.cpp',
-    'js_backend_qjs.cpp',
-    'render_backend_bl.cpp',
+    'image.cc',
+    'facade.cc',
+    'facade_ops.cc',
+    'js_backend_qjs.cc',
+    'render_backend_bl.cc',
     'style.c',
 )
 

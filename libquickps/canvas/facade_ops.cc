@@ -1,6 +1,5 @@
+#include <libquickps/canvas/facade_ops.h>
 #include <stdlib.h>
-
-#include <libquickps/canvas/facade_ops.hpp>
 
 namespace qps {
 

@@ -1,13 +1,12 @@
-#ifndef QUICKPS_QUICKPS_HPP_
-#define QUICKPS_QUICKPS_HPP_
+#ifndef QUICKPS_QUICKPS_H_
+#define QUICKPS_QUICKPS_H_
 
 #include <libquickps/canvas/context.h>
 #include <libquickps/canvas/facade.h>
+#include <libquickps/owned.h>
+#include <libquickps/qjs.h>
 #include <libquickps/status.h>
 #include <stdio.h>
-
-#include <libquickps/owned.hpp>
-#include <libquickps/qjs.hpp>
 
 namespace qps {
 
@@ -63,4 +62,4 @@ class QuickPs {
 
 }  // namespace qps
 
-#endif  // QUICKPS_QUICKPS_HPP_
+#endif  // QUICKPS_QUICKPS_H_

@@ -1,8 +1,8 @@
-#ifndef QUICKPS_CANVAS_CONTEXT_OPS_HPP_
-#define QUICKPS_CANVAS_CONTEXT_OPS_HPP_
+#ifndef QUICKPS_CANVAS_CONTEXT_OPS_H_
+#define QUICKPS_CANVAS_CONTEXT_OPS_H_
 
-#include <libquickps/canvas/render_backend.hpp>
-#include <libquickps/owned.hpp>
+#include <libquickps/canvas/render_backend.h>
+#include <libquickps/owned.h>
 
 namespace qps {
 
@@ -27,4 +27,4 @@ QPS_NODISCARD qps_status_t surface_init_and_resize(RenderSurface& surf,
 
 }  // namespace qps
 
-#endif  // QUICKPS_CANVAS_CONTEXT_OPS_HPP_
+#endif  // QUICKPS_CANVAS_CONTEXT_OPS_H_

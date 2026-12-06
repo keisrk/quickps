@@ -1,8 +1,8 @@
 #include <gtest/gtest.h>
+#include <libquickps/quickps.h>
 
 #include <cstdlib>
 #include <filesystem>
-#include <libquickps/quickps.hpp>
 
 namespace {
 

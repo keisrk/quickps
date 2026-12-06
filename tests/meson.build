@@ -1,6 +1,6 @@
 integration_tests = files(
-    'e2e.test.cpp',
-    'paperjs.test.cpp',
+    'e2e_test.cc',
+    'paperjs_test.cc',
 )
 
 integration_test_exe = executable(

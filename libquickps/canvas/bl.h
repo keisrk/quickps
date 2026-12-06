@@ -1,5 +1,5 @@
-#ifndef QUICKPS_CANVAS_BL_HPP_
-#define QUICKPS_CANVAS_BL_HPP_
+#ifndef QUICKPS_CANVAS_BL_H_
+#define QUICKPS_CANVAS_BL_H_
 
 #include <blend2d/blend2d.h>
 
@@ -166,4 +166,4 @@ class BlStrokeOptions {
 
 }  // namespace qps
 
-#endif  // QUICKPS_CANVAS_BL_HPP_
+#endif  // QUICKPS_CANVAS_BL_H_

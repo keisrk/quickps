@@ -1,5 +1,5 @@
-#ifndef QUICKPS_CANVAS_RENDER_BACKEND_HPP_
-#define QUICKPS_CANVAS_RENDER_BACKEND_HPP_
+#ifndef QUICKPS_CANVAS_RENDER_BACKEND_H_
+#define QUICKPS_CANVAS_RENDER_BACKEND_H_
 
 #include <libquickps/canvas/status.h>
 #include <stddef.h>
@@ -124,4 +124,4 @@ class RenderSurface {
 
 }  // namespace qps
 
-#endif  // QUICKPS_CANVAS_RENDER_BACKEND_HPP_
+#endif  // QUICKPS_CANVAS_RENDER_BACKEND_H_

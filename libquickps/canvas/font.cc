@@ -1,13 +1,12 @@
 #include <dirent.h>
+#include <libquickps/canvas/bl.h>
 #include <libquickps/canvas/font.h>
 #include <libquickps/canvas/strutil.h>
+#include <libquickps/owned.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
-
-#include <libquickps/canvas/bl.hpp>
-#include <libquickps/owned.hpp>
 
 #ifdef __clang__
 #pragma clang diagnostic ignored "-Wc23-extensions"

@@ -102,15 +102,15 @@ if cbmc.found() and goto_cc.found()
     facade_gb = custom_target(
         'cbmc_facade_gb',
         input: [
-            files('facade_harness.cpp'),
-            files('stubs/js_backend_stub.cpp'),
-            files('../../libquickps/canvas/facade_ops.cpp'),
+            files('facade_harness.cc'),
+            files('stubs/js_backend_stub.cc'),
+            files('../../libquickps/canvas/facade_ops.cc'),
         ],
         depend_files: files(
-            '../../libquickps/canvas/facade_ops.hpp',
-            '../../libquickps/canvas/js_backend.hpp',
+            '../../libquickps/canvas/facade_ops.h',
+            '../../libquickps/canvas/js_backend.h',
             '../../libquickps/canvas/status.h',
-            '../../libquickps/owned.hpp',
+            '../../libquickps/owned.h',
             '../../libquickps/status.h',
         ),
         output: 'cbmc_facade.gb',
@@ -131,15 +131,15 @@ if cbmc.found() and goto_cc.found()
     context_gb = custom_target(
         'cbmc_context_gb',
         input: [
-            files('context_harness.cpp'),
-            files('stubs/render_backend_stub.cpp'),
-            files('../../libquickps/canvas/context_ops.cpp'),
+            files('context_harness.cc'),
+            files('stubs/render_backend_stub.cc'),
+            files('../../libquickps/canvas/context_ops.cc'),
         ],
         depend_files: files(
-            '../../libquickps/canvas/context_ops.hpp',
-            '../../libquickps/canvas/render_backend.hpp',
+            '../../libquickps/canvas/context_ops.h',
+            '../../libquickps/canvas/render_backend.h',
             '../../libquickps/canvas/status.h',
-            '../../libquickps/owned.hpp',
+            '../../libquickps/owned.h',
             '../../libquickps/status.h',
         ),
         output: 'cbmc_context.gb',

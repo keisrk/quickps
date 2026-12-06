@@ -1,5 +1,5 @@
-#ifndef QUICKPS_OWNED_HPP_
-#define QUICKPS_OWNED_HPP_
+#ifndef QUICKPS_OWNED_H_
+#define QUICKPS_OWNED_H_
 
 #include <stddef.h>
 #include <stdio.h>
@@ -82,4 +82,4 @@ class OwnedFile {
 
 }  // namespace qps
 
-#endif  // QUICKPS_OWNED_HPP_
+#endif  // QUICKPS_OWNED_H_

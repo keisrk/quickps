@@ -1,12 +1,11 @@
-#ifndef QUICKPS_CANVAS_JS_BACKEND_HPP_
-#define QUICKPS_CANVAS_JS_BACKEND_HPP_
+#ifndef QUICKPS_CANVAS_JS_BACKEND_H_
+#define QUICKPS_CANVAS_JS_BACKEND_H_
 
 #include <libquickps/canvas/status.h>
+#include <libquickps/owned.h>
 #include <stddef.h>
 #include <stdint.h>
 #include <stdlib.h>
-
-#include <libquickps/owned.hpp>
 
 namespace qps {
 
@@ -22,8 +21,9 @@ struct JsCtx;
 struct CanvasHandle;
 struct Context2dHandle;
 
-/* Narrow JS runtime backend operations (implemented by js_backend_qjs.cpp in
- * production and verify/js_backend_stub.cpp in formal verification). */
+/* Narrow JS runtime backend operations (implemented by js_backend_qjs.cc in
+ * production and tests/cbmc/stubs/js_backend_stub.cc in formal verification).
+ */
 class JsBackend {
  public:
   static JsVal undef();
@@ -122,4 +122,4 @@ class CanvasBackend {
 
 }  // namespace qps
 
-#endif  // QUICKPS_CANVAS_JS_BACKEND_HPP_
+#endif  // QUICKPS_CANVAS_JS_BACKEND_H_

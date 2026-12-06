@@ -1,7 +1,7 @@
-#ifndef QUICKPS_CANVAS_FACADE_OPS_HPP_
-#define QUICKPS_CANVAS_FACADE_OPS_HPP_
+#ifndef QUICKPS_CANVAS_FACADE_OPS_H_
+#define QUICKPS_CANVAS_FACADE_OPS_H_
 
-#include <libquickps/canvas/js_backend.hpp>
+#include <libquickps/canvas/js_backend.h>
 
 namespace qps {
 
@@ -17,4 +17,4 @@ JsVal facade_canvas_write(JsCtx& ctx, const CanvasHandle& cvs, int argc,
 
 }  // namespace qps
 
-#endif  // QUICKPS_CANVAS_FACADE_OPS_HPP_
+#endif  // QUICKPS_CANVAS_FACADE_OPS_H_

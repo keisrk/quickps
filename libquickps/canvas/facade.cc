@@ -1,13 +1,12 @@
 #include <libquickps/canvas/facade.h>
+#include <libquickps/canvas/facade_ops.h>
 #include <libquickps/logger.h>
+#include <libquickps/owned.h>
+#include <libquickps/qjs.h>
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-
-#include <libquickps/canvas/facade_ops.hpp>
-#include <libquickps/owned.hpp>
-#include <libquickps/qjs.hpp>
 
 #ifdef __clang__
 #pragma clang diagnostic ignored "-Wc99-extensions"

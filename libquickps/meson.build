@@ -2,7 +2,7 @@ subdir('canvas')
 
 src = files(
     'logger.c',
-    'quickps.cpp',
+    'quickps.cc',
     'status.c',
 )
 
@@ -20,10 +20,10 @@ quickps_dep = declare_dependency(
 )
 
 tests = files(
-    'canvas/color.test.cpp',
-    'canvas/context.test.cpp',
-    'canvas/font.test.cpp',
-    'quickps.test.cpp',
+    'canvas/color_test.cc',
+    'canvas/context_test.cc',
+    'canvas/font_test.cc',
+    'quickps_test.cc',
 )
 
 unit_test = executable(

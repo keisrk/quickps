@@ -1,6 +1,5 @@
+#include <libquickps/canvas/render_backend.h>
 #include <stdlib.h>
-
-#include <libquickps/canvas/render_backend.hpp>
 
 extern "C" {
 uint32_t nondet_uint32(void);

@@ -1,6 +1,6 @@
 #include "libquickps/canvas/style.h"
 
-void qps_style_init_color(qps_style_t* style, qps_color_t color) {
+void qps_style_init_color(qps_style_t* style, qps::Color color) {
   style->kind = QPS_STYLE_COLOR;
   style->u.color = color;
 }
@@ -45,5 +45,5 @@ void qps_style_destroy(qps_style_t* style) {
       break;
   }
   style->kind = QPS_STYLE_COLOR;
-  style->u.color = qps_color_create(0x000000FFu);
+  style->u.color = qps::MakeColor(0x000000FFu);
 }

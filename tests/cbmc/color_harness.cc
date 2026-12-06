@@ -27,8 +27,8 @@ int main(void) {
     buf[i] = nondet_char();
   }
 
-  qps_color_t c;
-  if (qps_color_try_parse(buf, len, &c)) {
+  qps::Color c;
+  if (qps::TryParseColor(buf, len, &c)) {
     assert(c.r >= 0.0f && c.r <= 1.0f);
     assert(c.g >= 0.0f && c.g <= 1.0f);
     assert(c.b >= 0.0f && c.b <= 1.0f);

@@ -1,21 +1,24 @@
 #ifndef QUICKPS_CANVAS_COLOR_H_
 #define QUICKPS_CANVAS_COLOR_H_
 
-#include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
 
-typedef struct {
+namespace qps {
+
+struct Color {
   float r;
   float g;
   float b;
   float a;
-} qps_color_t;
+};
 
-qps_color_t qps_color_create(uint32_t rgba);
-bool qps_color_try_parse(const char* str, size_t len, qps_color_t* out);
-bool qps_color_try_parse_cstr(const char* str, qps_color_t* out);
-qps_color_t qps_color_from_string(const char* str);
-bool qps_color_eq(qps_color_t lhs, qps_color_t rhs);
+Color MakeColor(uint32_t rgba);
+bool TryParseColor(const char* str, size_t len, Color* out);
+bool TryParseColorCstr(const char* str, Color* out);
+Color ColorFromString(const char* str);
+bool ColorEquals(Color lhs, Color rhs);
 
-#endif /* QUICKPS_CANVAS_COLOR_H_ */
+}  // namespace qps
+
+#endif  // QUICKPS_CANVAS_COLOR_H_

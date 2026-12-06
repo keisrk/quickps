@@ -1,7 +1,6 @@
 #ifndef QUICKPS_CANVAS_FONT_PARSE_H_
 #define QUICKPS_CANVAS_FONT_PARSE_H_
 
-#include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
 
@@ -12,33 +11,38 @@
 #define QPS_MAX_FONT_NAME_LEN 128
 #endif
 
-/* Matches Blend2D BLFontStyle / BLFontWeight / BLFontStretch values without
- * requiring Blend2D headers in the pure-C parser (for standalone CBMC). */
-enum {
-  QPS_FONT_STYLE_NORMAL = 0,
-  QPS_FONT_STYLE_OBLIQUE = 1,
-  QPS_FONT_STYLE_ITALIC = 2,
+namespace qps {
+
+static const size_t kMaxFontFamilies = QPS_MAX_FONT_FAMILIES;
+static const size_t kMaxFontNameLen = QPS_MAX_FONT_NAME_LEN;
+
+// Matches Blend2D BLFontStyle / BLFontWeight / BLFontStretch values without
+// requiring Blend2D headers in the standalone CBMC parser.
+enum FontStyle : uint32_t {
+  kFontStyleNormal = 0,
+  kFontStyleOblique = 1,
+  kFontStyleItalic = 2,
 };
 
-enum {
-  QPS_FONT_WEIGHT_LIGHT = 300,
-  QPS_FONT_WEIGHT_NORMAL = 400,
-  QPS_FONT_WEIGHT_BOLD = 700,
+enum FontWeight : uint32_t {
+  kFontWeightLight = 300,
+  kFontWeightNormal = 400,
+  kFontWeightBold = 700,
 };
 
-enum {
-  QPS_FONT_STRETCH_ULTRA_CONDENSED = 1,
-  QPS_FONT_STRETCH_EXTRA_CONDENSED = 2,
-  QPS_FONT_STRETCH_CONDENSED = 3,
-  QPS_FONT_STRETCH_SEMI_CONDENSED = 4,
-  QPS_FONT_STRETCH_NORMAL = 5,
-  QPS_FONT_STRETCH_SEMI_EXPANDED = 6,
-  QPS_FONT_STRETCH_EXPANDED = 7,
-  QPS_FONT_STRETCH_EXTRA_EXPANDED = 8,
-  QPS_FONT_STRETCH_ULTRA_EXPANDED = 9,
+enum FontStretch : uint32_t {
+  kFontStretchUltraCondensed = 1,
+  kFontStretchExtraCondensed = 2,
+  kFontStretchCondensed = 3,
+  kFontStretchSemiCondensed = 4,
+  kFontStretchNormal = 5,
+  kFontStretchSemiExpanded = 6,
+  kFontStretchExpanded = 7,
+  kFontStretchExtraExpanded = 8,
+  kFontStretchUltraExpanded = 9,
 };
 
-typedef struct {
+struct ParsedFontSpec {
   uint32_t style;
   uint32_t weight;
   uint32_t stretch;
@@ -46,18 +50,18 @@ typedef struct {
   float size_px;
   size_t family_count;
   char families[QPS_MAX_FONT_FAMILIES][QPS_MAX_FONT_NAME_LEN];
-} qps_parsed_font_spec_t;
+};
 
-void qps_parsed_font_spec_init_default(qps_parsed_font_spec_t* spec);
+void InitDefaultFontSpec(ParsedFontSpec* spec);
 
-bool qps_try_parse_css_font(const char* input, size_t len,
-                            qps_parsed_font_spec_t* out);
-bool qps_try_parse_css_font_cstr(const char* input,
-                                 qps_parsed_font_spec_t* out);
+bool TryParseCssFont(const char* input, size_t len, ParsedFontSpec* out);
+bool TryParseCssFontCstr(const char* input, ParsedFontSpec* out);
 
-bool qps_try_parse_css_letter_spacing(const char* input, size_t len,
-                                      double font_size_px, double* out_px);
-bool qps_try_parse_css_letter_spacing_cstr(const char* input,
-                                           double font_size_px, double* out_px);
+bool TryParseCssLetterSpacing(const char* input, size_t len,
+                              double font_size_px, double* out_px);
+bool TryParseCssLetterSpacingCstr(const char* input, double font_size_px,
+                                  double* out_px);
 
-#endif /* QUICKPS_CANVAS_FONT_PARSE_H_ */
+}  // namespace qps
+
+#endif  // QUICKPS_CANVAS_FONT_PARSE_H_

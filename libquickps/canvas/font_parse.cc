@@ -4,115 +4,116 @@
 
 #include "libquickps/canvas/strutil.h"
 
-void qps_parsed_font_spec_init_default(qps_parsed_font_spec_t* spec) {
+namespace qps {
+
+void InitDefaultFontSpec(ParsedFontSpec* spec) {
   memset(spec, 0, sizeof(*spec));
-  spec->style = QPS_FONT_STYLE_NORMAL;
-  spec->weight = QPS_FONT_WEIGHT_NORMAL;
-  spec->stretch = QPS_FONT_STRETCH_NORMAL;
+  spec->style = kFontStyleNormal;
+  spec->weight = kFontWeightNormal;
+  spec->stretch = kFontStretchNormal;
   spec->small_caps = false;
   spec->size_px = 10.0f;
   spec->family_count = 1;
   memcpy(spec->families[0], "sans-serif", sizeof("sans-serif"));
 }
 
-static bool is_css_wide_keyword(qps_sv_t name) {
-  return qps_sv_eq_ci(name, "inherit") || qps_sv_eq_ci(name, "initial") ||
-         qps_sv_eq_ci(name, "unset") || qps_sv_eq_ci(name, "revert") ||
-         qps_sv_eq_ci(name, "default");
+static bool is_css_wide_keyword(StringView name) {
+  return EqualsIgnoreCase(name, "inherit") ||
+         EqualsIgnoreCase(name, "initial") || EqualsIgnoreCase(name, "unset") ||
+         EqualsIgnoreCase(name, "revert") || EqualsIgnoreCase(name, "default");
 }
 
-static bool try_parse_font_stretch(qps_sv_t token, uint32_t* out) {
-  if (qps_sv_eq_ci(token, "ultra-condensed")) {
-    *out = QPS_FONT_STRETCH_ULTRA_CONDENSED;
+static bool try_parse_font_stretch(StringView token, uint32_t* out) {
+  if (EqualsIgnoreCase(token, "ultra-condensed")) {
+    *out = kFontStretchUltraCondensed;
     return true;
   }
-  if (qps_sv_eq_ci(token, "extra-condensed")) {
-    *out = QPS_FONT_STRETCH_EXTRA_CONDENSED;
+  if (EqualsIgnoreCase(token, "extra-condensed")) {
+    *out = kFontStretchExtraCondensed;
     return true;
   }
-  if (qps_sv_eq_ci(token, "condensed")) {
-    *out = QPS_FONT_STRETCH_CONDENSED;
+  if (EqualsIgnoreCase(token, "condensed")) {
+    *out = kFontStretchCondensed;
     return true;
   }
-  if (qps_sv_eq_ci(token, "semi-condensed")) {
-    *out = QPS_FONT_STRETCH_SEMI_CONDENSED;
+  if (EqualsIgnoreCase(token, "semi-condensed")) {
+    *out = kFontStretchSemiCondensed;
     return true;
   }
-  if (qps_sv_eq_ci(token, "semi-expanded")) {
-    *out = QPS_FONT_STRETCH_SEMI_EXPANDED;
+  if (EqualsIgnoreCase(token, "semi-expanded")) {
+    *out = kFontStretchSemiExpanded;
     return true;
   }
-  if (qps_sv_eq_ci(token, "expanded")) {
-    *out = QPS_FONT_STRETCH_EXPANDED;
+  if (EqualsIgnoreCase(token, "expanded")) {
+    *out = kFontStretchExpanded;
     return true;
   }
-  if (qps_sv_eq_ci(token, "extra-expanded")) {
-    *out = QPS_FONT_STRETCH_EXTRA_EXPANDED;
+  if (EqualsIgnoreCase(token, "extra-expanded")) {
+    *out = kFontStretchExtraExpanded;
     return true;
   }
-  if (qps_sv_eq_ci(token, "ultra-expanded")) {
-    *out = QPS_FONT_STRETCH_ULTRA_EXPANDED;
+  if (EqualsIgnoreCase(token, "ultra-expanded")) {
+    *out = kFontStretchUltraExpanded;
     return true;
   }
   return false;
 }
 
-static bool try_parse_font_weight(qps_sv_t token, uint32_t* out) {
-  if (qps_sv_eq_ci(token, "bold") || qps_sv_eq_ci(token, "bolder")) {
-    *out = QPS_FONT_WEIGHT_BOLD;
+static bool try_parse_font_weight(StringView token, uint32_t* out) {
+  if (EqualsIgnoreCase(token, "bold") || EqualsIgnoreCase(token, "bolder")) {
+    *out = kFontWeightBold;
     return true;
   }
-  if (qps_sv_eq_ci(token, "lighter")) {
-    *out = QPS_FONT_WEIGHT_LIGHT;
+  if (EqualsIgnoreCase(token, "lighter")) {
+    *out = kFontWeightLight;
     return true;
   }
   uint32_t weight = 0;
-  if (qps_sv_parse_u32_exact(token, &weight) && weight >= 1u &&
-      weight <= 1000u) {
+  if (ParseU32Exact(token, &weight) && weight >= 1u && weight <= 1000u) {
     *out = weight;
     return true;
   }
   return false;
 }
 
-static bool try_parse_font_size_token(qps_sv_t token, float* out_px) {
-  if (qps_sv_eq_ci(token, "xx-small")) {
+static bool try_parse_font_size_token(StringView token, float* out_px) {
+  if (EqualsIgnoreCase(token, "xx-small")) {
     *out_px = 9.0f;
     return true;
   }
-  if (qps_sv_eq_ci(token, "x-small")) {
+  if (EqualsIgnoreCase(token, "x-small")) {
     *out_px = 10.0f;
     return true;
   }
-  if (qps_sv_eq_ci(token, "small")) {
+  if (EqualsIgnoreCase(token, "small")) {
     *out_px = 13.0f;
     return true;
   }
-  if (qps_sv_eq_ci(token, "medium")) {
+  if (EqualsIgnoreCase(token, "medium")) {
     *out_px = 16.0f;
     return true;
   }
-  if (qps_sv_eq_ci(token, "large")) {
+  if (EqualsIgnoreCase(token, "large")) {
     *out_px = 18.0f;
     return true;
   }
-  if (qps_sv_eq_ci(token, "x-large")) {
+  if (EqualsIgnoreCase(token, "x-large")) {
     *out_px = 24.0f;
     return true;
   }
-  if (qps_sv_eq_ci(token, "xx-large")) {
+  if (EqualsIgnoreCase(token, "xx-large")) {
     *out_px = 32.0f;
     return true;
   }
-  if (qps_sv_eq_ci(token, "xxx-large")) {
+  if (EqualsIgnoreCase(token, "xxx-large")) {
     *out_px = 48.0f;
     return true;
   }
-  if (qps_sv_eq_ci(token, "smaller")) {
+  if (EqualsIgnoreCase(token, "smaller")) {
     *out_px = 13.0f;
     return true;
   }
-  if (qps_sv_eq_ci(token, "larger")) {
+  if (EqualsIgnoreCase(token, "larger")) {
     *out_px = 19.0f;
     return true;
   }
@@ -123,37 +124,37 @@ static bool try_parse_font_size_token(qps_sv_t token, float* out_px) {
 
   double dval = 0.0;
   size_t consumed = 0;
-  if (!qps_sv_parse_double_prefix(token, &dval, &consumed)) {
+  if (!ParseDoublePrefix(token, &dval, &consumed)) {
     return false;
   }
   float val = (float)dval;
-  if (!qps_is_finite_float(val) || val < 0.0f) {
+  if (!IsFiniteFloat(val) || val < 0.0f) {
     return false;
   }
 
-  qps_sv_t unit = {token.data + consumed, token.len - consumed};
+  StringView unit = {token.data + consumed, token.len - consumed};
   if (unit.len == 0) {
     return false;
   }
 
   float factor = 0.0f;
-  if (qps_sv_eq_ci(unit, "px")) {
+  if (EqualsIgnoreCase(unit, "px")) {
     factor = 1.0f;
-  } else if (qps_sv_eq_ci(unit, "pt")) {
+  } else if (EqualsIgnoreCase(unit, "pt")) {
     factor = 96.0f / 72.0f;
-  } else if (qps_sv_eq_ci(unit, "pc")) {
+  } else if (EqualsIgnoreCase(unit, "pc")) {
     factor = 16.0f;
-  } else if (qps_sv_eq_ci(unit, "in")) {
+  } else if (EqualsIgnoreCase(unit, "in")) {
     factor = 96.0f;
-  } else if (qps_sv_eq_ci(unit, "cm")) {
+  } else if (EqualsIgnoreCase(unit, "cm")) {
     factor = 96.0f / 2.54f;
-  } else if (qps_sv_eq_ci(unit, "mm")) {
+  } else if (EqualsIgnoreCase(unit, "mm")) {
     factor = 96.0f / 25.4f;
-  } else if (qps_sv_eq_ci(unit, "q")) {
+  } else if (EqualsIgnoreCase(unit, "q")) {
     factor = 96.0f / 101.6f;
-  } else if (qps_sv_eq_ci(unit, "em") || qps_sv_eq_ci(unit, "rem")) {
+  } else if (EqualsIgnoreCase(unit, "em") || EqualsIgnoreCase(unit, "rem")) {
     factor = 16.0f;
-  } else if (qps_sv_eq_ci(unit, "ex") || qps_sv_eq_ci(unit, "ch")) {
+  } else if (EqualsIgnoreCase(unit, "ex") || EqualsIgnoreCase(unit, "ch")) {
     factor = 8.0f;
   } else if (unit.len == 1 && unit.data[0] == '%') {
     factor = 0.16f;
@@ -162,28 +163,27 @@ static bool try_parse_font_size_token(qps_sv_t token, float* out_px) {
   }
 
   float px = val * factor;
-  if (!qps_is_finite_float(px) || px <= 0.0f) {
+  if (!IsFiniteFloat(px) || px <= 0.0f) {
     return false;
   }
   *out_px = px;
   return true;
 }
 
-static qps_sv_t next_space_delimited_token(qps_sv_t* rest) {
-  *rest = qps_sv_trim(*rest);
+static StringView next_space_delimited_token(StringView* rest) {
+  *rest = Trim(*rest);
   size_t i = 0;
-  while (i < rest->len && !qps_is_css_space(rest->data[i])) {
+  while (i < rest->len && !IsCssSpace(rest->data[i])) {
     i++;
   }
-  qps_sv_t tok = {rest->data, i};
+  StringView tok = {rest->data, i};
   rest->data += i;
   rest->len -= i;
   return tok;
 }
 
-static bool parse_font_family_list(qps_sv_t input,
-                                   qps_parsed_font_spec_t* spec) {
-  input = qps_sv_trim(input);
+static bool parse_font_family_list(StringView input, ParsedFontSpec* spec) {
+  input = Trim(input);
   if (input.len == 0) {
     return false;
   }
@@ -193,7 +193,7 @@ static bool parse_font_family_list(qps_sv_t input,
   size_t n = input.len;
 
   while (pos < n) {
-    while (pos < n && qps_is_css_space(input.data[pos])) {
+    while (pos < n && IsCssSpace(input.data[pos])) {
       pos++;
     }
     if (pos >= n || input.data[pos] == ',') {
@@ -228,7 +228,7 @@ static bool parse_font_family_list(qps_sv_t input,
       if (!closed) {
         return false;
       }
-      qps_sv_t trimmed = qps_sv_trim(qps_sv_make(name_buf, name_len));
+      StringView trimmed = Trim(MakeStringView(name_buf, name_len));
       if (trimmed.len == 0) {
         return false;
       }
@@ -238,7 +238,7 @@ static bool parse_font_family_list(qps_sv_t input,
         spec->family_count++;
       }
 
-      while (pos < n && qps_is_css_space(input.data[pos])) {
+      while (pos < n && IsCssSpace(input.data[pos])) {
         pos++;
       }
       if (pos < n) {
@@ -259,14 +259,14 @@ static bool parse_font_family_list(qps_sv_t input,
         }
         pos++;
       }
-      qps_sv_t raw = qps_sv_trim(qps_sv_make(input.data + start, pos - start));
+      StringView raw = Trim(MakeStringView(input.data + start, pos - start));
       if (raw.len == 0 || is_css_wide_keyword(raw)) {
         return false;
       }
       bool prev_space = false;
       for (size_t i = 0; i < raw.len; i++) {
         char c = raw.data[i];
-        if (qps_is_css_space(c)) {
+        if (IsCssSpace(c)) {
           if (!prev_space) {
             if (name_len + 1u < QPS_MAX_FONT_NAME_LEN) {
               name_buf[name_len++] = ' ';
@@ -298,21 +298,20 @@ static bool parse_font_family_list(qps_sv_t input,
   return spec->family_count > 0;
 }
 
-bool qps_try_parse_css_font(const char* input, size_t len,
-                            qps_parsed_font_spec_t* out) {
+bool TryParseCssFont(const char* input, size_t len, ParsedFontSpec* out) {
   if (input == nullptr || out == nullptr) {
     return false;
   }
-  qps_sv_t rest = qps_sv_trim(qps_sv_make(input, len));
+  StringView rest = Trim(MakeStringView(input, len));
   if (rest.len == 0) {
     return false;
   }
 
-  qps_parsed_font_spec_t spec;
+  ParsedFontSpec spec;
   memset(&spec, 0, sizeof(spec));
-  spec.style = QPS_FONT_STYLE_NORMAL;
-  spec.weight = QPS_FONT_WEIGHT_NORMAL;
-  spec.stretch = QPS_FONT_STRETCH_NORMAL;
+  spec.style = kFontStyleNormal;
+  spec.weight = kFontWeightNormal;
+  spec.stretch = kFontStretchNormal;
   spec.small_caps = false;
   spec.size_px = 10.0f;
 
@@ -323,17 +322,17 @@ bool qps_try_parse_css_font(const char* input, size_t len,
   bool seen_size = false;
 
   while (rest.len > 0) {
-    qps_sv_t tok = next_space_delimited_token(&rest);
+    StringView tok = next_space_delimited_token(&rest);
     if (tok.len == 0) {
       break;
     }
 
-    qps_sv_t size_part = tok;
-    qps_sv_t slash_part = {nullptr, 0};
-    size_t slash = qps_sv_find_char(tok, '/');
+    StringView size_part = tok;
+    StringView slash_part = {nullptr, 0};
+    size_t slash = FindChar(tok, '/');
     if (slash != (size_t)-1) {
-      size_part = qps_sv_make(tok.data, slash);
-      slash_part = qps_sv_make(tok.data + slash, tok.len - slash);
+      size_part = MakeStringView(tok.data, slash);
+      slash_part = MakeStringView(tok.data + slash, tok.len - slash);
     }
 
     float size_px = 0.0f;
@@ -343,17 +342,17 @@ bool qps_try_parse_css_font(const char* input, size_t len,
 
       if (slash_part.len > 0) {
         if (slash_part.len == 1) {
-          qps_sv_t lh = next_space_delimited_token(&rest);
+          StringView lh = next_space_delimited_token(&rest);
           if (lh.len == 0) {
             return false;
           }
         }
       } else {
-        qps_sv_t trimmed_rest = qps_sv_trim(rest);
+        StringView trimmed_rest = Trim(rest);
         if (trimmed_rest.len > 0 && trimmed_rest.data[0] == '/') {
-          qps_sv_t lh_tok = next_space_delimited_token(&rest);
+          StringView lh_tok = next_space_delimited_token(&rest);
           if (lh_tok.len == 1) {
-            qps_sv_t lh = next_space_delimited_token(&rest);
+            StringView lh = next_space_delimited_token(&rest);
             if (lh.len == 0) {
               return false;
             }
@@ -363,20 +362,20 @@ bool qps_try_parse_css_font(const char* input, size_t len,
       break;
     }
 
-    if (qps_sv_eq_ci(tok, "normal")) {
+    if (EqualsIgnoreCase(tok, "normal")) {
       continue;
     }
-    if (!seen_style && qps_sv_eq_ci(tok, "italic")) {
-      spec.style = QPS_FONT_STYLE_ITALIC;
+    if (!seen_style && EqualsIgnoreCase(tok, "italic")) {
+      spec.style = kFontStyleItalic;
       seen_style = true;
       continue;
     }
-    if (!seen_style && qps_sv_eq_ci(tok, "oblique")) {
-      spec.style = QPS_FONT_STYLE_OBLIQUE;
+    if (!seen_style && EqualsIgnoreCase(tok, "oblique")) {
+      spec.style = kFontStyleOblique;
       seen_style = true;
       continue;
     }
-    if (!seen_variant && qps_sv_eq_ci(tok, "small-caps")) {
+    if (!seen_variant && EqualsIgnoreCase(tok, "small-caps")) {
       spec.small_caps = true;
       seen_variant = true;
       continue;
@@ -413,56 +412,55 @@ bool qps_try_parse_css_font(const char* input, size_t len,
   return true;
 }
 
-bool qps_try_parse_css_font_cstr(const char* input,
-                                 qps_parsed_font_spec_t* out) {
+bool TryParseCssFontCstr(const char* input, ParsedFontSpec* out) {
   if (input == nullptr) {
     return false;
   }
-  return qps_try_parse_css_font(input, strlen(input), out);
+  return TryParseCssFont(input, strlen(input), out);
 }
 
-bool qps_try_parse_css_letter_spacing(const char* input, size_t len,
-                                      double font_size_px, double* out_px) {
+bool TryParseCssLetterSpacing(const char* input, size_t len,
+                              double font_size_px, double* out_px) {
   if (input == nullptr || out_px == nullptr) {
     return false;
   }
-  qps_sv_t sv = qps_sv_trim(qps_sv_make(input, len));
+  StringView sv = Trim(MakeStringView(input, len));
   if (sv.len == 0) {
     return false;
   }
-  if (qps_sv_eq_ci(sv, "normal")) {
+  if (EqualsIgnoreCase(sv, "normal")) {
     *out_px = 0.0;
     return true;
   }
 
   double val = 0.0;
   size_t consumed = 0;
-  if (!qps_sv_parse_double_prefix(sv, &val, &consumed)) {
+  if (!ParseDoublePrefix(sv, &val, &consumed)) {
     return false;
   }
 
-  qps_sv_t unit = {sv.data + consumed, sv.len - consumed};
-  if (qps_sv_eq_ci(unit, "px")) {
+  StringView unit = {sv.data + consumed, sv.len - consumed};
+  if (EqualsIgnoreCase(unit, "px")) {
     *out_px = val;
     return true;
   }
-  if (qps_sv_eq_ci(unit, "em") || qps_sv_eq_ci(unit, "rem")) {
+  if (EqualsIgnoreCase(unit, "em") || EqualsIgnoreCase(unit, "rem")) {
     *out_px = val * font_size_px;
     return true;
   }
-  if (qps_sv_eq_ci(unit, "pt")) {
+  if (EqualsIgnoreCase(unit, "pt")) {
     *out_px = val * (96.0 / 72.0);
     return true;
   }
   return false;
 }
 
-bool qps_try_parse_css_letter_spacing_cstr(const char* input,
-                                           double font_size_px,
-                                           double* out_px) {
+bool TryParseCssLetterSpacingCstr(const char* input, double font_size_px,
+                                  double* out_px) {
   if (input == nullptr) {
     return false;
   }
-  return qps_try_parse_css_letter_spacing(input, strlen(input), font_size_px,
-                                          out_px);
+  return TryParseCssLetterSpacing(input, strlen(input), font_size_px, out_px);
 }
+
+}  // namespace qps

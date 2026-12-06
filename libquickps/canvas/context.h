@@ -174,10 +174,10 @@ void qps_context_set_letter_spacing(qps_context_t* ctx, const char* spacing);
 void qps_context_get_fill_style(const qps_context_t* ctx,
                                 qps_style_t* out_style);
 void qps_context_set_fill_style(qps_context_t* ctx, const qps_style_t* style);
-void qps_context_set_fill_color(qps_context_t* ctx, qps_color_t color);
+void qps_context_set_fill_color(qps_context_t* ctx, qps::Color color);
 void qps_context_get_stroke_style(const qps_context_t* ctx,
                                   qps_style_t* out_style);
 void qps_context_set_stroke_style(qps_context_t* ctx, const qps_style_t* style);
-void qps_context_set_stroke_color(qps_context_t* ctx, qps_color_t color);
+void qps_context_set_stroke_color(qps_context_t* ctx, qps::Color color);
 
 #endif /* QUICKPS_CANVAS_CONTEXT_H_ */

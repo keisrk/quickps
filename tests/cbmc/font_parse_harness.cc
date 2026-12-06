@@ -26,8 +26,8 @@ int main(void) {
     buf[i] = nondet_char();
   }
 
-  qps_parsed_font_spec_t spec;
-  if (qps_try_parse_css_font(buf, kMaxLen, &spec)) {
+  qps::ParsedFontSpec spec;
+  if (qps::TryParseCssFont(buf, kMaxLen, &spec)) {
     assert(spec.size_px > 0.0f);
     assert(spec.family_count >= 1u &&
            spec.family_count <= QPS_MAX_FONT_FAMILIES);

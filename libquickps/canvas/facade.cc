@@ -21,7 +21,7 @@ static JSClassID g_style_class_id = 0;
 
 /* --- Helpers --- */
 
-static uint32_t color_to_rgba32(qps_color_t c) {
+static uint32_t color_to_rgba32(qps::Color c) {
   float r = c.r < 0.0f ? 0.0f : (c.r > 1.0f ? 1.0f : c.r);
   float g = c.g < 0.0f ? 0.0f : (c.g > 1.0f ? 1.0f : c.g);
   float b = c.b < 0.0f ? 0.0f : (c.b > 1.0f ? 1.0f : c.b);
@@ -75,8 +75,8 @@ static JSValue js_style_add_color_stop(JSContext* ctx, JSValueConst this_val,
   if (!color_str.ok()) {
     return JS_EXCEPTION;
   }
-  qps_color_t color;
-  bool ok = qps_color_try_parse_cstr(color_str.c_str(), &color);
+  qps::Color color;
+  bool ok = qps::TryParseColorCstr(color_str.c_str(), &color);
   if (!ok) {
     return JS_ThrowSyntaxError(ctx, "Invalid color string in addColorStop");
   }
@@ -376,8 +376,8 @@ static JSValue js_c2d_set_fill_style(JSContext* ctx, JSValueConst this_val,
   if (JS_IsString(val)) {
     const char* s = JS_ToCString(ctx, val);
     if (s != NULL) {
-      qps_color_t color;
-      if (qps_color_try_parse_cstr(s, &color)) {
+      qps::Color color;
+      if (qps::TryParseColorCstr(s, &color)) {
         qps_context_set_fill_color(c2d, color);
       }
       JS_FreeCString(ctx, s);
@@ -407,8 +407,8 @@ static JSValue js_c2d_set_stroke_style(JSContext* ctx, JSValueConst this_val,
   if (JS_IsString(val)) {
     const char* s = JS_ToCString(ctx, val);
     if (s != NULL) {
-      qps_color_t color;
-      if (qps_color_try_parse_cstr(s, &color)) {
+      qps::Color color;
+      if (qps::TryParseColorCstr(s, &color)) {
         qps_context_set_stroke_color(c2d, color);
       }
       JS_FreeCString(ctx, s);

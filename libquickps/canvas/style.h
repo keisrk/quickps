@@ -14,13 +14,13 @@ typedef enum {
 typedef struct {
   qps_style_kind_t kind;
   union {
-    qps_color_t color;
+    qps::Color color;
     BLGradientCore gradient;
     BLPatternCore pattern;
   } u;
 } qps_style_t;
 
-void qps_style_init_color(qps_style_t* style, qps_color_t color);
+void qps_style_init_color(qps_style_t* style, qps::Color color);
 void qps_style_init_gradient(qps_style_t* style, const BLGradientCore* grad);
 void qps_style_init_pattern(qps_style_t* style, const BLPatternCore* pat);
 void qps_style_init_copy(qps_style_t* dst, const qps_style_t* src);

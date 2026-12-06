@@ -53,9 +53,10 @@ static bool is_font_extension(const char* path) {
   if (dot == NULL) {
     return false;
   }
-  qps_sv_t ext = {dot, strlen(dot)};
-  return qps_sv_eq_ci(ext, ".ttf") || qps_sv_eq_ci(ext, ".otf") ||
-         qps_sv_eq_ci(ext, ".ttc");
+  qps::StringView ext = {dot, strlen(dot)};
+  return qps::EqualsIgnoreCase(ext, ".ttf") ||
+         qps::EqualsIgnoreCase(ext, ".otf") ||
+         qps::EqualsIgnoreCase(ext, ".ttc");
 }
 
 static bool is_regular_file(const char* path) {
@@ -195,8 +196,8 @@ static void normalize_stem(const char* s, size_t len, char* out,
                            size_t out_cap) {
   size_t o = 0;
   for (size_t i = 0; i < len && o + 1u < out_cap; i++) {
-    if (qps_is_ascii_alnum(s[i])) {
-      out[o++] = qps_tolower_ascii(s[i]);
+    if (qps::IsAsciiAlnum(s[i])) {
+      out[o++] = qps::ToLowerAscii(s[i]);
     }
   }
   out[o] = '\0';
@@ -357,7 +358,7 @@ bool qps_font_registry_register_memory(qps_font_registry_t* reg,
 }
 
 void qps_font_registry_resolve(qps_font_registry_t* reg,
-                               const qps_parsed_font_spec_t* spec,
+                               const qps::ParsedFontSpec* spec,
                                BLFontCore* out_font) {
   ensure_fallback_loaded(reg);
 
@@ -383,23 +384,25 @@ void qps_font_registry_resolve(qps_font_registry_t* reg,
   qps::BlFontFace resolved_face;
 
   for (size_t i = 0; i < spec->family_count; i++) {
-    qps_sv_t fam = {spec->families[i], strlen(spec->families[i])};
-    if (qps_sv_eq_ci(fam, "sans-serif") || qps_sv_eq_ci(fam, "system-ui") ||
-        qps_sv_eq_ci(fam, "cursive") || qps_sv_eq_ci(fam, "fantasy")) {
+    qps::StringView fam = {spec->families[i], strlen(spec->families[i])};
+    if (qps::EqualsIgnoreCase(fam, "sans-serif") ||
+        qps::EqualsIgnoreCase(fam, "system-ui") ||
+        qps::EqualsIgnoreCase(fam, "cursive") ||
+        qps::EqualsIgnoreCase(fam, "fantasy")) {
       for (size_t c = 0; c < 7; c++) {
         if (query_single_family(reg, kSansSerifCandidates[c], &props,
                                 resolved_face.raw())) {
           break;
         }
       }
-    } else if (qps_sv_eq_ci(fam, "serif")) {
+    } else if (qps::EqualsIgnoreCase(fam, "serif")) {
       for (size_t c = 0; c < 7; c++) {
         if (query_single_family(reg, kSerifCandidates[c], &props,
                                 resolved_face.raw())) {
           break;
         }
       }
-    } else if (qps_sv_eq_ci(fam, "monospace")) {
+    } else if (qps::EqualsIgnoreCase(fam, "monospace")) {
       for (size_t c = 0; c < 7; c++) {
         if (query_single_family(reg, kMonospaceCandidates[c], &props,
                                 resolved_face.raw())) {

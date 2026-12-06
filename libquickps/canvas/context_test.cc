@@ -66,7 +66,7 @@ TEST_F(CanvasRenderingContext2dTest, ClipShim) {
   qps_context_close_path(ctx);
   qps_context_clip(ctx, nullptr);
 
-  qps_color_t red = {1.0f, 0.0f, 0.0f, 1.0f};
+  qps::Color red = {1.0f, 0.0f, 0.0f, 1.0f};
   qps_context_set_fill_color(ctx, red);
   qps_context_fill_rect(ctx, 0, 0, 100, 100);
   qps_context_restore(ctx);
@@ -79,7 +79,7 @@ TEST_F(CanvasRenderingContext2dTest, ClipShim) {
   EXPECT_EQ(pixels[50 * stride + 50], 0xFFFF0000U);
   EXPECT_EQ(pixels[10 * stride + 10], 0x00000000U);
 
-  qps_color_t green = {0.0f, 1.0f, 0.0f, 1.0f};
+  qps::Color green = {0.0f, 1.0f, 0.0f, 1.0f};
   qps_context_set_fill_color(ctx, green);
   qps_context_fill_rect(ctx, 0, 0, 20, 20);
   ASSERT_EQ(bl_image_get_data(qps_canvas_surface(canvas), &data), BL_SUCCESS);

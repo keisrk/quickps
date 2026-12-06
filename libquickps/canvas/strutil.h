@@ -4,11 +4,12 @@
 #ifndef __CPROVER__
 #include <math.h>
 #endif
-#include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
 
-static inline bool qps_is_finite_double(double v) {
+namespace qps {
+
+inline bool IsFiniteDouble(double v) {
 #ifdef __CPROVER__
   return __CPROVER_isfinited(v);
 #else
@@ -16,7 +17,7 @@ static inline bool qps_is_finite_double(double v) {
 #endif
 }
 
-static inline bool qps_is_finite_float(float v) {
+inline bool IsFiniteFloat(float v) {
 #ifdef __CPROVER__
   return __CPROVER_isfinitef(v);
 #else
@@ -24,44 +25,44 @@ static inline bool qps_is_finite_float(float v) {
 #endif
 }
 
-typedef struct {
+struct StringView {
   const char* data;
   size_t len;
-} qps_sv_t;
+};
 
-static inline qps_sv_t qps_sv_make(const char* data, size_t len) {
-  qps_sv_t sv = {data, len};
+inline StringView MakeStringView(const char* data, size_t len) {
+  StringView sv = {data, len};
   return sv;
 }
 
-static inline bool qps_is_css_space(char c) {
+inline bool IsCssSpace(char c) {
   return c == ' ' || c == '\t' || c == '\n' || c == '\r' || c == '\f';
 }
 
-static inline char qps_tolower_ascii(char c) {
-  return (c >= 'A' && c <= 'Z') ? (char)(c - 'A' + 'a') : c;
+inline char ToLowerAscii(char c) {
+  return (c >= 'A' && c <= 'Z') ? static_cast<char>(c - 'A' + 'a') : c;
 }
 
-static inline bool qps_is_ascii_alnum(char c) {
+inline bool IsAsciiAlnum(char c) {
   return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') ||
          (c >= '0' && c <= '9');
 }
 
-static inline qps_sv_t qps_sv_trim(qps_sv_t sv) {
-  while (sv.len > 0 && qps_is_css_space(sv.data[0])) {
+inline StringView Trim(StringView sv) {
+  while (sv.len > 0 && IsCssSpace(sv.data[0])) {
     sv.data++;
     sv.len--;
   }
-  while (sv.len > 0 && qps_is_css_space(sv.data[sv.len - 1])) {
+  while (sv.len > 0 && IsCssSpace(sv.data[sv.len - 1])) {
     sv.len--;
   }
   return sv;
 }
 
-static inline bool qps_sv_eq_ci(qps_sv_t a, const char* lit) {
+inline bool EqualsIgnoreCase(StringView a, const char* lit) {
   size_t i = 0;
   while (i < a.len && lit[i] != '\0') {
-    if (qps_tolower_ascii(a.data[i]) != qps_tolower_ascii(lit[i])) {
+    if (ToLowerAscii(a.data[i]) != ToLowerAscii(lit[i])) {
       return false;
     }
     i++;
@@ -69,21 +70,20 @@ static inline bool qps_sv_eq_ci(qps_sv_t a, const char* lit) {
   return i == a.len && lit[i] == '\0';
 }
 
-static inline size_t qps_sv_find_char(qps_sv_t sv, char ch) {
+inline size_t FindChar(StringView sv, char ch) {
   for (size_t i = 0; i < sv.len; i++) {
     if (sv.data[i] == ch) {
       return i;
     }
   }
-  return (size_t)-1;
+  return static_cast<size_t>(-1);
 }
 
-/* Locale-independent decimal floating-point prefix parser.
- * Parses [+|-]digits[.digits][e|E[+|-]digits] (no leading whitespace).
- * Sets *out_val and *out_consumed. Returns true iff a finite number was parsed.
- */
-static inline bool qps_sv_parse_double_prefix(qps_sv_t sv, double* out_val,
-                                              size_t* out_consumed) {
+// Locale-independent decimal floating-point prefix parser.
+// Parses [+|-]digits[.digits][e|E[+|-]digits] (no leading whitespace).
+// Sets *out_val and *out_consumed. Returns true iff a finite number was parsed.
+inline bool ParseDoublePrefix(StringView sv, double* out_val,
+                              size_t* out_consumed) {
   size_t i = 0;
   if (sv.len == 0) {
     return false;
@@ -107,7 +107,7 @@ static inline bool qps_sv_parse_double_prefix(qps_sv_t sv, double* out_val,
   bool has_digits = false;
   while (i < sv.len && sv.data[i] >= '0' && sv.data[i] <= '9') {
     has_digits = true;
-    val = val * 10.0 + (double)(sv.data[i] - '0');
+    val = val * 10.0 + static_cast<double>(sv.data[i] - '0');
     i++;
   }
 
@@ -116,7 +116,7 @@ static inline bool qps_sv_parse_double_prefix(qps_sv_t sv, double* out_val,
     double frac_scale = 0.1;
     while (i < sv.len && sv.data[i] >= '0' && sv.data[i] <= '9') {
       has_digits = true;
-      val += (double)(sv.data[i] - '0') * frac_scale;
+      val += static_cast<double>(sv.data[i] - '0') * frac_scale;
       frac_scale *= 0.1;
       i++;
     }
@@ -126,7 +126,7 @@ static inline bool qps_sv_parse_double_prefix(qps_sv_t sv, double* out_val,
     return false;
   }
 
-  /* Optional exponent */
+  // Optional exponent.
   if (i < sv.len && (sv.data[i] == 'e' || sv.data[i] == 'E')) {
     size_t exp_start = i;
     i++;
@@ -154,7 +154,7 @@ static inline bool qps_sv_parse_double_prefix(qps_sv_t sv, double* out_val,
         if (exp_neg) {
           val = 0.0;
         } else {
-          return false; /* overflow to infinity */
+          return false;  // overflow to infinity
         }
       } else {
         while (e > 0) {
@@ -172,7 +172,7 @@ static inline bool qps_sv_parse_double_prefix(qps_sv_t sv, double* out_val,
   if (neg) {
     val = -val;
   }
-  if (!qps_is_finite_double(val)) {
+  if (!IsFiniteDouble(val)) {
     return false;
   }
   *out_val = val;
@@ -180,7 +180,7 @@ static inline bool qps_sv_parse_double_prefix(qps_sv_t sv, double* out_val,
   return true;
 }
 
-static inline bool qps_sv_parse_u32_exact(qps_sv_t sv, uint32_t* out_val) {
+inline bool ParseU32Exact(StringView sv, uint32_t* out_val) {
   if (sv.len == 0) {
     return false;
   }
@@ -190,7 +190,7 @@ static inline bool qps_sv_parse_u32_exact(qps_sv_t sv, uint32_t* out_val) {
     if (c < '0' || c > '9') {
       return false;
     }
-    uint32_t d = (uint32_t)(c - '0');
+    uint32_t d = static_cast<uint32_t>(c - '0');
     if (v > (UINT32_MAX - d) / 10u) {
       return false;
     }
@@ -200,4 +200,6 @@ static inline bool qps_sv_parse_u32_exact(qps_sv_t sv, uint32_t* out_val) {
   return true;
 }
 
-#endif /* QUICKPS_CANVAS_STRUTIL_H_ */
+}  // namespace qps
+
+#endif  // QUICKPS_CANVAS_STRUTIL_H_

@@ -2,10 +2,12 @@
 
 #include <stdlib.h>
 
+namespace qps {
+
 static const char kBase64Chars[65] =
     "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
 
-size_t qps_base64_encoded_len(size_t input_len) {
+size_t Base64EncodedLen(size_t input_len) {
   if (input_len == 0) {
     return 0;
   }
@@ -15,8 +17,8 @@ size_t qps_base64_encoded_len(size_t input_len) {
   return ((input_len + 2u) / 3u) * 4u;
 }
 
-size_t qps_base64_encode_buf(const uint8_t* data, size_t len, char* out,
-                             size_t out_cap) {
+size_t Base64EncodeBuf(const uint8_t* data, size_t len, char* out,
+                       size_t out_cap) {
   if (out == nullptr || out_cap == 0) {
     return 0;
   }
@@ -29,7 +31,7 @@ size_t qps_base64_encode_buf(const uint8_t* data, size_t len, char* out,
     return 0;
   }
 
-  size_t needed = qps_base64_encoded_len(len);
+  size_t needed = Base64EncodedLen(len);
   if (needed == 0 || needed >= out_cap) {
     out[0] = '\0';
     return 0;
@@ -54,8 +56,8 @@ size_t qps_base64_encode_buf(const uint8_t* data, size_t len, char* out,
   return o;
 }
 
-char* qps_base64_encode(const uint8_t* data, size_t len) {
-  size_t enc_len = qps_base64_encoded_len(len);
+char* Base64Encode(const uint8_t* data, size_t len) {
+  size_t enc_len = Base64EncodedLen(len);
   if (len > 0 && enc_len == 0) {
     return nullptr;
   }
@@ -66,7 +68,7 @@ char* qps_base64_encode(const uint8_t* data, size_t len) {
   if (out == nullptr) {
     return nullptr;
   }
-  qps_base64_encode_buf(data, len, out, enc_len + 1u);
+  Base64EncodeBuf(data, len, out, enc_len + 1u);
   return out;
 }
 
@@ -89,8 +91,8 @@ static int base64_char_value(unsigned char c) {
   return -1;
 }
 
-size_t qps_base64_decode_buf(const char* in, size_t in_len, uint8_t* out,
-                             size_t out_cap) {
+size_t Base64DecodeBuf(const char* in, size_t in_len, uint8_t* out,
+                       size_t out_cap) {
   if (in == nullptr || out == nullptr || in_len == 0 || out_cap == 0) {
     return 0;
   }
@@ -121,7 +123,7 @@ size_t qps_base64_decode_buf(const char* in, size_t in_len, uint8_t* out,
   return o;
 }
 
-uint8_t* qps_base64_decode(const char* in, size_t in_len, size_t* out_len) {
+uint8_t* Base64Decode(const char* in, size_t in_len, size_t* out_len) {
   if (out_len != nullptr) {
     *out_len = 0;
   }
@@ -133,9 +135,11 @@ uint8_t* qps_base64_decode(const char* in, size_t in_len, size_t* out_len) {
   if (out == nullptr) {
     return nullptr;
   }
-  size_t n = qps_base64_decode_buf(in, in_len, out, max_out);
+  size_t n = Base64DecodeBuf(in, in_len, out, max_out);
   if (out_len != nullptr) {
     *out_len = n;
   }
   return out;
 }
+
+}  // namespace qps

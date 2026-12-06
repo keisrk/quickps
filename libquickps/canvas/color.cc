@@ -8,6 +8,8 @@ extern "C" float fmodf(float, float);
 #endif
 #include <string.h>
 
+namespace qps {
+
 #define QPS_COLOR_EPSILON 0.00197f
 #define QPS_PI_F 3.14159265358979323846f
 
@@ -24,7 +26,7 @@ static int hex_digit_value(char c) {
   return -1;
 }
 
-static bool parse_hex(qps_sv_t hex, qps_color_t* out) {
+static bool parse_hex(StringView hex, Color* out) {
   if (hex.len != 3 && hex.len != 4 && hex.len != 6 && hex.len != 8) {
     return false;
   }
@@ -41,8 +43,8 @@ static bool parse_hex(qps_sv_t hex, qps_color_t* out) {
     uint32_t r = (value >> 8) & 0xFu;
     uint32_t g = (value >> 4) & 0xFu;
     uint32_t b = value & 0xFu;
-    *out = qps_color_create(((r * 0x11u) << 24) | ((g * 0x11u) << 16) |
-                            ((b * 0x11u) << 8) | 0xFFu);
+    *out = MakeColor(((r * 0x11u) << 24) | ((g * 0x11u) << 16) |
+                     ((b * 0x11u) << 8) | 0xFFu);
     return true;
   }
   if (hex.len == 4) {
@@ -50,40 +52,40 @@ static bool parse_hex(qps_sv_t hex, qps_color_t* out) {
     uint32_t g = (value >> 8) & 0xFu;
     uint32_t b = (value >> 4) & 0xFu;
     uint32_t a = value & 0xFu;
-    *out = qps_color_create(((r * 0x11u) << 24) | ((g * 0x11u) << 16) |
-                            ((b * 0x11u) << 8) | (a * 0x11u));
+    *out = MakeColor(((r * 0x11u) << 24) | ((g * 0x11u) << 16) |
+                     ((b * 0x11u) << 8) | (a * 0x11u));
     return true;
   }
   if (hex.len == 6) {
-    *out = qps_color_create((value << 8) | 0xFFu);
+    *out = MakeColor((value << 8) | 0xFFu);
     return true;
   }
-  *out = qps_color_create(value);
+  *out = MakeColor(value);
   return true;
 }
 
 typedef struct {
   float value;
-  qps_sv_t unit;
+  StringView unit;
 } parsed_number_t;
 
-static bool parse_number_and_unit(qps_sv_t token, parsed_number_t* out) {
-  token = qps_sv_trim(token);
+static bool parse_number_and_unit(StringView token, parsed_number_t* out) {
+  token = Trim(token);
   if (token.len == 0) {
     return false;
   }
   double val = 0.0;
   size_t consumed = 0;
-  if (!qps_sv_parse_double_prefix(token, &val, &consumed)) {
+  if (!ParseDoublePrefix(token, &val, &consumed)) {
     return false;
   }
   float fval = (float)val;
-  if (!qps_is_finite_float(fval)) {
+  if (!IsFiniteFloat(fval)) {
     return false;
   }
-  qps_sv_t unit = {token.data + consumed, token.len - consumed};
+  StringView unit = {token.data + consumed, token.len - consumed};
   for (size_t i = 0; i < unit.len; i++) {
-    if (qps_is_css_space(unit.data[i])) {
+    if (IsCssSpace(unit.data[i])) {
       return false;
     }
   }
@@ -93,35 +95,35 @@ static bool parse_number_and_unit(qps_sv_t token, parsed_number_t* out) {
 }
 
 typedef struct {
-  qps_sv_t tokens[4];
+  StringView tokens[4];
   size_t count;
 } arg_list_t;
 
-static bool split_function_args(qps_sv_t body, arg_list_t* out) {
-  body = qps_sv_trim(body);
+static bool split_function_args(StringView body, arg_list_t* out) {
+  body = Trim(body);
   if (body.len == 0) {
     return false;
   }
 
   out->count = 0;
-  if (qps_sv_find_char(body, ',') != (size_t)-1) {
-    if (qps_sv_find_char(body, '/') != (size_t)-1) {
+  if (FindChar(body, ',') != (size_t)-1) {
+    if (FindChar(body, '/') != (size_t)-1) {
       return false;
     }
     while (true) {
       if (out->count >= 4) {
         return false;
       }
-      size_t comma = qps_sv_find_char(body, ',');
+      size_t comma = FindChar(body, ',');
       if (comma == (size_t)-1) {
-        qps_sv_t tok = qps_sv_trim(body);
+        StringView tok = Trim(body);
         if (tok.len == 0) {
           return false;
         }
         out->tokens[out->count++] = tok;
         break;
       }
-      qps_sv_t tok = qps_sv_trim(qps_sv_make(body.data, comma));
+      StringView tok = Trim(MakeStringView(body.data, comma));
       if (tok.len == 0) {
         return false;
       }
@@ -131,19 +133,19 @@ static bool split_function_args(qps_sv_t body, arg_list_t* out) {
     }
   } else {
     bool has_alpha = false;
-    qps_sv_t alpha_part = {nullptr, 0};
-    size_t slash = qps_sv_find_char(body, '/');
+    StringView alpha_part = {nullptr, 0};
+    size_t slash = FindChar(body, '/');
     if (slash != (size_t)-1) {
-      qps_sv_t rest = {body.data + slash + 1, body.len - slash - 1};
-      if (qps_sv_find_char(rest, '/') != (size_t)-1) {
+      StringView rest = {body.data + slash + 1, body.len - slash - 1};
+      if (FindChar(rest, '/') != (size_t)-1) {
         return false;
       }
-      alpha_part = qps_sv_trim(rest);
+      alpha_part = Trim(rest);
       if (alpha_part.len == 0) {
         return false;
       }
       has_alpha = true;
-      body = qps_sv_trim(qps_sv_make(body.data, slash));
+      body = Trim(MakeStringView(body.data, slash));
     }
 
     while (body.len > 0) {
@@ -151,11 +153,11 @@ static bool split_function_args(qps_sv_t body, arg_list_t* out) {
         return false;
       }
       size_t i = 0;
-      while (i < body.len && !qps_is_css_space(body.data[i])) {
+      while (i < body.len && !IsCssSpace(body.data[i])) {
         i++;
       }
-      out->tokens[out->count++] = qps_sv_make(body.data, i);
-      body = qps_sv_trim(qps_sv_make(body.data + i, body.len - i));
+      out->tokens[out->count++] = MakeStringView(body.data, i);
+      body = Trim(MakeStringView(body.data + i, body.len - i));
     }
 
     if (out->count != 3) {
@@ -169,7 +171,7 @@ static bool split_function_args(qps_sv_t body, arg_list_t* out) {
   return out->count == 3 || out->count == 4;
 }
 
-static bool parse_alpha(qps_sv_t token, float* out_alpha) {
+static bool parse_alpha(StringView token, float* out_alpha) {
   parsed_number_t p;
   if (!parse_number_and_unit(token, &p)) {
     return false;
@@ -185,7 +187,7 @@ static bool parse_alpha(qps_sv_t token, float* out_alpha) {
   return false;
 }
 
-static bool parse_rgb_args(qps_sv_t body, qps_color_t* out) {
+static bool parse_rgb_args(StringView body, Color* out) {
   arg_list_t args;
   if (!split_function_args(body, &args)) {
     return false;
@@ -228,31 +230,31 @@ static bool parse_rgb_args(qps_sv_t body, qps_color_t* out) {
   return true;
 }
 
-static bool parse_hue_degrees(qps_sv_t token, float* out_deg) {
+static bool parse_hue_degrees(StringView token, float* out_deg) {
   parsed_number_t p;
   if (!parse_number_and_unit(token, &p)) {
     return false;
   }
-  if (p.unit.len == 0 || qps_sv_eq_ci(p.unit, "deg")) {
+  if (p.unit.len == 0 || EqualsIgnoreCase(p.unit, "deg")) {
     *out_deg = p.value;
     return true;
   }
-  if (qps_sv_eq_ci(p.unit, "grad")) {
+  if (EqualsIgnoreCase(p.unit, "grad")) {
     *out_deg = p.value * 0.9f;
     return true;
   }
-  if (qps_sv_eq_ci(p.unit, "rad")) {
+  if (EqualsIgnoreCase(p.unit, "rad")) {
     *out_deg = p.value * (180.0f / QPS_PI_F);
     return true;
   }
-  if (qps_sv_eq_ci(p.unit, "turn")) {
+  if (EqualsIgnoreCase(p.unit, "turn")) {
     *out_deg = p.value * 360.0f;
     return true;
   }
   return false;
 }
 
-static bool parse_percentage(qps_sv_t token, float* out_pct) {
+static bool parse_percentage(StringView token, float* out_pct) {
   parsed_number_t p;
   if (!parse_number_and_unit(token, &p) || p.unit.len != 1 ||
       p.unit.data[0] != '%') {
@@ -272,15 +274,15 @@ static float hsl_channel(float h, float s, float l, float n) {
   return l - a * m;
 }
 
-static qps_color_t color_from_hsla(float hue, float saturation, float lightness,
-                                   float alpha) {
+static Color color_from_hsla(float hue, float saturation, float lightness,
+                             float alpha) {
   float h = fmodf(hue, 360.0f);
   if (h < 0.0f) {
     h += 360.0f;
   }
   float s = clampf(saturation, 0.0f, 100.0f) / 100.0f;
   float l = clampf(lightness, 0.0f, 100.0f) / 100.0f;
-  qps_color_t c;
+  Color c;
   c.r = hsl_channel(h, s, l, 0.0f);
   c.g = hsl_channel(h, s, l, 8.0f);
   c.b = hsl_channel(h, s, l, 4.0f);
@@ -445,14 +447,14 @@ static const named_color_t kNamedColors[149] = {
     {"yellowgreen", 0x9ACD32FFu},
 };
 
-static bool parse_named_color(qps_sv_t sv, qps_color_t* out) {
+static bool parse_named_color(StringView sv, Color* out) {
   enum { MAX_NAME_LEN = 20 };
   if (sv.len == 0 || sv.len > MAX_NAME_LEN) {
     return false;
   }
   char lower[MAX_NAME_LEN + 1];
   for (size_t i = 0; i < sv.len; i++) {
-    lower[i] = qps_tolower_ascii(sv.data[i]);
+    lower[i] = ToLowerAscii(sv.data[i]);
   }
   lower[sv.len] = '\0';
 
@@ -466,15 +468,15 @@ static bool parse_named_color(qps_sv_t sv, qps_color_t* out) {
     } else if (cmp > 0) {
       hi = mid;
     } else {
-      *out = qps_color_create(kNamedColors[mid].rgba);
+      *out = MakeColor(kNamedColors[mid].rgba);
       return true;
     }
   }
   return false;
 }
 
-qps_color_t qps_color_create(uint32_t rgba) {
-  qps_color_t c;
+Color MakeColor(uint32_t rgba) {
+  Color c;
   c.r = (float)(rgba >> 24) / 255.0f;
   c.g = (float)((rgba >> 16) & 0xFFu) / 255.0f;
   c.b = (float)((rgba >> 8) & 0xFFu) / 255.0f;
@@ -484,38 +486,38 @@ qps_color_t qps_color_create(uint32_t rgba) {
 
 static inline float abs_float(float v) { return v < 0.0f ? -v : v; }
 
-bool qps_color_eq(qps_color_t lhs, qps_color_t rhs) {
+bool ColorEquals(Color lhs, Color rhs) {
   return abs_float(lhs.r - rhs.r) < QPS_COLOR_EPSILON &&
          abs_float(lhs.g - rhs.g) < QPS_COLOR_EPSILON &&
          abs_float(lhs.b - rhs.b) < QPS_COLOR_EPSILON &&
          abs_float(lhs.a - rhs.a) < QPS_COLOR_EPSILON;
 }
 
-bool qps_color_try_parse(const char* str, size_t len, qps_color_t* out) {
+bool TryParseColor(const char* str, size_t len, Color* out) {
   if (str == nullptr || out == nullptr) {
     return false;
   }
-  qps_sv_t sv = qps_sv_trim(qps_sv_make(str, len));
+  StringView sv = Trim(MakeStringView(str, len));
   if (sv.len == 0) {
     return false;
   }
 
   if (sv.data[0] == '#') {
-    return parse_hex(qps_sv_make(sv.data + 1, sv.len - 1), out);
+    return parse_hex(MakeStringView(sv.data + 1, sv.len - 1), out);
   }
 
-  size_t open_paren = qps_sv_find_char(sv, '(');
+  size_t open_paren = FindChar(sv, '(');
   if (open_paren != (size_t)-1) {
     if (sv.data[sv.len - 1] != ')') {
       return false;
     }
-    qps_sv_t fn = {sv.data, open_paren};
-    qps_sv_t body = {sv.data + open_paren + 1, sv.len - open_paren - 2};
+    StringView fn = {sv.data, open_paren};
+    StringView body = {sv.data + open_paren + 1, sv.len - open_paren - 2};
 
-    if (qps_sv_eq_ci(fn, "rgb") || qps_sv_eq_ci(fn, "rgba")) {
+    if (EqualsIgnoreCase(fn, "rgb") || EqualsIgnoreCase(fn, "rgba")) {
       return parse_rgb_args(body, out);
     }
-    if (qps_sv_eq_ci(fn, "hsl") || qps_sv_eq_ci(fn, "hsla")) {
+    if (EqualsIgnoreCase(fn, "hsl") || EqualsIgnoreCase(fn, "hsla")) {
       arg_list_t args;
       if (!split_function_args(body, &args)) {
         return false;
@@ -539,17 +541,19 @@ bool qps_color_try_parse(const char* str, size_t len, qps_color_t* out) {
   return parse_named_color(sv, out);
 }
 
-bool qps_color_try_parse_cstr(const char* str, qps_color_t* out) {
+bool TryParseColorCstr(const char* str, Color* out) {
   if (str == nullptr) {
     return false;
   }
-  return qps_color_try_parse(str, strlen(str), out);
+  return TryParseColor(str, strlen(str), out);
 }
 
-qps_color_t qps_color_from_string(const char* str) {
-  qps_color_t c;
-  if (qps_color_try_parse_cstr(str, &c)) {
+Color ColorFromString(const char* str) {
+  Color c;
+  if (TryParseColorCstr(str, &c)) {
     return c;
   }
-  return qps_color_create(0x000000FFu);
+  return MakeColor(0x000000FFu);
 }
+
+}  // namespace qps

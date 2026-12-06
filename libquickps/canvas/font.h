@@ -17,7 +17,7 @@ bool qps_font_registry_register_memory(qps_font_registry_t* reg,
 /* Resolves `spec` into `out_font` (must already be initialized via
  * bl_font_init). */
 void qps_font_registry_resolve(qps_font_registry_t* reg,
-                               const qps_parsed_font_spec_t* spec,
+                               const qps::ParsedFontSpec* spec,
                                BLFontCore* out_font);
 
 size_t qps_font_registry_face_count(const qps_font_registry_t* reg);

@@ -24,7 +24,7 @@ struct qps_canvas {
 
 typedef struct {
   char font_str[256];
-  qps_parsed_font_spec_t font_spec;
+  qps::ParsedFontSpec font_spec;
   BLFontCore font;
   bool font_valid;
   char text_align[16];
@@ -41,7 +41,7 @@ typedef struct {
 
 typedef struct {
   char* key;
-  qps_parsed_font_spec_t spec;
+  qps::ParsedFontSpec spec;
   BLFontCore font;
 } font_cache_entry_t;
 
@@ -79,7 +79,7 @@ static bool bl_image_is_empty(const BLImageCore* img) {
 static void text_state_init(text_state_t* ts) {
   memset(ts, 0, sizeof(*ts));
   memcpy(ts->font_str, "10px sans-serif", sizeof("10px sans-serif"));
-  qps_parsed_font_spec_init_default(&ts->font_spec);
+  qps::InitDefaultFontSpec(&ts->font_spec);
   bl_font_init(&ts->font);
   ts->font_valid = false;
   memcpy(ts->text_align, "start", sizeof("start"));
@@ -354,7 +354,7 @@ char* qps_canvas_to_data_url(const qps_canvas_t* canvas, const char* type) {
 
   const uint8_t* raw = (const uint8_t*)bl_array_get_data(buffer.raw());
   size_t raw_size = bl_array_get_size(buffer.raw());
-  qps::OwnedBuf<char> b64(qps_base64_encode(raw, raw_size));
+  qps::OwnedBuf<char> b64(qps::Base64Encode(raw, raw_size));
   if (!b64.ok()) {
     return strdup("");
   }
@@ -875,11 +875,11 @@ static void var_to_style(BLVarCore* var, qps_style_t* out_style) {
   }
   BLRgba rgba = {0.0f, 0.0f, 0.0f, 1.0f};
   if (bl_var_to_rgba(var, &rgba) == BL_SUCCESS) {
-    qps_color_t c = {rgba.r, rgba.g, rgba.b, rgba.a};
+    qps::Color c = {rgba.r, rgba.g, rgba.b, rgba.a};
     qps_style_init_color(out_style, c);
     return;
   }
-  qps_style_init_color(out_style, qps_color_create(0x000000FFu));
+  qps_style_init_color(out_style, qps::MakeColor(0x000000FFu));
 }
 
 void qps_context_get_fill_style(const qps_context_t* ctx,
@@ -905,7 +905,7 @@ void qps_context_set_fill_style(qps_context_t* ctx, const qps_style_t* style) {
   }
 }
 
-void qps_context_set_fill_color(qps_context_t* ctx, qps_color_t color) {
+void qps_context_set_fill_color(qps_context_t* ctx, qps::Color color) {
   BLRgba rgba = {color.r, color.g, color.b, color.a};
   bl_context_set_fill_style_rgba(&ctx->context, &rgba);
 }
@@ -934,7 +934,7 @@ void qps_context_set_stroke_style(qps_context_t* ctx,
   }
 }
 
-void qps_context_set_stroke_color(qps_context_t* ctx, qps_color_t color) {
+void qps_context_set_stroke_color(qps_context_t* ctx, qps::Color color) {
   BLRgba rgba = {color.r, color.g, color.b, color.a};
   bl_context_set_stroke_style_rgba(&ctx->context, &rgba);
 }
@@ -952,7 +952,7 @@ static font_cache_entry_t* font_cache_find(qps_context_t* ctx,
 }
 
 static void font_cache_put(qps_context_t* ctx, const char* key,
-                           const qps_parsed_font_spec_t* spec,
+                           const qps::ParsedFontSpec* spec,
                            const BLFontCore* font) {
   if (ctx->font_cache_len == ctx->font_cache_cap) {
     size_t new_cap = ctx->font_cache_cap == 0 ? 16u : ctx->font_cache_cap * 2u;
@@ -1443,16 +1443,16 @@ void qps_context_set_font(qps_context_t* ctx, const char* font) {
     bl_font_assign_weak(&ctx->text_state.font, &cached->font);
     ctx->text_state.font_valid = true;
     double spacing = 0.0;
-    if (qps_try_parse_css_letter_spacing_cstr(
-            ctx->text_state.letter_spacing_str,
-            ctx->text_state.font_spec.size_px, &spacing)) {
+    if (qps::TryParseCssLetterSpacingCstr(ctx->text_state.letter_spacing_str,
+                                          ctx->text_state.font_spec.size_px,
+                                          &spacing)) {
       ctx->text_state.letter_spacing_px = spacing;
     }
     return;
   }
 
-  qps_parsed_font_spec_t spec;
-  if (!qps_try_parse_css_font_cstr(font, &spec)) {
+  qps::ParsedFontSpec spec;
+  if (!qps::TryParseCssFontCstr(font, &spec)) {
     return;
   }
 
@@ -1470,9 +1470,9 @@ void qps_context_set_font(qps_context_t* ctx, const char* font) {
   bl_font_destroy(&resolved);
 
   double spacing = 0.0;
-  if (qps_try_parse_css_letter_spacing_cstr(ctx->text_state.letter_spacing_str,
-                                            ctx->text_state.font_spec.size_px,
-                                            &spacing)) {
+  if (qps::TryParseCssLetterSpacingCstr(ctx->text_state.letter_spacing_str,
+                                        ctx->text_state.font_spec.size_px,
+                                        &spacing)) {
     ctx->text_state.letter_spacing_px = spacing;
   }
 }
@@ -1525,7 +1525,7 @@ const char* qps_context_get_letter_spacing(const qps_context_t* ctx) {
 void qps_context_set_letter_spacing(qps_context_t* ctx, const char* spacing) {
   if (spacing == NULL) return;
   double px = 0.0;
-  if (qps_try_parse_css_letter_spacing_cstr(
+  if (qps::TryParseCssLetterSpacingCstr(
           spacing, ctx->text_state.font_spec.size_px, &px)) {
     snprintf(ctx->text_state.letter_spacing_str,
              sizeof(ctx->text_state.letter_spacing_str), "%s", spacing);

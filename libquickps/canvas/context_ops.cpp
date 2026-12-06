@@ -4,27 +4,26 @@
 
 namespace qps {
 
-PixelData context_get_image_data(RenderCtxHandle* ctx, int sx, int sy, int sw,
-                                 int sh) {
-  PixelData result;
-  result.width = sw;
-  result.height = sh;
-  result.data = nullptr;
-  result.data_len = 0;
+bool context_get_image_data(RenderCtxHandle& ctx, int sx, int sy, int sw,
+                            int sh, OwnedBuf<uint8_t>& out_pixels,
+                            size_t& out_len) {
+  out_pixels.reset();
+  out_len = 0;
 
   if (sw <= 0 || sh <= 0) {
-    return result;
+    return false;
   }
   size_t total = static_cast<size_t>(sw) * static_cast<size_t>(sh) * 4u;
-  result.data = static_cast<uint8_t*>(calloc(total, 1u));
-  if (result.data == nullptr) {
-    return result;
+  OwnedBuf<uint8_t> buf(static_cast<uint8_t*>(calloc(total, 1u)));
+  if (!buf.ok()) {
+    return false;
   }
-  result.data_len = total;
 
   SurfaceView view;
-  if (!RenderBackend::lock_surface_read(ctx, &view) || view.pixels == nullptr) {
-    return result;
+  if (!RenderBackend::lock_surface_read(ctx, view) || view.pixels == nullptr) {
+    out_pixels.swap(buf);
+    out_len = total;
+    return true;
   }
 
   for (int y = 0; y < sh; y++) {
@@ -51,48 +50,45 @@ PixelData context_get_image_data(RenderCtxHandle* ctx, int sx, int sy, int sw,
       if (a == 0) {
         /* already zeroed */
       } else if (a == 255) {
-        result.data[dst_idx + 0] = r;
-        result.data[dst_idx + 1] = g;
-        result.data[dst_idx + 2] = b;
-        result.data[dst_idx + 3] = 255;
+        buf[dst_idx + 0] = r;
+        buf[dst_idx + 1] = g;
+        buf[dst_idx + 2] = b;
+        buf[dst_idx + 3] = 255;
       } else {
-        result.data[dst_idx + 0] =
-            static_cast<uint8_t>((r * 255u + a / 2u) / a);
-        result.data[dst_idx + 1] =
-            static_cast<uint8_t>((g * 255u + a / 2u) / a);
-        result.data[dst_idx + 2] =
-            static_cast<uint8_t>((b * 255u + a / 2u) / a);
-        result.data[dst_idx + 3] = a;
+        buf[dst_idx + 0] = static_cast<uint8_t>((r * 255u + a / 2u) / a);
+        buf[dst_idx + 1] = static_cast<uint8_t>((g * 255u + a / 2u) / a);
+        buf[dst_idx + 2] = static_cast<uint8_t>((b * 255u + a / 2u) / a);
+        buf[dst_idx + 3] = a;
       }
     }
   }
-  return result;
+  out_pixels.swap(buf);
+  out_len = total;
+  return true;
 }
 
-void context_put_image_data(RenderCtxHandle* ctx, const PixelData* data, int dx,
-                            int dy, const RectI* dirty_rect) {
-  if (data == nullptr || data->data == nullptr || data->width <= 0 ||
-      data->height <= 0 || dirty_rect == nullptr) {
+void context_put_image_data(RenderCtxHandle& ctx, const PixelData& data, int dx,
+                            int dy, const RectI& dirty_rect) {
+  if (data.data == nullptr || data.width <= 0 || data.height <= 0) {
     return;
   }
 
   SurfaceView view;
-  if (!RenderBackend::lock_surface_write(ctx, &view) ||
-      view.pixels == nullptr) {
+  if (!RenderBackend::lock_surface_write(ctx, view) || view.pixels == nullptr) {
     return;
   }
 
-  int start_x = dirty_rect->x > 0 ? dirty_rect->x : 0;
-  int start_y = dirty_rect->y > 0 ? dirty_rect->y : 0;
+  int start_x = dirty_rect.x > 0 ? dirty_rect.x : 0;
+  int start_y = dirty_rect.y > 0 ? dirty_rect.y : 0;
   int64_t raw_end_x =
-      static_cast<int64_t>(dirty_rect->x) + static_cast<int64_t>(dirty_rect->w);
+      static_cast<int64_t>(dirty_rect.x) + static_cast<int64_t>(dirty_rect.w);
   int64_t raw_end_y =
-      static_cast<int64_t>(dirty_rect->y) + static_cast<int64_t>(dirty_rect->h);
-  int end_x = raw_end_x > data->width
-                  ? data->width
+      static_cast<int64_t>(dirty_rect.y) + static_cast<int64_t>(dirty_rect.h);
+  int end_x = raw_end_x > data.width
+                  ? data.width
                   : (raw_end_x < 0 ? 0 : static_cast<int>(raw_end_x));
-  int end_y = raw_end_y > data->height
-                  ? data->height
+  int end_y = raw_end_y > data.height
+                  ? data.height
                   : (raw_end_y < 0 ? 0 : static_cast<int>(raw_end_y));
 
   for (int y = start_y; y < end_y; y++) {
@@ -107,17 +103,17 @@ void context_put_image_data(RenderCtxHandle* ctx, const PixelData* data, int dx,
         continue;
       }
       size_t src_idx =
-          (static_cast<size_t>(y) * static_cast<size_t>(data->width) +
+          (static_cast<size_t>(y) * static_cast<size_t>(data.width) +
            static_cast<size_t>(x)) *
           4u;
-      if (src_idx + 3u >= data->data_len) {
+      if (src_idx + 3u >= data.data_len) {
         continue;
       }
 
-      uint8_t r = data->data[src_idx + 0];
-      uint8_t g = data->data[src_idx + 1];
-      uint8_t b = data->data[src_idx + 2];
-      uint8_t a = data->data[src_idx + 3];
+      uint8_t r = data.data[src_idx + 0];
+      uint8_t g = data.data[src_idx + 1];
+      uint8_t b = data.data[src_idx + 2];
+      uint8_t a = data.data[src_idx + 3];
 
       uint8_t* dst = row + static_cast<size_t>(target_x) * 4u;
       if (a == 0) {
@@ -143,7 +139,7 @@ void context_put_image_data(RenderCtxHandle* ctx, const PixelData* data, int dx,
   }
 }
 
-void context_set_line_dash(RenderCtxHandle* ctx, const double* segments,
+void context_set_line_dash(RenderCtxHandle& ctx, const double* segments,
                            size_t count) {
   for (size_t i = 0; i < count; i++) {
     double v = segments[i];
@@ -162,46 +158,49 @@ void context_set_line_dash(RenderCtxHandle* ctx, const double* segments,
   RenderBackend::set_stroke_dash(ctx, dash);
 }
 
-double* context_get_line_dash(const RenderCtxHandle* ctx, size_t* out_count) {
-  *out_count = 0;
+bool context_get_line_dash(const RenderCtxHandle& ctx,
+                           OwnedBuf<double>& out_segs, size_t& out_count) {
+  out_segs.reset();
+  out_count = 0;
   DashArray dash;
-  RenderBackend::get_stroke_dash(ctx, &dash);
+  RenderBackend::get_stroke_dash(ctx, dash);
   size_t n = dash.size();
   if (n == 0) {
-    return nullptr;
+    return true;
   }
-  double* out = static_cast<double*>(malloc(n * sizeof(double)));
-  if (out == nullptr) {
-    return nullptr;
+  OwnedBuf<double> tmp(static_cast<double*>(malloc(n * sizeof(double))));
+  if (!tmp.ok()) {
+    return false;
   }
   const double* src = dash.data();
   for (size_t i = 0; i < n; i++) {
-    out[i] = src[i];
+    tmp[i] = src[i];
   }
-  *out_count = n;
-  return out;
+  out_segs.swap(tmp);
+  out_count = n;
+  return true;
 }
 
-bool surface_init_and_resize(RenderSurface* surf, int init_w, int init_h,
+bool surface_init_and_resize(RenderSurface& surf, int init_w, int init_h,
                              int next_w, int next_h) {
   if (init_w > kMaxCanvasDim || init_h > kMaxCanvasDim ||
       next_w > kMaxCanvasDim || next_h > kMaxCanvasDim) {
     return false;
   }
   if (init_w > 0 && init_h > 0) {
-    if (!surf->create(init_w, init_h)) {
+    if (!surf.create(init_w, init_h)) {
       return false;
     }
-    surf->clear_all();
+    surf.clear_all();
   }
   if (next_w > 0 && next_h > 0) {
-    if (!surf->create(next_w, next_h)) {
-      surf->reset();
+    if (!surf.create(next_w, next_h)) {
+      surf.reset();
       return false;
     }
-    surf->clear_all();
+    surf.clear_all();
   } else {
-    surf->reset();
+    surf.reset();
   }
   return true;
 }

@@ -36,7 +36,7 @@ JsVal JsBackend::exception_val() { return make_val(kTagException); }
 
 bool JsBackend::is_exception(JsVal v) { return v.tag == kTagException; }
 
-bool JsBackend::is_array(JsCtx* ctx, JsVal v) {
+bool JsBackend::is_array(JsCtx& ctx, JsVal v) {
   (void)ctx;
   (void)v;
   return nondet_bool();
@@ -47,17 +47,17 @@ bool JsBackend::is_string(JsVal v) {
   return nondet_bool();
 }
 
-bool JsBackend::to_int32(JsCtx* ctx, int32_t* out, JsVal v) {
+bool JsBackend::to_int32(JsCtx& ctx, JsVal v, int32_t& out) {
   (void)ctx;
   (void)v;
   if (nondet_bool()) {
     return false;
   }
-  *out = nondet_int32();
+  out = nondet_int32();
   return true;
 }
 
-bool JsBackend::to_uint32(JsCtx* ctx, uint32_t* out, JsVal v) {
+bool JsBackend::to_uint32(JsCtx& ctx, JsVal v, uint32_t& out) {
   (void)ctx;
   (void)v;
   if (nondet_bool()) {
@@ -65,35 +65,35 @@ bool JsBackend::to_uint32(JsCtx* ctx, uint32_t* out, JsVal v) {
   }
   uint32_t val = nondet_uint32();
   verify_assume(val <= 4u);
-  *out = val;
+  out = val;
   return true;
 }
 
-bool JsBackend::to_float64(JsCtx* ctx, double* out, JsVal v) {
+bool JsBackend::to_float64(JsCtx& ctx, JsVal v, double& out) {
   (void)ctx;
   (void)v;
   if (nondet_bool()) {
     return false;
   }
-  *out = nondet_double();
+  out = nondet_double();
   return true;
 }
 
-JsVal JsBackend::get_property_str(JsCtx* ctx, JsVal obj, const char* prop) {
+JsVal JsBackend::get_property_str(JsCtx& ctx, JsVal obj, const char* prop) {
   (void)ctx;
   (void)obj;
   (void)prop;
   return undef();
 }
 
-JsVal JsBackend::get_property_u32(JsCtx* ctx, JsVal obj, uint32_t idx) {
+JsVal JsBackend::get_property_u32(JsCtx& ctx, JsVal obj, uint32_t idx) {
   (void)ctx;
   (void)obj;
   (void)idx;
   return undef();
 }
 
-void JsBackend::set_property_str(JsCtx* ctx, JsVal obj, const char* prop,
+void JsBackend::set_property_str(JsCtx& ctx, JsVal obj, const char* prop,
                                  JsVal val) {
   (void)ctx;
   (void)obj;
@@ -101,7 +101,7 @@ void JsBackend::set_property_str(JsCtx* ctx, JsVal obj, const char* prop,
   (void)val;
 }
 
-void JsBackend::set_property_u32(JsCtx* ctx, JsVal obj, uint32_t idx,
+void JsBackend::set_property_u32(JsCtx& ctx, JsVal obj, uint32_t idx,
                                  JsVal val) {
   (void)ctx;
   (void)obj;
@@ -109,53 +109,53 @@ void JsBackend::set_property_u32(JsCtx* ctx, JsVal obj, uint32_t idx,
   (void)val;
 }
 
-JsVal JsBackend::new_object(JsCtx* ctx) {
+JsVal JsBackend::new_object(JsCtx& ctx) {
   (void)ctx;
   return undef();
 }
 
-JsVal JsBackend::new_array(JsCtx* ctx) {
+JsVal JsBackend::new_array(JsCtx& ctx) {
   (void)ctx;
   return undef();
 }
 
-JsVal JsBackend::new_uint8c_typed_array(JsCtx* ctx, int32_t length) {
+JsVal JsBackend::new_uint8c_typed_array(JsCtx& ctx, int32_t length) {
   (void)ctx;
   (void)length;
   return nondet_bool() ? exception_val() : undef();
 }
 
-JsVal JsBackend::new_int32(JsCtx* ctx, int32_t v) {
+JsVal JsBackend::new_int32(JsCtx& ctx, int32_t v) {
   (void)ctx;
   (void)v;
   return undef();
 }
 
-JsVal JsBackend::new_float64(JsCtx* ctx, double v) {
+JsVal JsBackend::new_float64(JsCtx& ctx, double v) {
   (void)ctx;
   (void)v;
   return undef();
 }
 
-JsVal JsBackend::new_string(JsCtx* ctx, const char* s) {
+JsVal JsBackend::new_string(JsCtx& ctx, const char* s) {
   (void)ctx;
   (void)s;
   return undef();
 }
 
-JsVal JsBackend::throw_type_error(JsCtx* ctx, const char* msg) {
+JsVal JsBackend::throw_type_error(JsCtx& ctx, const char* msg) {
   (void)ctx;
   (void)msg;
   return exception_val();
 }
 
-JsVal JsBackend::throw_range_error(JsCtx* ctx, const char* msg) {
+JsVal JsBackend::throw_range_error(JsCtx& ctx, const char* msg) {
   (void)ctx;
   (void)msg;
   return exception_val();
 }
 
-JsVal JsBackend::throw_internal_error(JsCtx* ctx, const char* fmt,
+JsVal JsBackend::throw_internal_error(JsCtx& ctx, const char* fmt,
                                       const char* arg) {
   (void)ctx;
   (void)fmt;
@@ -163,12 +163,12 @@ JsVal JsBackend::throw_internal_error(JsCtx* ctx, const char* fmt,
   return exception_val();
 }
 
-JsVal JsBackend::throw_oom(JsCtx* ctx) {
+JsVal JsBackend::throw_oom(JsCtx& ctx) {
   (void)ctx;
   return exception_val();
 }
 
-const char* JsBackend::to_cstring(JsCtx* ctx, JsVal v) {
+const char* JsBackend::to_cstring(JsCtx& ctx, JsVal v) {
   (void)ctx;
   (void)v;
   char* s = static_cast<char*>(malloc(4u));
@@ -180,58 +180,63 @@ const char* JsBackend::to_cstring(JsCtx* ctx, JsVal v) {
   return s;
 }
 
-void JsBackend::free_cstring(JsCtx* ctx, const char* s) {
+void JsBackend::free_cstring(JsCtx& ctx, const char* s) {
   (void)ctx;
   free(const_cast<char*>(s));
 }
 
-void JsBackend::free_value(JsCtx* ctx, JsVal v) {
+void JsBackend::free_value(JsCtx& ctx, JsVal v) {
   (void)ctx;
   (void)v;
 }
 
-void CanvasBackend::set_line_dash(Context2dHandle* c2d, const double* segments,
+void CanvasBackend::set_line_dash(Context2dHandle& c2d, const double* segments,
                                   size_t count) {
   (void)c2d;
   (void)segments;
   (void)count;
 }
 
-double* CanvasBackend::get_line_dash(const Context2dHandle* c2d,
-                                     size_t* out_count) {
+bool CanvasBackend::get_line_dash(const Context2dHandle& c2d,
+                                  OwnedBuf<double>& out_segs,
+                                  size_t& out_count) {
   (void)c2d;
+  out_segs.reset();
+  out_count = 0;
   uint32_t n = nondet_uint32();
   verify_assume(n <= 4u);
   if (n == 0) {
-    *out_count = 0;
-    return nullptr;
+    return true;
   }
-  double* out =
-      static_cast<double*>(malloc(static_cast<size_t>(n) * sizeof(double)));
-  if (out == nullptr) {
-    *out_count = 0;
-    return nullptr;
+  OwnedBuf<double> tmp(
+      static_cast<double*>(malloc(static_cast<size_t>(n) * sizeof(double))));
+  if (!tmp.ok()) {
+    return false;
   }
   for (uint32_t i = 0; i < n; i++) {
-    out[i] = 1.0;
+    tmp[i] = 1.0;
   }
-  *out_count = n;
-  return out;
+  out_segs.swap(tmp);
+  out_count = n;
+  return true;
 }
 
-char* CanvasBackend::to_data_url(const CanvasHandle* cvs, const char* type) {
+bool CanvasBackend::to_data_url(const CanvasHandle& cvs, const char* type,
+                                OwnedBuf<char>& out_url) {
   (void)cvs;
   (void)type;
-  char* url = static_cast<char*>(malloc(8u));
-  if (url == nullptr) {
-    return nullptr;
+  out_url.reset();
+  OwnedBuf<char> tmp(static_cast<char*>(malloc(8u)));
+  if (!tmp.ok()) {
+    return false;
   }
-  url[0] = 'd';
-  url[1] = '\0';
-  return url;
+  tmp[0] = 'd';
+  tmp[1] = '\0';
+  out_url.swap(tmp);
+  return true;
 }
 
-bool CanvasBackend::write_file(const CanvasHandle* cvs, const char* path) {
+bool CanvasBackend::write_file(const CanvasHandle& cvs, const char* path) {
   (void)cvs;
   (void)path;
   return nondet_bool();

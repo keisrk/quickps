@@ -151,28 +151,27 @@ static bool file_exists(const char* path) {
   return stat(path, &st) == 0;
 }
 
-static char* read_all_stream(FILE* fp) {
+static bool read_all_stream(FILE* fp, qps::OwnedBuf<char>& out) {
+  out.reset();
   size_t cap = 4096u;
   size_t len = 0;
   qps::OwnedBuf<char> buf(static_cast<char*>(malloc(cap)));
   if (!buf.ok()) {
-    return nullptr;
+    return false;
   }
   size_t n;
   while ((n = fread(buf.get() + len, 1u, cap - len - 1u, fp)) > 0) {
     len += n;
     if (cap - len - 1u == 0) {
       cap *= 2u;
-      char* nb = static_cast<char*>(realloc(buf.get(), cap));
-      if (nb == nullptr) {
-        return nullptr;
+      if (!buf.reallocate(cap)) {
+        return false;
       }
-      (void)buf.release();
-      buf.reset(nb);
     }
   }
   buf[len] = '\0';
-  return buf.release();
+  out.swap(buf);
+  return true;
 }
 
 struct DrawCtx {
@@ -199,8 +198,8 @@ static bool run_compiler(FILE* input, const char* output_path, int width,
     }
   }
 
-  qps::OwnedBuf<char> source(read_all_stream(input));
-  if (!source.ok()) {
+  qps::OwnedBuf<char> source;
+  if (!read_all_stream(input, source)) {
     qps_log_error("Failed to read input");
     return false;
   }
@@ -239,8 +238,8 @@ static bool run_compiler(FILE* input, const char* output_path, int width,
   cfg.on_draw_user_data = &dc;
 
   JSValue canvas = qps::js_undef();
-  qps::JsValGuard scope(qps.ctx());
-  qps::JsValGuard code(qps.ctx());
+  qps::JsValGuard scope(*qps.ctx());
+  qps::JsValGuard code(*qps.ctx());
 
   if (!qps_define_scope(qps.raw(), &cfg, &canvas) ||
       !qps_setup(qps.raw(), canvas, scope.slot()) ||

@@ -50,10 +50,10 @@ class RenderBackend {
   static void surface_reset(void* impl);
   static void surface_clear_all(void* impl);
 
-  static bool lock_surface_read(RenderCtxHandle* ctx, SurfaceView* out);
-  static bool lock_surface_write(RenderCtxHandle* ctx, SurfaceView* out);
-  static void set_stroke_dash(RenderCtxHandle* ctx, const DashArray& dash);
-  static void get_stroke_dash(const RenderCtxHandle* ctx, DashArray* dash_out);
+  static bool lock_surface_read(RenderCtxHandle& ctx, SurfaceView& out);
+  static bool lock_surface_write(RenderCtxHandle& ctx, SurfaceView& out);
+  static void set_stroke_dash(RenderCtxHandle& ctx, const DashArray& dash);
+  static void get_stroke_dash(const RenderCtxHandle& ctx, DashArray& out_dash);
 };
 
 /* RAII wrapper for a Blend2D float64 dash array (prod: BLArrayCore,

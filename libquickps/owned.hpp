@@ -36,6 +36,15 @@ class OwnedBuf {
     }
   }
 
+  bool reallocate(size_t count) {
+    T* next = static_cast<T*>(realloc(ptr_, count * sizeof(T)));
+    if (next == nullptr) {
+      return false;
+    }
+    ptr_ = next;
+    return true;
+  }
+
   void swap(OwnedBuf& other) {
     T* tmp = ptr_;
     ptr_ = other.ptr_;

@@ -4,10 +4,25 @@
 
 extern "C" int nondet_int(void);
 
+namespace qps {
+struct JsCtx {
+  int dummy;
+};
+struct Context2dHandle {
+  int dummy;
+};
+struct CanvasHandle {
+  int dummy;
+};
+}  // namespace qps
+
 int main() {
-  qps::JsCtx* ctx = nullptr;
-  qps::Context2dHandle* c2d = nullptr;
-  qps::CanvasHandle* cvs = nullptr;
+  qps::JsCtx ctx;
+  ctx.dummy = 0;
+  qps::Context2dHandle c2d;
+  c2d.dummy = 0;
+  qps::CanvasHandle cvs;
+  cvs.dummy = 0;
 
   qps::JsVal argv[4];
   for (int i = 0; i < 4; i++) {

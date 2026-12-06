@@ -4,17 +4,17 @@
 
 namespace qps {
 
-JsVal facade_c2d_create_image_data(JsCtx* ctx, int argc, const JsVal* argv) {
+JsVal facade_c2d_create_image_data(JsCtx& ctx, int argc, const JsVal* argv) {
   int32_t w = 0;
   int32_t h = 0;
   if (argc == 1) {
     JsOwnedVal wv(ctx, JsBackend::get_property_str(ctx, argv[0], "width"));
     JsOwnedVal hv(ctx, JsBackend::get_property_str(ctx, argv[0], "height"));
-    JsBackend::to_int32(ctx, &w, wv.get());
-    JsBackend::to_int32(ctx, &h, hv.get());
+    JsBackend::to_int32(ctx, wv.get(), w);
+    JsBackend::to_int32(ctx, hv.get(), h);
   } else if (argc >= 2) {
-    if (!JsBackend::to_int32(ctx, &w, argv[0]) ||
-        !JsBackend::to_int32(ctx, &h, argv[1])) {
+    if (!JsBackend::to_int32(ctx, argv[0], w) ||
+        !JsBackend::to_int32(ctx, argv[1], h)) {
       return JsBackend::exception_val();
     }
     if (w == INT32_MIN || h == INT32_MIN) {
@@ -34,22 +34,22 @@ JsVal facade_c2d_create_image_data(JsCtx* ctx, int argc, const JsVal* argv) {
   }
 
   size_t length = static_cast<size_t>(w) * static_cast<size_t>(h) * 4u;
-  JsVal ta =
-      JsBackend::new_uint8c_typed_array(ctx, static_cast<int32_t>(length));
-  if (JsBackend::is_exception(ta)) {
+  JsOwnedVal ta(
+      ctx, JsBackend::new_uint8c_typed_array(ctx, static_cast<int32_t>(length)));
+  if (JsBackend::is_exception(ta.get())) {
     return JsBackend::exception_val();
   }
 
-  JsVal img_data = JsBackend::new_object(ctx);
-  JsBackend::set_property_str(ctx, img_data, "width",
+  JsOwnedVal img_data(ctx, JsBackend::new_object(ctx));
+  JsBackend::set_property_str(ctx, img_data.get(), "width",
                               JsBackend::new_int32(ctx, w));
-  JsBackend::set_property_str(ctx, img_data, "height",
+  JsBackend::set_property_str(ctx, img_data.get(), "height",
                               JsBackend::new_int32(ctx, h));
-  JsBackend::set_property_str(ctx, img_data, "data", ta);
-  return img_data;
+  JsBackend::set_property_str(ctx, img_data.get(), "data", ta.release());
+  return img_data.release();
 }
 
-JsVal facade_c2d_set_line_dash(JsCtx* ctx, Context2dHandle* c2d, int argc,
+JsVal facade_c2d_set_line_dash(JsCtx& ctx, Context2dHandle& c2d, int argc,
                                const JsVal* argv) {
   if (argc != 1 || !JsBackend::is_array(ctx, argv[0])) {
     return JsBackend::throw_type_error(ctx, "setLineDash requires an array");
@@ -59,7 +59,7 @@ JsVal facade_c2d_set_line_dash(JsCtx* ctx, Context2dHandle* c2d, int argc,
   {
     JsOwnedVal len_val(ctx,
                        JsBackend::get_property_str(ctx, argv[0], "length"));
-    JsBackend::to_uint32(ctx, &len, len_val.get());
+    JsBackend::to_uint32(ctx, len_val.get(), len);
   }
 
   OwnedBuf<double> segs(len > 0
@@ -72,7 +72,7 @@ JsVal facade_c2d_set_line_dash(JsCtx* ctx, Context2dHandle* c2d, int argc,
 
   for (uint32_t i = 0; i < len; i++) {
     JsOwnedVal elem(ctx, JsBackend::get_property_u32(ctx, argv[0], i));
-    if (!JsBackend::to_float64(ctx, &segs[i], elem.get())) {
+    if (!JsBackend::to_float64(ctx, elem.get(), segs[i])) {
       return JsBackend::exception_val();  // RAII frees segs + elem!
     }
   }
@@ -81,22 +81,25 @@ JsVal facade_c2d_set_line_dash(JsCtx* ctx, Context2dHandle* c2d, int argc,
   return JsBackend::undef();
 }
 
-JsVal facade_c2d_get_line_dash(JsCtx* ctx, const Context2dHandle* c2d,
+JsVal facade_c2d_get_line_dash(JsCtx& ctx, const Context2dHandle& c2d,
                                int argc) {
   if (argc != 0) {
     return JsBackend::throw_type_error(ctx, "getLineDash takes 0 arguments");
   }
+  OwnedBuf<double> segs;
   size_t count = 0;
-  OwnedBuf<double> segs(CanvasBackend::get_line_dash(c2d, &count));
-  JsVal arr = JsBackend::new_array(ctx);
+  if (!CanvasBackend::get_line_dash(c2d, segs, count)) {
+    return JsBackend::throw_oom(ctx);
+  }
+  JsOwnedVal arr(ctx, JsBackend::new_array(ctx));
   for (size_t i = 0; i < count; i++) {
-    JsBackend::set_property_u32(ctx, arr, static_cast<uint32_t>(i),
+    JsBackend::set_property_u32(ctx, arr.get(), static_cast<uint32_t>(i),
                                 JsBackend::new_float64(ctx, segs[i]));
   }
-  return arr;  // RAII frees segs!
+  return arr.release();  // RAII frees segs!
 }
 
-JsVal facade_canvas_to_data_url(JsCtx* ctx, const CanvasHandle* cvs, int argc,
+JsVal facade_canvas_to_data_url(JsCtx& ctx, const CanvasHandle& cvs, int argc,
                                 const JsVal* argv) {
   const char* type = "image/png";
   if (argc >= 1 && JsBackend::is_string(argv[0])) {
@@ -104,21 +107,21 @@ JsVal facade_canvas_to_data_url(JsCtx* ctx, const CanvasHandle* cvs, int argc,
     if (type_str.ok()) {
       type = type_str.c_str();
     }
-    OwnedBuf<char> url(CanvasBackend::to_data_url(cvs, type));
-    if (!url.ok()) {
+    OwnedBuf<char> url;
+    if (!CanvasBackend::to_data_url(cvs, type, url) || !url.ok()) {
       return JsBackend::throw_oom(ctx);
     }
     return JsBackend::new_string(ctx, url.get());
   }
 
-  OwnedBuf<char> url(CanvasBackend::to_data_url(cvs, type));
-  if (!url.ok()) {
+  OwnedBuf<char> url;
+  if (!CanvasBackend::to_data_url(cvs, type, url) || !url.ok()) {
     return JsBackend::throw_oom(ctx);
   }
   return JsBackend::new_string(ctx, url.get());
 }
 
-JsVal facade_canvas_write(JsCtx* ctx, const CanvasHandle* cvs, int argc,
+JsVal facade_canvas_write(JsCtx& ctx, const CanvasHandle& cvs, int argc,
                           const JsVal* argv) {
   if (argc < 1) {
     return JsBackend::null_val();

@@ -7,12 +7,12 @@
 
 namespace qps {
 
-static qps_bl_ctx_ref_t* as_bl_ref(RenderCtxHandle* ctx) {
-  return reinterpret_cast<qps_bl_ctx_ref_t*>(ctx);
+static qps_bl_ctx_ref_t& as_bl_ref(RenderCtxHandle& ctx) {
+  return reinterpret_cast<qps_bl_ctx_ref_t&>(ctx);
 }
 
-static const qps_bl_ctx_ref_t* as_const_bl_ref(const RenderCtxHandle* ctx) {
-  return reinterpret_cast<const qps_bl_ctx_ref_t*>(ctx);
+static const qps_bl_ctx_ref_t& as_const_bl_ref(const RenderCtxHandle& ctx) {
+  return reinterpret_cast<const qps_bl_ctx_ref_t&>(ctx);
 }
 
 /* --- DashArray backend (Blend2D production implementation) --- */
@@ -110,68 +110,67 @@ void RenderBackend::surface_clear_all(void* impl) {
 
 /* --- RenderBackend (Blend2D production implementation) --- */
 
-bool RenderBackend::lock_surface_read(RenderCtxHandle* ctx, SurfaceView* out) {
-  qps_bl_ctx_ref_t* ref = as_bl_ref(ctx);
-  if (ref == nullptr || ref->bl_ctx == nullptr || ref->bl_surface == nullptr) {
+bool RenderBackend::lock_surface_read(RenderCtxHandle& ctx, SurfaceView& out) {
+  qps_bl_ctx_ref_t& ref = as_bl_ref(ctx);
+  if (ref.bl_ctx == nullptr || ref.bl_surface == nullptr) {
     return false;
   }
   BLImageData probe;
-  if (bl_image_get_data(ref->bl_surface, &probe) != BL_SUCCESS ||
+  if (bl_image_get_data(ref.bl_surface, &probe) != BL_SUCCESS ||
       probe.size.w <= 0 || probe.size.h <= 0) {
     return false;
   }
-  bl_context_flush(ref->bl_ctx, BL_CONTEXT_FLUSH_SYNC);
+  bl_context_flush(ref.bl_ctx, BL_CONTEXT_FLUSH_SYNC);
   BLImageData img_data;
-  if (bl_image_get_data(ref->bl_surface, &img_data) != BL_SUCCESS ||
+  if (bl_image_get_data(ref.bl_surface, &img_data) != BL_SUCCESS ||
       img_data.pixel_data == nullptr) {
     return false;
   }
-  out->pixels = static_cast<uint8_t*>(img_data.pixel_data);
-  out->width = img_data.size.w;
-  out->height = img_data.size.h;
-  out->stride = img_data.stride;
+  out.pixels = static_cast<uint8_t*>(img_data.pixel_data);
+  out.width = img_data.size.w;
+  out.height = img_data.size.h;
+  out.stride = img_data.stride;
   return true;
 }
 
-bool RenderBackend::lock_surface_write(RenderCtxHandle* ctx, SurfaceView* out) {
-  qps_bl_ctx_ref_t* ref = as_bl_ref(ctx);
-  if (ref == nullptr || ref->bl_ctx == nullptr || ref->bl_surface == nullptr) {
+bool RenderBackend::lock_surface_write(RenderCtxHandle& ctx, SurfaceView& out) {
+  qps_bl_ctx_ref_t& ref = as_bl_ref(ctx);
+  if (ref.bl_ctx == nullptr || ref.bl_surface == nullptr) {
     return false;
   }
   BLImageData probe;
-  if (bl_image_get_data(ref->bl_surface, &probe) != BL_SUCCESS ||
+  if (bl_image_get_data(ref.bl_surface, &probe) != BL_SUCCESS ||
       probe.size.w <= 0 || probe.size.h <= 0) {
     return false;
   }
-  bl_context_flush(ref->bl_ctx, BL_CONTEXT_FLUSH_SYNC);
+  bl_context_flush(ref.bl_ctx, BL_CONTEXT_FLUSH_SYNC);
   BLImageData img_data;
-  if (bl_image_make_mutable(ref->bl_surface, &img_data) != BL_SUCCESS ||
+  if (bl_image_make_mutable(ref.bl_surface, &img_data) != BL_SUCCESS ||
       img_data.pixel_data == nullptr) {
     return false;
   }
-  out->pixels = static_cast<uint8_t*>(img_data.pixel_data);
-  out->width = img_data.size.w;
-  out->height = img_data.size.h;
-  out->stride = img_data.stride;
+  out.pixels = static_cast<uint8_t*>(img_data.pixel_data);
+  out.width = img_data.size.w;
+  out.height = img_data.size.h;
+  out.stride = img_data.stride;
   return true;
 }
 
-void RenderBackend::set_stroke_dash(RenderCtxHandle* ctx,
+void RenderBackend::set_stroke_dash(RenderCtxHandle& ctx,
                                     const DashArray& dash) {
-  qps_bl_ctx_ref_t* ref = as_bl_ref(ctx);
-  if (ref != nullptr && ref->bl_ctx != nullptr && dash.raw_impl() != nullptr) {
+  qps_bl_ctx_ref_t& ref = as_bl_ref(ctx);
+  if (ref.bl_ctx != nullptr && dash.raw_impl() != nullptr) {
     bl_context_set_stroke_dash_array(
-        ref->bl_ctx, static_cast<const BLArrayCore*>(dash.raw_impl()));
+        ref.bl_ctx, static_cast<const BLArrayCore*>(dash.raw_impl()));
   }
 }
 
-void RenderBackend::get_stroke_dash(const RenderCtxHandle* ctx,
-                                    DashArray* dash_out) {
-  const qps_bl_ctx_ref_t* ref = as_const_bl_ref(ctx);
-  if (ref != nullptr && ref->bl_ctx != nullptr && dash_out != nullptr &&
-      dash_out->raw_impl() != nullptr) {
+void RenderBackend::get_stroke_dash(const RenderCtxHandle& ctx,
+                                    DashArray& out_dash) {
+  const qps_bl_ctx_ref_t& ref = as_const_bl_ref(ctx);
+  if (ref.bl_ctx != nullptr && out_dash.raw_impl() != nullptr) {
     bl_context_get_stroke_dash_array(
-        ref->bl_ctx, static_cast<BLArrayCore*>(dash_out->raw_impl()));
+        ref.bl_ctx, static_cast<BLArrayCore*>(out_dash.raw_impl()));
   }
 }
 
@@ -181,20 +180,29 @@ extern "C" {
 
 qps_image_data_t qps_context_op_get_image_data(qps_bl_ctx_ref_t* ref, int sx,
                                                int sy, int sw, int sh) {
-  qps::PixelData pd = qps::context_get_image_data(
-      reinterpret_cast<qps::RenderCtxHandle*>(ref), sx, sy, sw, sh);
   qps_image_data_t out;
-  out.width = pd.width;
-  out.height = pd.height;
-  out.data = pd.data;
-  out.data_len = pd.data_len;
+  out.width = sw;
+  out.height = sh;
+  out.data = nullptr;
+  out.data_len = 0;
+  if (ref == nullptr) {
+    return out;
+  }
+  qps::OwnedBuf<uint8_t> pixels;
+  size_t len = 0;
+  if (qps::context_get_image_data(
+          *reinterpret_cast<qps::RenderCtxHandle*>(ref), sx, sy, sw, sh, pixels,
+          len)) {
+    out.data = pixels.release();
+    out.data_len = len;
+  }
   return out;
 }
 
 void qps_context_op_put_image_data(qps_bl_ctx_ref_t* ref,
                                    const qps_image_data_t* data, int dx, int dy,
                                    const BLRectI* dirty_rect) {
-  if (data == nullptr || dirty_rect == nullptr) {
+  if (ref == nullptr || data == nullptr || dirty_rect == nullptr) {
     return;
   }
   qps::PixelData pd;
@@ -207,20 +215,37 @@ void qps_context_op_put_image_data(qps_bl_ctx_ref_t* ref,
   rect.y = dirty_rect->y;
   rect.w = dirty_rect->w;
   rect.h = dirty_rect->h;
-  qps::context_put_image_data(reinterpret_cast<qps::RenderCtxHandle*>(ref), &pd,
-                              dx, dy, &rect);
+  qps::context_put_image_data(*reinterpret_cast<qps::RenderCtxHandle*>(ref), pd,
+                              dx, dy, rect);
 }
 
 void qps_context_op_set_line_dash(qps_bl_ctx_ref_t* ref, const double* segments,
                                   size_t count) {
-  qps::context_set_line_dash(reinterpret_cast<qps::RenderCtxHandle*>(ref),
+  if (ref == nullptr) {
+    return;
+  }
+  qps::context_set_line_dash(*reinterpret_cast<qps::RenderCtxHandle*>(ref),
                              segments, count);
 }
 
 double* qps_context_op_get_line_dash(const qps_bl_ctx_ref_t* ref,
                                      size_t* out_count) {
-  return qps::context_get_line_dash(
-      reinterpret_cast<const qps::RenderCtxHandle*>(ref), out_count);
+  if (out_count != nullptr) {
+    *out_count = 0;
+  }
+  if (ref == nullptr) {
+    return nullptr;
+  }
+  qps::OwnedBuf<double> segs;
+  size_t count = 0;
+  if (!qps::context_get_line_dash(
+          *reinterpret_cast<const qps::RenderCtxHandle*>(ref), segs, count)) {
+    return nullptr;
+  }
+  if (out_count != nullptr) {
+    *out_count = count;
+  }
+  return segs.release();
 }
 
 }  // extern "C"

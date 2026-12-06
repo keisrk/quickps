@@ -74,29 +74,29 @@ void RenderBackend::surface_clear_all(void* impl) { (void)impl; }
 
 /* --- RenderBackend (bounded 2x2 surface view) --- */
 
-bool RenderBackend::lock_surface_read(RenderCtxHandle* ctx, SurfaceView* out) {
+bool RenderBackend::lock_surface_read(RenderCtxHandle& ctx, SurfaceView& out) {
   (void)ctx;
-  out->pixels = g_fake_surface;
-  out->width = 2;
-  out->height = 2;
-  out->stride = 2 * 4;
+  out.pixels = g_fake_surface;
+  out.width = 2;
+  out.height = 2;
+  out.stride = 2 * 4;
   return true;
 }
 
-bool RenderBackend::lock_surface_write(RenderCtxHandle* ctx, SurfaceView* out) {
+bool RenderBackend::lock_surface_write(RenderCtxHandle& ctx, SurfaceView& out) {
   return lock_surface_read(ctx, out);
 }
 
-void RenderBackend::set_stroke_dash(RenderCtxHandle* ctx,
+void RenderBackend::set_stroke_dash(RenderCtxHandle& ctx,
                                     const DashArray& dash) {
   (void)ctx;
   (void)dash;
 }
 
-void RenderBackend::get_stroke_dash(const RenderCtxHandle* ctx,
-                                    DashArray* dash_out) {
+void RenderBackend::get_stroke_dash(const RenderCtxHandle& ctx,
+                                    DashArray& out_dash) {
   (void)ctx;
-  (void)dash_out;
+  (void)out_dash;
 }
 
 }  // namespace qps

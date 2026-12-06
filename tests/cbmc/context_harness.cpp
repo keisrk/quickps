@@ -15,6 +15,12 @@ static void verify_assume(bool cond) {
 #endif
 }
 
+namespace qps {
+struct RenderCtxHandle {
+  int dummy;
+};
+}  // namespace qps
+
 static void verify_surface_lifecycle() {
   int w = nondet_int();
   int h = nondet_int();
@@ -22,19 +28,22 @@ static void verify_surface_lifecycle() {
   verify_assume(h >= -1 && h <= 4);
 
   qps::RenderSurface surf;
-  (void)qps::surface_init_and_resize(&surf, w, h, 2, 0);
+  (void)qps::surface_init_and_resize(surf, w, h, 2, 0);
 }
 
 static void verify_get_image_data() {
-  qps::RenderCtxHandle* ctx = nullptr;
+  qps::RenderCtxHandle ctx;
+  ctx.dummy = 0;
   int sx = nondet_int();
   int sy = nondet_int();
-  qps::PixelData img = qps::context_get_image_data(ctx, sx, sy, 1, 1);
-  free(img.data);
+  qps::OwnedBuf<uint8_t> pixels;
+  size_t len = 0;
+  (void)qps::context_get_image_data(ctx, sx, sy, 1, 1, pixels, len);
 }
 
 static void verify_put_image_data() {
-  qps::RenderCtxHandle* ctx = nullptr;
+  qps::RenderCtxHandle ctx;
+  ctx.dummy = 0;
   uint8_t pixels[4] = {10, 20, 30, 128};
   qps::PixelData img;
   img.width = 1;
@@ -49,17 +58,18 @@ static void verify_put_image_data() {
   dirty.y = nondet_int();
   dirty.w = nondet_int();
   dirty.h = nondet_int();
-  qps::context_put_image_data(ctx, &img, dx, dy, &dirty);
+  qps::context_put_image_data(ctx, img, dx, dy, dirty);
 }
 
 static void verify_line_dash() {
-  qps::RenderCtxHandle* ctx = nullptr;
+  qps::RenderCtxHandle ctx;
+  ctx.dummy = 0;
   double segs[2] = {3.0, 5.0};
   qps::context_set_line_dash(ctx, segs, 2u);
 
+  qps::OwnedBuf<double> dash_out;
   size_t dash_cnt = 0;
-  double* dash_out = qps::context_get_line_dash(ctx, &dash_cnt);
-  free(dash_out);
+  (void)qps::context_get_line_dash(ctx, dash_out, dash_cnt);
 }
 
 int main() {

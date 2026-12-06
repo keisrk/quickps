@@ -10,7 +10,57 @@ permissions:
   contents: write
 
 jobs:
+  verify:
+    runs-on: ubuntu-24.04
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            clang-20 \
+            clang-format-20 \
+            clang-tidy-20 \
+            ninja-build \
+            pkg-config \
+            curl
+          curl -fsSL -o /tmp/cbmc.deb \
+            https://github.com/diffblue/cbmc/releases/download/cbmc-6.11.0/ubuntu-24.04-cbmc-6.11.0-Linux.deb
+          sudo apt-get install -y /tmp/cbmc.deb
+          rm -f /tmp/cbmc.deb
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install Python tools
+        run: pip install meson
+
+      - name: Configure (ASAN + UBSAN)
+        run: |
+          CC=clang-20 CXX=clang++-20 meson setup build \
+            --buildtype=debugoptimized \
+            -Db_sanitize=address,undefined
+
+      - name: Check formatting
+        run: ninja -C build format-check
+
+      - name: Build
+        run: meson compile -C build
+
+      - name: Run clang-tidy
+        run: ninja -C build tidy
+
+      - name: Run tests (ASAN + UBSAN + LSAN)
+        run: meson test -C build --no-suite cbmc --setup=leakcheck --print-errorlogs
+
+      - name: Run CBMC formal verification
+        run: meson test -C build --suite cbmc --print-errorlogs
+
   release:
+    needs: [verify]
     runs-on: ubuntu-24.04
 
     steps:

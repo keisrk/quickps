@@ -69,3 +69,19 @@ if clang_format.found()
         ],
     )
 endif
+
+clang_tidy = find_program('clang-tidy-20', 'clang-tidy', required: false)
+if clang_tidy.found()
+    python3 = find_program('python3')
+    tidy_script = files('scripts/tidy.py')
+    run_target(
+        'tidy',
+        command: [
+            python3,
+            tidy_script,
+            '--clang-tidy', clang_tidy,
+            '--root', meson.project_source_root(),
+            '--build-dir', meson.project_build_root(),
+        ],
+    )
+endif

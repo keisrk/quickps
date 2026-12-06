@@ -8,15 +8,19 @@
 
 namespace qps {
 
-static char* replace_str(char* old, const char* val) {
+namespace {
+
+char* replace_str(char* old, const char* val) {
   free(old);
   return strdup(val ? val : "");
 }
 
+}  // namespace
+
 Image* ImageCreate(int width, int height) {
-  Image* img = (Image*)calloc(1, sizeof(Image));
-  if (img == NULL) {
-    return NULL;
+  Image* img = static_cast<Image*>(calloc(1, sizeof(Image)));
+  if (img == nullptr) {
+    return nullptr;
   }
   bl_image_init(&img->surface);
   img->src = strdup("");
@@ -28,7 +32,7 @@ Image* ImageCreate(int width, int height) {
 }
 
 void ImageDestroy(Image* img) {
-  if (img == NULL) {
+  if (img == nullptr) {
     return;
   }
   bl_image_destroy(&img->surface);
@@ -38,29 +42,29 @@ void ImageDestroy(Image* img) {
 }
 
 bool ImageLoadFromFile(Image* img, const char* path) {
-  if (img == NULL || path == NULL) {
+  if (img == nullptr || path == nullptr) {
     return false;
   }
   img->src = replace_str(img->src, path);
-  BLResult res = bl_image_read_from_file(&img->surface, path, NULL);
+  BLResult res = bl_image_read_from_file(&img->surface, path, nullptr);
   img->complete = (res == BL_SUCCESS);
   return img->complete;
 }
 
 void ImageSetSrc(Image* img, const char* src) {
-  if (img == NULL) {
+  if (img == nullptr) {
     return;
   }
   img->src = replace_str(img->src, src);
   if (strncmp(img->src, "data:", 5) == 0) {
     const char* comma = strchr(img->src, ',');
-    if (comma != NULL) {
+    if (comma != nullptr) {
       const char* payload = comma + 1;
       size_t dec_len = 0;
       qps::OwnedBuf<uint8_t> decoded(
           qps::Base64Decode(payload, strlen(payload), &dec_len));
       if (decoded.ok() && dec_len > 0) {
-        bl_image_read_from_data(&img->surface, decoded.get(), dec_len, NULL);
+        bl_image_read_from_data(&img->surface, decoded.get(), dec_len, nullptr);
       }
     }
     img->complete = true;
@@ -76,7 +80,7 @@ const char* ImageGetSrc(const Image* img) {
 }
 
 int ImageNaturalWidth(const Image* img) {
-  if (img == NULL) {
+  if (img == nullptr) {
     return 0;
   }
   BLImageData data;
@@ -87,7 +91,7 @@ int ImageNaturalWidth(const Image* img) {
 }
 
 int ImageNaturalHeight(const Image* img) {
-  if (img == NULL) {
+  if (img == nullptr) {
     return 0;
   }
   BLImageData data;
@@ -98,7 +102,7 @@ int ImageNaturalHeight(const Image* img) {
 }
 
 int ImageWidth(const Image* img) {
-  if (img == NULL) {
+  if (img == nullptr) {
     return 0;
   }
   if (img->width > 0) {
@@ -108,13 +112,13 @@ int ImageWidth(const Image* img) {
 }
 
 void ImageSetWidth(Image* img, int w) {
-  if (img != NULL) {
+  if (img != nullptr) {
     img->width = w;
   }
 }
 
 int ImageHeight(const Image* img) {
-  if (img == NULL) {
+  if (img == nullptr) {
     return 0;
   }
   if (img->height > 0) {
@@ -124,7 +128,7 @@ int ImageHeight(const Image* img) {
 }
 
 void ImageSetHeight(Image* img, int h) {
-  if (img != NULL) {
+  if (img != nullptr) {
     img->height = h;
   }
 }
@@ -136,7 +140,7 @@ const char* ImageCrossOrigin(const Image* img) {
 }
 
 void ImageSetCrossOrigin(Image* img, const char* co) {
-  if (img != NULL) {
+  if (img != nullptr) {
     img->cross_origin = replace_str(img->cross_origin, co);
   }
 }

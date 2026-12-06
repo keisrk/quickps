@@ -16,7 +16,7 @@ class E2eTest : public ::testing::Test {
   qps::QuickPs qps_;
 };
 
-const char* kSource = R"(
+constexpr const char* kSource = R"(
     var style = {
         fillColor: new Color(74, 21, 173),
         strokeColor: new Color(74, 21, 173),
@@ -70,7 +70,7 @@ TEST_F(E2eTest, ExportSvg) {
 }
 
 TEST_F(E2eTest, PointTextFillAndStroke) {
-  const char* kTextSource = R"(
+  constexpr const char* kTextSource = R"(
     var text = new PointText({
         point: [30, 100],
         content: 'QuickPS',
@@ -121,7 +121,7 @@ TEST_F(E2eTest, PointTextFillAndStroke) {
 }
 
 TEST_F(E2eTest, RasterCreationAndPixelManipulation) {
-  const char* kRasterSource = R"(
+  constexpr const char* kRasterSource = R"(
     var raster = new Raster(new Size(20, 20));
     raster.position = new Point(10, 10);
     raster.setPixel(5, 5, new Color(1, 0, 0));
@@ -141,7 +141,7 @@ TEST_F(E2eTest, RasterCreationAndPixelManipulation) {
 }
 
 TEST_F(E2eTest, RasterFromDataUrl) {
-  const char* kRasterDataUrlSource = R"(
+  constexpr const char* kRasterDataUrlSource = R"(
     var c = createCanvas(4, 4);
     var ctx = c.getContext('2d');
     ctx.fillStyle = '#00ff00';
@@ -165,7 +165,7 @@ TEST_F(E2eTest, RasterFromDataUrl) {
   ASSERT_EQ(qps_.Execute(scope, code), qps::kOk);
 }
 
-static std::filesystem::path FindSmileyPngPath() {
+std::filesystem::path FindSmileyPngPath() {
   if (const char* src_root = std::getenv("MESON_SOURCE_ROOT")) {
     auto p = std::filesystem::path(src_root) / "examples" / "smiley.png";
     if (std::filesystem::exists(p)) {

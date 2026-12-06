@@ -17,13 +17,15 @@ void InitDefaultFontSpec(ParsedFontSpec* spec) {
   memcpy(spec->families[0], "sans-serif", sizeof("sans-serif"));
 }
 
-static bool is_css_wide_keyword(StringView name) {
+namespace {
+
+bool is_css_wide_keyword(StringView name) {
   return EqualsIgnoreCase(name, "inherit") ||
          EqualsIgnoreCase(name, "initial") || EqualsIgnoreCase(name, "unset") ||
          EqualsIgnoreCase(name, "revert") || EqualsIgnoreCase(name, "default");
 }
 
-static bool try_parse_font_stretch(StringView token, uint32_t* out) {
+bool try_parse_font_stretch(StringView token, uint32_t* out) {
   if (EqualsIgnoreCase(token, "ultra-condensed")) {
     *out = kFontStretchUltraCondensed;
     return true;
@@ -59,7 +61,7 @@ static bool try_parse_font_stretch(StringView token, uint32_t* out) {
   return false;
 }
 
-static bool try_parse_font_weight(StringView token, uint32_t* out) {
+bool try_parse_font_weight(StringView token, uint32_t* out) {
   if (EqualsIgnoreCase(token, "bold") || EqualsIgnoreCase(token, "bolder")) {
     *out = kFontWeightBold;
     return true;
@@ -76,7 +78,7 @@ static bool try_parse_font_weight(StringView token, uint32_t* out) {
   return false;
 }
 
-static bool try_parse_font_size_token(StringView token, float* out_px) {
+bool try_parse_font_size_token(StringView token, float* out_px) {
   if (EqualsIgnoreCase(token, "xx-small")) {
     *out_px = 9.0f;
     return true;
@@ -127,7 +129,7 @@ static bool try_parse_font_size_token(StringView token, float* out_px) {
   if (!ParseDoublePrefix(token, &dval, &consumed)) {
     return false;
   }
-  float val = (float)dval;
+  float val = static_cast<float>(dval);
   if (!IsFiniteFloat(val) || val < 0.0f) {
     return false;
   }
@@ -142,7 +144,8 @@ static bool try_parse_font_size_token(StringView token, float* out_px) {
     factor = 1.0f;
   } else if (EqualsIgnoreCase(unit, "pt")) {
     factor = 96.0f / 72.0f;
-  } else if (EqualsIgnoreCase(unit, "pc")) {
+  } else if (EqualsIgnoreCase(unit, "pc") || EqualsIgnoreCase(unit, "em") ||
+             EqualsIgnoreCase(unit, "rem")) {
     factor = 16.0f;
   } else if (EqualsIgnoreCase(unit, "in")) {
     factor = 96.0f;
@@ -152,8 +155,6 @@ static bool try_parse_font_size_token(StringView token, float* out_px) {
     factor = 96.0f / 25.4f;
   } else if (EqualsIgnoreCase(unit, "q")) {
     factor = 96.0f / 101.6f;
-  } else if (EqualsIgnoreCase(unit, "em") || EqualsIgnoreCase(unit, "rem")) {
-    factor = 16.0f;
   } else if (EqualsIgnoreCase(unit, "ex") || EqualsIgnoreCase(unit, "ch")) {
     factor = 8.0f;
   } else if (unit.len == 1 && unit.data[0] == '%') {
@@ -170,7 +171,7 @@ static bool try_parse_font_size_token(StringView token, float* out_px) {
   return true;
 }
 
-static StringView next_space_delimited_token(StringView* rest) {
+StringView next_space_delimited_token(StringView* rest) {
   *rest = Trim(*rest);
   size_t i = 0;
   while (i < rest->len && !IsCssSpace(rest->data[i])) {
@@ -182,7 +183,7 @@ static StringView next_space_delimited_token(StringView* rest) {
   return tok;
 }
 
-static bool parse_font_family_list(StringView input, ParsedFontSpec* spec) {
+bool parse_font_family_list(StringView input, ParsedFontSpec* spec) {
   input = Trim(input);
   if (input.len == 0) {
     return false;
@@ -298,6 +299,8 @@ static bool parse_font_family_list(StringView input, ParsedFontSpec* spec) {
   return spec->family_count > 0;
 }
 
+}  // namespace
+
 bool TryParseCssFont(const char* input, size_t len, ParsedFontSpec* out) {
   if (input == nullptr || out == nullptr) {
     return false;
@@ -330,7 +333,7 @@ bool TryParseCssFont(const char* input, size_t len, ParsedFontSpec* out) {
     StringView size_part = tok;
     StringView slash_part = {nullptr, 0};
     size_t slash = FindChar(tok, '/');
-    if (slash != (size_t)-1) {
+    if (slash != static_cast<size_t>(-1)) {
       size_part = MakeStringView(tok.data, slash);
       slash_part = MakeStringView(tok.data + slash, tok.len - slash);
     }

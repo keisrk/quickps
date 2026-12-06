@@ -31,6 +31,9 @@ const char* const kUsage =
 const char* MatchOptArg(int argc, char** argv, int& idx, const char* short_opt,
                         const char* long_opt) {
   const char* arg = argv[idx];
+  if (arg == nullptr) {
+    return nullptr;
+  }
   size_t long_len = strlen(long_opt);
   if (strcmp(arg, short_opt) == 0 || strcmp(arg, long_opt) == 0) {
     if (idx + 1 < argc) {
@@ -50,12 +53,12 @@ struct OwnedImageSpec {
 };
 
 class ImageList {
-  OwnedImageSpec* items_;
-  size_t count_;
-  size_t cap_;
+  OwnedImageSpec* items_ = nullptr;
+  size_t count_ = 0;
+  size_t cap_ = 0;
 
  public:
-  ImageList() : items_(nullptr), count_(0), cap_(0) {}
+  ImageList() = default;
   ~ImageList() {
     for (size_t i = 0; i < count_; i++) {
       free(items_[i].id);
@@ -286,33 +289,46 @@ int main(int argc, char** argv) {
 
   for (int i = 1; i < argc; i++) {
     const char* arg = argv[i];
-    const char* val = nullptr;
 
     if (strncmp(arg, "--img:", 6) == 0) {
       images.Add(arg + 6);
-    } else if (strcmp(arg, "-h") == 0 || strcmp(arg, "--help") == 0) {
-      fputs(kUsage, stdout);
-      return EXIT_SUCCESS;
-    } else if (strcmp(arg, "--verbose") == 0) {
-      qps::SetLogLevel(qps::LogLevel::kDebug);
-    } else if ((val = MatchOptArg(argc, argv, i, "-i", "--input")) != nullptr) {
-      input_path = val;
-    } else if ((val = MatchOptArg(argc, argv, i, "-o", "--output")) !=
-               nullptr) {
-      output_path = val;
-    } else if ((val = MatchOptArg(argc, argv, i, "-I", "--image")) != nullptr) {
-      images.Add(val);
-    } else if ((val = MatchOptArg(argc, argv, i, "-s", "--size")) != nullptr) {
-      if (!(sscanf(val, "%dx%d", &width, &height) == 2 && width > 0 &&
-            height > 0 && width <= qps::kMaxCanvasDim &&
-            height <= qps::kMaxCanvasDim)) {
-        fputs(kUsage, stdout);
-        return EXIT_SUCCESS;
-      }
-    } else {
+      continue;
+    }
+    if (strcmp(arg, "-h") == 0 || strcmp(arg, "--help") == 0) {
       fputs(kUsage, stdout);
       return EXIT_SUCCESS;
     }
+    if (strcmp(arg, "--verbose") == 0) {
+      qps::SetLogLevel(qps::LogLevel::kDebug);
+      continue;
+    }
+    if (const char* val = MatchOptArg(argc, argv, i, "-i", "--input");
+        val != nullptr) {
+      input_path = val;
+      continue;
+    }
+    if (const char* val = MatchOptArg(argc, argv, i, "-o", "--output");
+        val != nullptr) {
+      output_path = val;
+      continue;
+    }
+    if (const char* val = MatchOptArg(argc, argv, i, "-I", "--image");
+        val != nullptr) {
+      images.Add(val);
+      continue;
+    }
+    if (const char* val = MatchOptArg(argc, argv, i, "-s", "--size");
+        val != nullptr) {
+      if (sscanf(val, "%dx%d", &width, &height) != 2 || width <= 0 ||
+          height <= 0 || width > qps::kMaxCanvasDim ||
+          height > qps::kMaxCanvasDim) {
+        fputs(kUsage, stdout);
+        return EXIT_SUCCESS;
+      }
+      continue;
+    }
+    fputs(kUsage, stdout);
+    return EXIT_SUCCESS;
   }
 
   if (output_path == nullptr || output_path[0] == '\0') {

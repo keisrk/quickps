@@ -4,6 +4,20 @@
 
 namespace qps {
 
+namespace {
+
+int ClampToRange(int64_t v, int max_val) {
+  if (v > max_val) {
+    return max_val;
+  }
+  if (v < 0) {
+    return 0;
+  }
+  return static_cast<int>(v);
+}
+
+}  // namespace
+
 qps::Status ContextGetImageData(RenderCtxHandle& ctx, int sx, int sy, int sw,
                                 int sh, OwnedBuf<uint8_t>& out_pixels,
                                 size_t& out_len) {
@@ -84,12 +98,8 @@ void ContextPutImageData(RenderCtxHandle& ctx, const PixelData& data, int dx,
       static_cast<int64_t>(dirty_rect.x) + static_cast<int64_t>(dirty_rect.w);
   int64_t raw_end_y =
       static_cast<int64_t>(dirty_rect.y) + static_cast<int64_t>(dirty_rect.h);
-  int end_x = raw_end_x > data.width
-                  ? data.width
-                  : (raw_end_x < 0 ? 0 : static_cast<int>(raw_end_x));
-  int end_y = raw_end_y > data.height
-                  ? data.height
-                  : (raw_end_y < 0 ? 0 : static_cast<int>(raw_end_y));
+  int end_x = ClampToRange(raw_end_x, data.width);
+  int end_y = ClampToRange(raw_end_y, data.height);
 
   for (int y = start_y; y < end_y; y++) {
     int64_t target_y = static_cast<int64_t>(dy) + static_cast<int64_t>(y);
@@ -143,7 +153,8 @@ void ContextSetLineDash(RenderCtxHandle& ctx, const double* segments,
                         size_t count) {
   for (size_t i = 0; i < count; i++) {
     double v = segments[i];
-    if (!(v >= 0.0) || (v - v) != 0.0) {
+    // IEEE-754 finite check without <math.h> (CBMC C++11 compatibility).
+    if (!(v >= 0.0) || (v - v) != 0.0) {  // NOLINT(misc-redundant-expression)
       return;
     }
   }

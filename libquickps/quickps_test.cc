@@ -35,7 +35,7 @@ struct DrawnState {
   int height = 0;
 };
 
-static void OnDrawRecord(qps::Canvas* cvs, void* ud) {
+void OnDrawRecord(qps::Canvas* cvs, void* ud) {
   auto* st = static_cast<DrawnState*>(ud);
   st->width = qps::CanvasWidth(cvs);
   st->height = qps::CanvasHeight(cvs);
@@ -83,7 +83,7 @@ TEST_F(QuickPsTest, RegisterImageAndResolveViaRaster) {
   qps::JsValGuard scope(qps_.ctx());
   ASSERT_EQ(qps_.Setup(canvas, scope), qps::kOk);
 
-  const char* kScript = R"(
+  constexpr const char* kScript = R"(
     var img = document.getElementById('smiley');
     if (!img || img.naturalWidth !== 200 || img.naturalHeight !== 200) {
       throw new Error('document.getElementById failed or dimensions mismatch');

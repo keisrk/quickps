@@ -19,7 +19,8 @@ JSValue RegisterContext2dClass(JSContext* ctx);
 JSValue RegisterImageClass(JSContext* ctx);
 JSValue NewCreateCanvasFn(JSContext* ctx);
 
-/* Extract opaque C pointers from JS values (returns NULL on type mismatch). */
+/* Extract opaque C pointers from JS values (returns nullptr on type mismatch).
+ */
 Canvas* JsGetCanvas(JSContext* ctx, JSValueConst val);
 Context* JsGetContext2d(JSContext* ctx, JSValueConst val);
 Image* JsGetImage(JSContext* ctx, JSValueConst val);

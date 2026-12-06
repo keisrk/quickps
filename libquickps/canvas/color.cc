@@ -12,21 +12,20 @@ namespace qps {
 
 #define QPS_COLOR_EPSILON 0.00197f
 #define QPS_PI_F 3.14159265358979323846f
-
-static float clampf(float v, float lo, float hi) {
+float clampf(float v, float lo, float hi) {
   if (v < lo) return lo;
   if (v > hi) return hi;
   return v;
 }
 
-static int hex_digit_value(char c) {
+int hex_digit_value(char c) {
   if (c >= '0' && c <= '9') return c - '0';
   if (c >= 'a' && c <= 'f') return c - 'a' + 10;
   if (c >= 'A' && c <= 'F') return c - 'A' + 10;
   return -1;
 }
 
-static bool parse_hex(StringView hex, Color* out) {
+bool parse_hex(StringView hex, Color* out) {
   if (hex.len != 3 && hex.len != 4 && hex.len != 6 && hex.len != 8) {
     return false;
   }
@@ -36,7 +35,7 @@ static bool parse_hex(StringView hex, Color* out) {
     if (d < 0) {
       return false;
     }
-    value = (value << 4) | (uint32_t)d;
+    value = (value << 4) | static_cast<uint32_t>(d);
   }
 
   if (hex.len == 3) {
@@ -63,13 +62,11 @@ static bool parse_hex(StringView hex, Color* out) {
   *out = MakeColor(value);
   return true;
 }
-
 typedef struct {
   float value;
   StringView unit;
 } parsed_number_t;
-
-static bool parse_number_and_unit(StringView token, parsed_number_t* out) {
+bool parse_number_and_unit(StringView token, parsed_number_t* out) {
   token = Trim(token);
   if (token.len == 0) {
     return false;
@@ -79,7 +76,7 @@ static bool parse_number_and_unit(StringView token, parsed_number_t* out) {
   if (!ParseDoublePrefix(token, &val, &consumed)) {
     return false;
   }
-  float fval = (float)val;
+  float fval = static_cast<float>(val);
   if (!IsFiniteFloat(fval)) {
     return false;
   }
@@ -93,21 +90,19 @@ static bool parse_number_and_unit(StringView token, parsed_number_t* out) {
   out->unit = unit;
   return true;
 }
-
 typedef struct {
   StringView tokens[4];
   size_t count;
 } arg_list_t;
-
-static bool split_function_args(StringView body, arg_list_t* out) {
+bool split_function_args(StringView body, arg_list_t* out) {
   body = Trim(body);
   if (body.len == 0) {
     return false;
   }
 
   out->count = 0;
-  if (FindChar(body, ',') != (size_t)-1) {
-    if (FindChar(body, '/') != (size_t)-1) {
+  if (FindChar(body, ',') != static_cast<size_t>(-1)) {
+    if (FindChar(body, '/') != static_cast<size_t>(-1)) {
       return false;
     }
     while (true) {
@@ -115,7 +110,7 @@ static bool split_function_args(StringView body, arg_list_t* out) {
         return false;
       }
       size_t comma = FindChar(body, ',');
-      if (comma == (size_t)-1) {
+      if (comma == static_cast<size_t>(-1)) {
         StringView tok = Trim(body);
         if (tok.len == 0) {
           return false;
@@ -135,9 +130,9 @@ static bool split_function_args(StringView body, arg_list_t* out) {
     bool has_alpha = false;
     StringView alpha_part = {nullptr, 0};
     size_t slash = FindChar(body, '/');
-    if (slash != (size_t)-1) {
+    if (slash != static_cast<size_t>(-1)) {
       StringView rest = {body.data + slash + 1, body.len - slash - 1};
-      if (FindChar(rest, '/') != (size_t)-1) {
+      if (FindChar(rest, '/') != static_cast<size_t>(-1)) {
         return false;
       }
       alpha_part = Trim(rest);
@@ -171,7 +166,7 @@ static bool split_function_args(StringView body, arg_list_t* out) {
   return out->count == 3 || out->count == 4;
 }
 
-static bool parse_alpha(StringView token, float* out_alpha) {
+bool parse_alpha(StringView token, float* out_alpha) {
   parsed_number_t p;
   if (!parse_number_and_unit(token, &p)) {
     return false;
@@ -187,7 +182,7 @@ static bool parse_alpha(StringView token, float* out_alpha) {
   return false;
 }
 
-static bool parse_rgb_args(StringView body, Color* out) {
+bool parse_rgb_args(StringView body, Color* out) {
   arg_list_t args;
   if (!split_function_args(body, &args)) {
     return false;
@@ -230,7 +225,7 @@ static bool parse_rgb_args(StringView body, Color* out) {
   return true;
 }
 
-static bool parse_hue_degrees(StringView token, float* out_deg) {
+bool parse_hue_degrees(StringView token, float* out_deg) {
   parsed_number_t p;
   if (!parse_number_and_unit(token, &p)) {
     return false;
@@ -254,7 +249,7 @@ static bool parse_hue_degrees(StringView token, float* out_deg) {
   return false;
 }
 
-static bool parse_percentage(StringView token, float* out_pct) {
+bool parse_percentage(StringView token, float* out_pct) {
   parsed_number_t p;
   if (!parse_number_and_unit(token, &p) || p.unit.len != 1 ||
       p.unit.data[0] != '%') {
@@ -264,7 +259,7 @@ static bool parse_percentage(StringView token, float* out_pct) {
   return true;
 }
 
-static float hsl_channel(float h, float s, float l, float n) {
+float hsl_channel(float h, float s, float l, float n) {
   float k = fmodf(n + h / 30.0f, 12.0f);
   float a = s * (l < (1.0f - l) ? l : (1.0f - l));
   float m = k - 3.0f;
@@ -274,8 +269,8 @@ static float hsl_channel(float h, float s, float l, float n) {
   return l - a * m;
 }
 
-static Color color_from_hsla(float hue, float saturation, float lightness,
-                             float alpha) {
+Color color_from_hsla(float hue, float saturation, float lightness,
+                      float alpha) {
   float h = fmodf(hue, 360.0f);
   if (h < 0.0f) {
     h += 360.0f;
@@ -294,8 +289,7 @@ typedef struct {
   const char* name;
   uint32_t rgba;
 } named_color_t;
-
-static const named_color_t kNamedColors[149] = {
+const named_color_t kNamedColors[149] = {
     {"aliceblue", 0xF0F8FFFFu},
     {"antiquewhite", 0xFAEBD7FFu},
     {"aqua", 0x00FFFFFFu},
@@ -447,12 +441,12 @@ static const named_color_t kNamedColors[149] = {
     {"yellowgreen", 0x9ACD32FFu},
 };
 
-static bool parse_named_color(StringView sv, Color* out) {
-  enum { MAX_NAME_LEN = 20 };
-  if (sv.len == 0 || sv.len > MAX_NAME_LEN) {
+bool parse_named_color(StringView sv, Color* out) {
+  static const size_t kMaxNameLen = 20;
+  if (sv.len == 0 || sv.len > kMaxNameLen) {
     return false;
   }
-  char lower[MAX_NAME_LEN + 1];
+  char lower[kMaxNameLen + 1];
   for (size_t i = 0; i < sv.len; i++) {
     lower[i] = ToLowerAscii(sv.data[i]);
   }
@@ -474,18 +468,15 @@ static bool parse_named_color(StringView sv, Color* out) {
   }
   return false;
 }
-
 Color MakeColor(uint32_t rgba) {
   Color c;
-  c.r = (float)(rgba >> 24) / 255.0f;
-  c.g = (float)((rgba >> 16) & 0xFFu) / 255.0f;
-  c.b = (float)((rgba >> 8) & 0xFFu) / 255.0f;
-  c.a = (float)(rgba & 0xFFu) / 255.0f;
+  c.r = static_cast<float>(rgba >> 24) / 255.0f;
+  c.g = static_cast<float>((rgba >> 16) & 0xFFu) / 255.0f;
+  c.b = static_cast<float>((rgba >> 8) & 0xFFu) / 255.0f;
+  c.a = static_cast<float>(rgba & 0xFFu) / 255.0f;
   return c;
 }
-
-static inline float abs_float(float v) { return v < 0.0f ? -v : v; }
-
+inline float abs_float(float v) { return v < 0.0f ? -v : v; }
 bool ColorEquals(Color lhs, Color rhs) {
   return abs_float(lhs.r - rhs.r) < QPS_COLOR_EPSILON &&
          abs_float(lhs.g - rhs.g) < QPS_COLOR_EPSILON &&
@@ -507,7 +498,7 @@ bool TryParseColor(const char* str, size_t len, Color* out) {
   }
 
   size_t open_paren = FindChar(sv, '(');
-  if (open_paren != (size_t)-1) {
+  if (open_paren != static_cast<size_t>(-1)) {
     if (sv.data[sv.len - 1] != ')') {
       return false;
     }
@@ -522,7 +513,9 @@ bool TryParseColor(const char* str, size_t len, Color* out) {
       if (!split_function_args(body, &args)) {
         return false;
       }
-      float hue = 0.0f, sat = 0.0f, light = 0.0f;
+      float hue = 0.0f;
+      float sat = 0.0f;
+      float light = 0.0f;
       if (!parse_hue_degrees(args.tokens[0], &hue) ||
           !parse_percentage(args.tokens[1], &sat) ||
           !parse_percentage(args.tokens[2], &light)) {

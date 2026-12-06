@@ -3,8 +3,7 @@
 #include <stdlib.h>
 
 namespace qps {
-
-static const char kBase64Chars[65] =
+const char kBase64Chars[65] =
     "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
 
 size_t Base64EncodedLen(size_t input_len) {
@@ -39,12 +38,12 @@ size_t Base64EncodeBuf(const uint8_t* data, size_t len, char* out,
 
   size_t o = 0;
   for (size_t i = 0; i < len; i += 3u) {
-    uint32_t val = ((uint32_t)data[i]) << 16;
+    uint32_t val = (static_cast<uint32_t>(data[i])) << 16;
     if (i + 1u < len) {
-      val |= ((uint32_t)data[i + 1u]) << 8;
+      val |= (static_cast<uint32_t>(data[i + 1u])) << 8;
     }
     if (i + 2u < len) {
-      val |= (uint32_t)data[i + 2u];
+      val |= static_cast<uint32_t>(data[i + 2u]);
     }
 
     out[o++] = kBase64Chars[(val >> 18) & 0x3Fu];
@@ -64,23 +63,22 @@ char* Base64Encode(const uint8_t* data, size_t len) {
   if (enc_len == SIZE_MAX) {
     return nullptr;
   }
-  char* out = (char*)malloc(enc_len + 1u);
+  char* out = static_cast<char*>(malloc(enc_len + 1u));
   if (out == nullptr) {
     return nullptr;
   }
   Base64EncodeBuf(data, len, out, enc_len + 1u);
   return out;
 }
-
-static int base64_char_value(unsigned char c) {
+int base64_char_value(unsigned char c) {
   if (c >= 'A' && c <= 'Z') {
-    return (int)(c - 'A');
+    return (c - 'A');
   }
   if (c >= 'a' && c <= 'z') {
-    return (int)(c - 'a' + 26);
+    return c - 'a' + 26;
   }
   if (c >= '0' && c <= '9') {
-    return (int)(c - '0' + 52);
+    return c - '0' + 52;
   }
   if (c == '+') {
     return 62;
@@ -90,7 +88,6 @@ static int base64_char_value(unsigned char c) {
   }
   return -1;
 }
-
 size_t Base64DecodeBuf(const char* in, size_t in_len, uint8_t* out,
                        size_t out_cap) {
   if (in == nullptr || out == nullptr || in_len == 0 || out_cap == 0) {
@@ -102,7 +99,7 @@ size_t Base64DecodeBuf(const char* in, size_t in_len, uint8_t* out,
   size_t o = 0;
 
   for (size_t i = 0; i < in_len; i++) {
-    unsigned char c = (unsigned char)in[i];
+    unsigned char c = static_cast<unsigned char>(in[i]);
     int d = base64_char_value(c);
     if (d < 0) {
       if (c == '=') {
@@ -110,13 +107,13 @@ size_t Base64DecodeBuf(const char* in, size_t in_len, uint8_t* out,
       }
       continue;
     }
-    val = (val << 6) | (uint32_t)d;
+    val = (val << 6) | static_cast<uint32_t>(d);
     valb += 6;
     if (valb >= 0) {
       if (o >= out_cap) {
         break;
       }
-      out[o++] = (uint8_t)((val >> valb) & 0xFFu);
+      out[o++] = static_cast<uint8_t>((val >> valb) & 0xFFu);
       valb -= 8;
     }
   }
@@ -131,7 +128,7 @@ uint8_t* Base64Decode(const char* in, size_t in_len, size_t* out_len) {
     return nullptr;
   }
   size_t max_out = (in_len / 4u) * 3u + 3u;
-  uint8_t* out = (uint8_t*)malloc(max_out);
+  uint8_t* out = static_cast<uint8_t*>(malloc(max_out));
   if (out == nullptr) {
     return nullptr;
   }

@@ -80,7 +80,7 @@ cat script.js | qpsc -o output.png
 
 ## Development
 
-The core (`libquickps`, `qpsc`, `qps.so`) is written in a **C-with-classes** subset of C++ (C standard library, minimal RAII wrappers, no STL/exceptions/RTTI) kept deliberately within what CBMC (`goto-cc -std=c++11`) can model-check, plus C23 `#embed` for embedding Paper.js bytecode. Meson compiles the project with `-std=c++20` for Blend2D/AsmJit and GTest compatibility.
+This project is written in a **C-with-classes** subset of C++ (no STL/exceptions/RTTI) that CBMC supports, plus C23 `#embed` for Paper.js bytecode. Meson compiles with `-std=c++20` for Blend2D/AsmJit and GTest compatibility.
 
 - Requires Meson, ninja, a C++20 compiler with `#embed` support (`clang` 20+ or `gcc` 15+), and `curl` to compile the project.
 
@@ -109,7 +109,7 @@ meson test -C build --suite cbmc
 
 ### Sanitizers (ASAN / UBSAN / LSAN)
 
-Build with `AddressSanitizer` and `UndefinedBehaviorSanitizer` enabled, and run tests with `LeakSanitizer` via the `leakcheck` test setup (upstream QuickJS UBSAN suppressions in `tests/ubsan.supp` are applied automatically):
+Build with `AddressSanitizer` and `UndefinedBehaviorSanitizer` enabled, and run tests with `LeakSanitizer` via the `leakcheck` test setup:
 
 ```bash
 meson configure build --buildtype=debugoptimized -Db_sanitize=address,undefined
@@ -121,9 +121,9 @@ meson test -C build --no-suite cbmc --setup=leakcheck
 If `clang-format` / `clang-tidy` (20+) are installed, Meson provides targets to format and lint the codebase:
 
 ```bash
-ninja -C build format
-ninja -C build format-check
-ninja -C build tidy
+meson compile -C build format
+meson compile -C build format-check
+meson compile -C build tidy
 ```
 
 ### Integration Tests

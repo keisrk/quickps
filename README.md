@@ -50,9 +50,9 @@ Download the precompiled static binary from [GitHub Releases](https://github.com
 
 ```bash
 # Extract and install binary to ~/.local/bin
-tar -xzf quickps-*-linux-x86_64.tar.gz
+tar -xzf quickps-full-*-linux-x86_64.tar.gz
 mkdir -p ~/.local/bin
-mv quickps-*-linux-x86_64/qpsc ~/.local/bin/
+mv quickps-full-*-linux-x86_64/qpsc ~/.local/bin/
 ```
 
 Or build from source (see [Development](#development)).
@@ -71,15 +71,18 @@ qpsc -i script.js -o output.svg
 # Specify canvas dimensions
 qpsc -i script.js -o output.png -s 1280x720
 
+# Pre-load an image for document.getElementById('logo')
+qpsc -i script.js -o output.png -I logo=logo.png
+
 # Pipe from stdin
 cat script.js | qpsc -o output.png
 ```
 
 ## Development
 
-The core (`libquickps`, `qpsc`, `qps.so`) is written in plain, libc-agnostic **C23 + POSIX.1-2008** (GTest is used for unit tests, and Blend2D/AsmJit are built as C++20 subprojects).
+The core (`libquickps`, `qpsc`, `qps.so`) is written in a **C-with-classes** subset of C++ (C standard library, minimal RAII wrappers, no STL/exceptions/RTTI) kept deliberately within what CBMC (`goto-cc -std=c++11`) can model-check, plus C23 `#embed` for embedding Paper.js bytecode. Meson compiles the project with `-std=c++20` for Blend2D/AsmJit and GTest compatibility.
 
-- Requires Meson, ninja, a C23/C++20 compiler (`clang` 20+ or `gcc` 15+), and `curl` to compile the project.
+- Requires Meson, ninja, a C++20 compiler with `#embed` support (`clang` 20+ or `gcc` 15+), and `curl` to compile the project.
 
 ```bash
 git clone git@github.com:keisrk/quickps.git
@@ -89,12 +92,38 @@ meson compile -C build
 meson test -C build
 ```
 
-### Formal Verification (CBMC)
-
-If [CBMC](https://www.cprover.org/cbmc/) is installed, `meson test -C build` automatically runs the bounded model checking harnesses in `verify/` (checking buffer bounds, pointer safety, division by zero, signed/unsigned overflow, and parser invariants for `base64`, CSS `color`, and CSS `font` parsing):
+For an optimized (`-O3`), statically linked `qpsc` release binary:
 
 ```bash
-meson test -C build "cbmc base64" "cbmc color parser" "cbmc font parser"
+CC=clang-20 CXX=clang++-20 meson setup build --buildtype=release
+meson compile -C build
+```
+
+### Model Checking (CBMC)
+
+If [CBMC](https://www.cprover.org/cbmc/) (`cbmc` and `goto-cc`) is installed, `meson test -C build` runs the bounded model checking harnesses in `tests/cbmc/` (see `tests/cbmc/meson.build` for unwind/input bounds and enabled checks):
+
+```bash
+meson test -C build --suite cbmc
+```
+
+### Sanitizers (ASAN / UBSAN / LSAN)
+
+Build with `AddressSanitizer` and `UndefinedBehaviorSanitizer` enabled, and run tests with `LeakSanitizer` via the `leakcheck` test setup (upstream QuickJS UBSAN suppressions in `tests/ubsan.supp` are applied automatically):
+
+```bash
+meson configure build --buildtype=debugoptimized -Db_sanitize=address,undefined
+meson test -C build --no-suite cbmc --setup=leakcheck
+```
+
+### Formatting & Linting
+
+If `clang-format` / `clang-tidy` (20+) are installed, Meson provides targets to format and lint the codebase:
+
+```bash
+ninja -C build format
+ninja -C build format-check
+ninja -C build tidy
 ```
 
 ### Integration Tests
@@ -109,20 +138,3 @@ meson test -C build
 ```
 
 It creates a test report (`./build/examples.html`).
-
-### Build Profiles
-
-| Profile | Configuration Flags | Description |
-| :--- | :--- | :--- |
-| **Debug with sanitizers** | `-Db_sanitize=address` | Development & testing. Dynamically linked with AddressSanitizer enabled. |
-| **Release** | `--buildtype=release` | Distribution. Optimized (`-O3`) with statically linked `qpsc`. |
-
-```bash
-# Debug with sanitizers (tests catch memory errors)
-meson configure build -Db_sanitize=address
-meson test -C build
-
-# Release (statically linked binary)
-meson configure build --buildtype=release
-meson compile -C build
-```

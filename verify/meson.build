@@ -1,11 +1,18 @@
 cbmc = find_program('cbmc', required: false)
 goto_cc = find_program('goto-cc', required: false)
+src_root = meson.project_source_root()
 
 if cbmc.found() and goto_cc.found()
-    src_root = meson.project_source_root()
+    cxx = meson.get_compiler('cpp')
     goto_cc_common_args = [
         '--native-compiler', cc.cmd_array()[-1],
         '-std=c23',
+        '-D__CPROVER__',
+        '-I' + src_root,
+    ]
+    goto_cc_cpp_args = [
+        '--native-compiler', cxx.cmd_array()[-1],
+        '-std=c++11',
         '-D__CPROVER__',
         '-I' + src_root,
     ]
@@ -35,6 +42,7 @@ if cbmc.found() and goto_cc.found()
         'cbmc base64',
         cbmc,
         args: cbmc_common_args + ['--unwind', '16', base64_gb],
+        suite: 'cbmc',
         timeout: 60,
     )
 
@@ -56,6 +64,7 @@ if cbmc.found() and goto_cc.found()
         'cbmc color parser',
         cbmc,
         args: cbmc_common_args + ['--unwind', '12', color_gb],
+        suite: 'cbmc',
         timeout: 60,
     )
 
@@ -86,23 +95,23 @@ if cbmc.found() and goto_cc.found()
             '--no-unwinding-assertions',
             font_parse_gb,
         ],
+        suite: 'cbmc',
         timeout: 90,
     )
 
     facade_gb = custom_target(
         'cbmc_facade_gb',
-        input: files('cbmc_facade.c'),
+        input: [
+            files('verify_facade.cpp'),
+            files('js_backend_stub.cpp'),
+            files('../libquickps/canvas/facade_ops.cpp'),
+        ],
         depend_files: files(
-            '../libquickps/canvas/facade.c',
-            '../libquickps/canvas/facade.h',
+            '../libquickps/canvas/facade_ops.hpp',
+            '../libquickps/canvas/js_backend.hpp',
         ),
         output: 'cbmc_facade.gb',
-        command: [goto_cc] + goto_cc_common_args + [
-            '-I' + (src_root / 'subprojects/quickjs'),
-            '-I' + (src_root / 'subprojects/blend2d'),
-            '@INPUT@',
-            '-o', '@OUTPUT@',
-        ],
+        command: [goto_cc] + goto_cc_cpp_args + ['@INPUT@', '-o', '@OUTPUT@'],
     )
 
     test(
@@ -112,24 +121,23 @@ if cbmc.found() and goto_cc.found()
             '--unwind', '8',
             facade_gb,
         ],
+        suite: 'cbmc',
         timeout: 90,
     )
 
     context_gb = custom_target(
         'cbmc_context_gb',
-        input: files('cbmc_context.c'),
+        input: [
+            files('verify_context.cpp'),
+            files('render_backend_stub.cpp'),
+            files('../libquickps/canvas/context_ops.cpp'),
+        ],
         depend_files: files(
-            '../libquickps/canvas/context.c',
-            '../libquickps/canvas/context.h',
+            '../libquickps/canvas/context_ops.hpp',
+            '../libquickps/canvas/render_backend.hpp',
         ),
         output: 'cbmc_context.gb',
-        command: [goto_cc] + goto_cc_common_args + [
-            '-DQPS_MAX_FONT_FAMILIES=1',
-            '-DQPS_MAX_FONT_NAME_LEN=8',
-            '-I' + (src_root / 'subprojects/blend2d'),
-            '@INPUT@',
-            '-o', '@OUTPUT@',
-        ],
+        command: [goto_cc] + goto_cc_cpp_args + ['@INPUT@', '-o', '@OUTPUT@'],
     )
 
     test(
@@ -139,6 +147,7 @@ if cbmc.found() and goto_cc.found()
             '--unwind', '5',
             context_gb,
         ],
+        suite: 'cbmc',
         timeout: 90,
     )
 endif

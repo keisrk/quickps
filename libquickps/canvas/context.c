@@ -1,5 +1,6 @@
 #include <libquickps/canvas/base64.h>
 #include <libquickps/canvas/context.h>
+#include <libquickps/canvas/context_ops_c.h>
 
 #include <math.h>
 #include <stdio.h>
@@ -1225,129 +1226,17 @@ void qps_context_draw_image_xy(qps_context_t *ctx, const BLImageCore *image,
 
 qps_image_data_t qps_context_get_image_data(qps_context_t *ctx, int sx, int sy,
                                             int sw, int sh) {
-  qps_image_data_t result = {sw, sh, NULL, 0};
-  if (sw <= 0 || sh <= 0) {
-    return result;
-  }
-  size_t total = (size_t)sw * (size_t)sh * 4u;
-  result.data = (uint8_t *)calloc(total, 1u);
-  if (result.data == NULL) {
-    return result;
-  }
-  result.data_len = total;
-
-  if (ctx->canvas == NULL || bl_image_is_empty(&ctx->canvas->surface)) {
-    return result;
-  }
-
-  bl_context_flush(&ctx->context, BL_CONTEXT_FLUSH_SYNC);
-
-  BLImageData img_data;
-  if (bl_image_get_data(&ctx->canvas->surface, &img_data) != BL_SUCCESS ||
-      img_data.pixel_data == NULL) {
-    return result;
-  }
-
-  for (int y = 0; y < sh; y++) {
-    int64_t src_y = (int64_t)sy + (int64_t)y;
-    for (int x = 0; x < sw; x++) {
-      int64_t src_x = (int64_t)sx + (int64_t)x;
-      size_t dst_idx = ((size_t)y * (size_t)sw + (size_t)x) * 4u;
-      if (src_x < 0 || src_x >= img_data.size.w || src_y < 0 ||
-          src_y >= img_data.size.h) {
-        continue;
-      }
-
-      const uint8_t *row =
-          (const uint8_t *)img_data.pixel_data + (ptrdiff_t)src_y * img_data.stride;
-      uint32_t px;
-      memcpy(&px, row + (size_t)src_x * 4u, sizeof(px));
-      uint8_t a = (uint8_t)((px >> 24) & 0xFFu);
-      uint8_t r = (uint8_t)((px >> 16) & 0xFFu);
-      uint8_t g = (uint8_t)((px >> 8) & 0xFFu);
-      uint8_t b = (uint8_t)(px & 0xFFu);
-
-      if (a == 0) {
-        /* already zeroed */
-      } else if (a == 255) {
-        result.data[dst_idx + 0] = r;
-        result.data[dst_idx + 1] = g;
-        result.data[dst_idx + 2] = b;
-        result.data[dst_idx + 3] = 255;
-      } else {
-        result.data[dst_idx + 0] = (uint8_t)((r * 255u + a / 2u) / a);
-        result.data[dst_idx + 1] = (uint8_t)((g * 255u + a / 2u) / a);
-        result.data[dst_idx + 2] = (uint8_t)((b * 255u + a / 2u) / a);
-        result.data[dst_idx + 3] = a;
-      }
-    }
-  }
-  return result;
+  qps_bl_ctx_ref_t ref = {
+      &ctx->context, ctx->canvas != NULL ? &ctx->canvas->surface : NULL};
+  return qps_context_op_get_image_data(&ref, sx, sy, sw, sh);
 }
 
 void qps_context_put_image_data(qps_context_t *ctx,
                                 const qps_image_data_t *data, int dx, int dy,
                                 const BLRectI *dirty_rect) {
-  if (ctx->canvas == NULL || bl_image_is_empty(&ctx->canvas->surface) ||
-      data == NULL || data->data == NULL || data->width <= 0 ||
-      data->height <= 0) {
-    return;
-  }
-
-  bl_context_flush(&ctx->context, BL_CONTEXT_FLUSH_SYNC);
-
-  BLImageData img_data;
-  if (bl_image_make_mutable(&ctx->canvas->surface, &img_data) != BL_SUCCESS ||
-      img_data.pixel_data == NULL) {
-    return;
-  }
-
-  int start_x = dirty_rect->x > 0 ? dirty_rect->x : 0;
-  int start_y = dirty_rect->y > 0 ? dirty_rect->y : 0;
-  int64_t raw_end_x = (int64_t)dirty_rect->x + (int64_t)dirty_rect->w;
-  int64_t raw_end_y = (int64_t)dirty_rect->y + (int64_t)dirty_rect->h;
-  int end_x = raw_end_x > data->width ? data->width
-              : (raw_end_x < 0 ? 0 : (int)raw_end_x);
-  int end_y = raw_end_y > data->height ? data->height
-              : (raw_end_y < 0 ? 0 : (int)raw_end_y);
-
-  for (int y = start_y; y < end_y; y++) {
-    int64_t target_y = (int64_t)dy + (int64_t)y;
-    if (target_y < 0 || target_y >= img_data.size.h) {
-      continue;
-    }
-    uint8_t *row =
-        (uint8_t *)img_data.pixel_data + (ptrdiff_t)target_y * img_data.stride;
-    for (int x = start_x; x < end_x; x++) {
-      int64_t target_x = (int64_t)dx + (int64_t)x;
-      if (target_x < 0 || target_x >= img_data.size.w) {
-        continue;
-      }
-      size_t src_idx = ((size_t)y * (size_t)data->width + (size_t)x) * 4u;
-      if (src_idx + 3u >= data->data_len) {
-        continue;
-      }
-
-      uint8_t r = data->data[src_idx + 0];
-      uint8_t g = data->data[src_idx + 1];
-      uint8_t b = data->data[src_idx + 2];
-      uint8_t a = data->data[src_idx + 3];
-
-      uint32_t px;
-      if (a == 0) {
-        px = 0;
-      } else if (a == 255) {
-        px = (255u << 24) | ((uint32_t)r << 16) | ((uint32_t)g << 8) |
-             (uint32_t)b;
-      } else {
-        uint32_t pr = ((uint32_t)r * a + 127u) / 255u;
-        uint32_t pg = ((uint32_t)g * a + 127u) / 255u;
-        uint32_t pb = ((uint32_t)b * a + 127u) / 255u;
-        px = ((uint32_t)a << 24) | (pr << 16) | (pg << 8) | pb;
-      }
-      memcpy(row + (size_t)target_x * 4u, &px, sizeof(px));
-    }
-  }
+  qps_bl_ctx_ref_t ref = {
+      &ctx->context, ctx->canvas != NULL ? &ctx->canvas->surface : NULL};
+  qps_context_op_put_image_data(&ref, data, dx, dy, dirty_rect);
 }
 
 /* --- Properties --- */
@@ -1365,40 +1254,14 @@ void qps_context_set_image_smoothing_enabled(qps_context_t *ctx, bool enabled) {
 
 void qps_context_set_line_dash(qps_context_t *ctx, const double *segments,
                                size_t count) {
-  for (size_t i = 0; i < count; i++) {
-    if (!isfinite(segments[i]) || segments[i] < 0.0) {
-      return;
-    }
-  }
-  BLArrayCore dash;
-  bl_array_init(&dash, BL_OBJECT_TYPE_ARRAY_FLOAT64);
-  if (count % 2u == 1u) {
-    bl_array_reserve(&dash, count * 2u);
-    bl_array_append_data(&dash, segments, count);
-    bl_array_append_data(&dash, segments, count);
-  } else if (count > 0) {
-    bl_array_assign_data(&dash, segments, count);
-  }
-  bl_context_set_stroke_dash_array(&ctx->context, &dash);
-  bl_array_destroy(&dash);
+  qps_bl_ctx_ref_t ref = {
+      &ctx->context, ctx->canvas != NULL ? &ctx->canvas->surface : NULL};
+  qps_context_op_set_line_dash(&ref, segments, count);
 }
 
 double *qps_context_get_line_dash(const qps_context_t *ctx, size_t *out_count) {
-  *out_count = 0;
-  BLArrayCore dash;
-  bl_array_init(&dash, BL_OBJECT_TYPE_ARRAY_FLOAT64);
-  bl_context_get_stroke_dash_array(&ctx->context, &dash);
-  size_t n = bl_array_get_size(&dash);
-  double *out = NULL;
-  if (n > 0) {
-    out = (double *)malloc(n * sizeof(double));
-    if (out != NULL) {
-      memcpy(out, bl_array_get_data(&dash), n * sizeof(double));
-      *out_count = n;
-    }
-  }
-  bl_array_destroy(&dash);
-  return out;
+  qps_bl_ctx_ref_t ref = {(BLContextCore *)&ctx->context, NULL};
+  return qps_context_op_get_line_dash(&ref, out_count);
 }
 
 double qps_context_get_line_dash_offset(const qps_context_t *ctx) {

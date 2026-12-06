@@ -1,4 +1,5 @@
 #include <libquickps/canvas/facade.h>
+#include <libquickps/canvas/facade_ops_c.h>
 #include <libquickps/logger.h>
 
 #include <math.h>
@@ -1140,43 +1141,7 @@ static JSValue js_c2d_draw_image(JSContext *ctx, JSValueConst this_val,
 static JSValue js_c2d_create_image_data(JSContext *ctx, JSValueConst this_val,
                                         int argc, JSValueConst *argv) {
   (void)this_val;
-  int32_t w = 0, h = 0;
-  if (argc == 1) {
-    JSValue wv = JS_GetPropertyStr(ctx, argv[0], "width");
-    JSValue hv = JS_GetPropertyStr(ctx, argv[0], "height");
-    JS_ToInt32(ctx, &w, wv);
-    JS_ToInt32(ctx, &h, hv);
-    JS_FreeValue(ctx, wv);
-    JS_FreeValue(ctx, hv);
-  } else if (argc >= 2) {
-    if (JS_ToInt32(ctx, &w, argv[0]) != 0 ||
-        JS_ToInt32(ctx, &h, argv[1]) != 0) {
-      return JS_EXCEPTION;
-    }
-    if (w == INT32_MIN || h == INT32_MIN) {
-      return JS_ThrowRangeError(ctx, "Invalid ImageData dimensions");
-    }
-    if (w < 0) w = -w;
-    if (h < 0) h = -h;
-  } else {
-    return JS_ThrowTypeError(ctx, "createImageData requires 1 or 2 arguments");
-  }
-  if (w <= 0 || h <= 0 ||
-      (size_t)w > ((size_t)INT32_MAX / 4u) / (size_t)h) {
-    return JS_ThrowRangeError(ctx, "Invalid ImageData dimensions");
-  }
-
-  size_t length = (size_t)w * (size_t)h * 4u;
-  JSValue len_val = JS_NewInt32(ctx, (int32_t)length);
-  JSValue ta = JS_NewTypedArray(ctx, 1, &len_val, JS_TYPED_ARRAY_UINT8C);
-  JS_FreeValue(ctx, len_val);
-  if (JS_IsException(ta)) return JS_EXCEPTION;
-
-  JSValue img_data = JS_NewObject(ctx);
-  JS_SetPropertyStr(ctx, img_data, "width", JS_NewInt32(ctx, w));
-  JS_SetPropertyStr(ctx, img_data, "height", JS_NewInt32(ctx, h));
-  JS_SetPropertyStr(ctx, img_data, "data", ta);
-  return img_data;
+  return qps_facade_op_c2d_create_image_data(ctx, argc, argv);
 }
 
 static JSValue js_c2d_get_image_data(JSContext *ctx, JSValueConst this_val,
@@ -1294,46 +1259,14 @@ static JSValue js_c2d_put_image_data(JSContext *ctx, JSValueConst this_val,
 static JSValue js_c2d_set_line_dash(JSContext *ctx, JSValueConst this_val,
                                     int argc, JSValueConst *argv) {
   GET_C2D();
-  if (argc != 1 || !JS_IsArray(ctx, argv[0])) {
-    return JS_ThrowTypeError(ctx, "setLineDash requires an array");
-  }
-  JSValue len_val = JS_GetPropertyStr(ctx, argv[0], "length");
-  uint32_t len = 0;
-  JS_ToUint32(ctx, &len, len_val);
-  JS_FreeValue(ctx, len_val);
-
-  double *segs = NULL;
-  if (len > 0) {
-    segs = (double *)malloc(len * sizeof(double));
-    if (!segs) return JS_ThrowOutOfMemory(ctx);
-    for (uint32_t i = 0; i < len; i++) {
-      JSValue elem = JS_GetPropertyUint32(ctx, argv[0], i);
-      int err = JS_ToFloat64(ctx, &segs[i], elem);
-      JS_FreeValue(ctx, elem);
-      if (err != 0) {
-        free(segs);
-        return JS_EXCEPTION;
-      }
-    }
-  }
-  qps_context_set_line_dash(c2d, segs, len);
-  free(segs);
-  return JS_UNDEFINED;
+  return qps_facade_op_c2d_set_line_dash(ctx, c2d, argc, argv);
 }
 
 static JSValue js_c2d_get_line_dash(JSContext *ctx, JSValueConst this_val,
                                     int argc, JSValueConst *argv) {
   (void)argv;
   GET_C2D();
-  if (argc != 0) return JS_ThrowTypeError(ctx, "getLineDash takes 0 arguments");
-  size_t count = 0;
-  double *segs = qps_context_get_line_dash(c2d, &count);
-  JSValue arr = JS_NewArray(ctx);
-  for (size_t i = 0; i < count; i++) {
-    JS_SetPropertyUint32(ctx, arr, (uint32_t)i, JS_NewFloat64(ctx, segs[i]));
-  }
-  free(segs);
-  return arr;
+  return qps_facade_op_c2d_get_line_dash(ctx, c2d, argc);
 }
 
 static const JSCFunctionListEntry kContext2dProtoFuncs[] = {
@@ -1567,35 +1500,13 @@ static JSValue js_canvas_set_type(JSContext *ctx, JSValueConst this_val,
 static JSValue js_canvas_to_data_url(JSContext *ctx, JSValueConst this_val,
                                      int argc, JSValueConst *argv) {
   GET_CVS();
-  const char *type = "image/png";
-  const char *type_cstr = NULL;
-  if (argc >= 1 && JS_IsString(argv[0])) {
-    type_cstr = JS_ToCString(ctx, argv[0]);
-    if (type_cstr) type = type_cstr;
-  }
-  char *url = qps_canvas_to_data_url(cvs, type);
-  if (type_cstr) JS_FreeCString(ctx, type_cstr);
-  if (!url) return JS_ThrowOutOfMemory(ctx);
-  JSValue ret = JS_NewString(ctx, url);
-  free(url);
-  return ret;
+  return qps_facade_op_canvas_to_data_url(ctx, cvs, argc, argv);
 }
 
 static JSValue js_canvas_write(JSContext *ctx, JSValueConst this_val, int argc,
                                JSValueConst *argv) {
   GET_CVS();
-  if (argc < 1) return JS_NULL;
-  const char *path = JS_ToCString(ctx, argv[0]);
-  if (!path) return JS_EXCEPTION;
-  bool ok = qps_canvas_write(cvs, path);
-  if (!ok) {
-    JSValue err =
-        JS_ThrowInternalError(ctx, "Failed to write image file: %s", path);
-    JS_FreeCString(ctx, path);
-    return err;
-  }
-  JS_FreeCString(ctx, path);
-  return JS_NULL;
+  return qps_facade_op_canvas_write(ctx, cvs, argc, argv);
 }
 
 static JSValue js_canvas_get_attr(JSContext *ctx, JSValueConst this_val,

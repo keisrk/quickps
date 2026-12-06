@@ -1,0 +1,77 @@
+#include <libquickps/canvas/context_ops.hpp>
+
+#include <stdlib.h>
+
+extern "C" {
+int nondet_int(void);
+double nondet_double(void);
+}
+
+static void verify_assume(bool cond) {
+#ifdef __CPROVER__
+  __CPROVER_assume(cond);
+#else
+  (void)cond;
+#endif
+}
+
+static void verify_surface_lifecycle() {
+  int w = nondet_int();
+  int h = nondet_int();
+  verify_assume(w >= -1 && w <= 4);
+  verify_assume(h >= -1 && h <= 4);
+
+  qps::RenderSurface surf;
+  (void)qps::surface_init_and_resize(&surf, w, h, 2, 0);
+}
+
+static void verify_get_image_data() {
+  qps::RenderCtxHandle* ctx = nullptr;
+  int sx = nondet_int();
+  int sy = nondet_int();
+  qps::PixelData img = qps::context_get_image_data(ctx, sx, sy, 1, 1);
+  free(img.data);
+}
+
+static void verify_put_image_data() {
+  qps::RenderCtxHandle* ctx = nullptr;
+  uint8_t pixels[4] = {10, 20, 30, 128};
+  qps::PixelData img;
+  img.width = 1;
+  img.height = 1;
+  img.data = pixels;
+  img.data_len = sizeof(pixels);
+
+  int dx = nondet_int();
+  int dy = nondet_int();
+  qps::RectI dirty;
+  dirty.x = nondet_int();
+  dirty.y = nondet_int();
+  dirty.w = nondet_int();
+  dirty.h = nondet_int();
+  qps::context_put_image_data(ctx, &img, dx, dy, &dirty);
+}
+
+static void verify_line_dash() {
+  qps::RenderCtxHandle* ctx = nullptr;
+  double segs[2] = {3.0, 5.0};
+  qps::context_set_line_dash(ctx, segs, 2u);
+
+  size_t dash_cnt = 0;
+  double* dash_out = qps::context_get_line_dash(ctx, &dash_cnt);
+  free(dash_out);
+}
+
+int main() {
+  int mode = nondet_int();
+  if (mode == 0) {
+    verify_surface_lifecycle();
+  } else if (mode == 1) {
+    verify_get_image_data();
+  } else if (mode == 2) {
+    verify_put_image_data();
+  } else {
+    verify_line_dash();
+  }
+  return 0;
+}

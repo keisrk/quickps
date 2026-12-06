@@ -7,10 +7,14 @@ src = files(
     'base64.c',
     'color.c',
     'context.c',
+    'context_ops.cpp',
     'font.c',
     'font_parse.c',
     'image.c',
     'facade.c',
+    'facade_ops.cpp',
+    'js_backend_qjs.cpp',
+    'render_backend_bl.cpp',
     'style.c',
 )
 

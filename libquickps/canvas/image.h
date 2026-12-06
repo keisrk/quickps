@@ -4,10 +4,6 @@
 #include <blend2d/blend2d.h>
 #include <stdbool.h>
 
-#ifdef __cplusplus
-extern "C" {
-#endif
-
 typedef struct qps_image {
   BLImageCore surface;
   char* src;
@@ -33,9 +29,5 @@ int qps_image_natural_height(const qps_image_t* img);
 bool qps_image_complete(const qps_image_t* img);
 const char* qps_image_cross_origin(const qps_image_t* img);
 void qps_image_set_cross_origin(qps_image_t* img, const char* co);
-
-#ifdef __cplusplus
-}
-#endif
 
 #endif /* QUICKPS_CANVAS_IMAGE_H_ */

@@ -1,10 +1,9 @@
 project(
     'quickps',
-    'c', 'cpp',
+    'cpp',
     version: '0.3.0',
     default_options: [
         'warning_level=3',
-        'c_std=c23',
         'cpp_std=c++20',
         'python.install_env=auto',
         'default_library=static',
@@ -13,10 +12,9 @@ project(
     ],
 )
 
-add_project_arguments(['-D_XOPEN_SOURCE=700'], language: 'c')
-
-cc = meson.get_compiler('c')
-m_dep = cc.find_library('m', required: false)
+cxx = meson.get_compiler('cpp')
+m_dep = cxx.find_library('m', required: false)
+embed_warn_args = cxx.get_supported_arguments(['-Wno-c23-extensions'])
 
 blend2d_dep = dependency('blend2d')
 gtest_dep = dependency('gtest_main', fallback: ['gtest', 'gtest_main_dep'])

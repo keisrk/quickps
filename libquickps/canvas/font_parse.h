@@ -38,10 +38,6 @@ enum {
   QPS_FONT_STRETCH_ULTRA_EXPANDED = 9,
 };
 
-#ifdef __cplusplus
-extern "C" {
-#endif
-
 typedef struct {
   uint32_t style;
   uint32_t weight;
@@ -63,9 +59,5 @@ bool qps_try_parse_css_letter_spacing(const char* input, size_t len,
                                       double font_size_px, double* out_px);
 bool qps_try_parse_css_letter_spacing_cstr(const char* input,
                                            double font_size_px, double* out_px);
-
-#ifdef __cplusplus
-}
-#endif
 
 #endif /* QUICKPS_CANVAS_FONT_PARSE_H_ */

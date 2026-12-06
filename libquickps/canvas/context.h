@@ -8,10 +8,6 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#ifdef __cplusplus
-extern "C" {
-#endif
-
 #define QPS_MAX_CANVAS_DIM 16384
 #define QPS_MAX_SAVE_DEPTH 1024
 
@@ -182,9 +178,5 @@ void qps_context_get_stroke_style(const qps_context_t* ctx,
                                   qps_style_t* out_style);
 void qps_context_set_stroke_style(qps_context_t* ctx, const qps_style_t* style);
 void qps_context_set_stroke_color(qps_context_t* ctx, qps_color_t color);
-
-#ifdef __cplusplus
-}
-#endif
 
 #endif /* QUICKPS_CANVAS_CONTEXT_H_ */

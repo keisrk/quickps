@@ -21,8 +21,7 @@ src = files(
 canvas = library(
     'canvas',
     src,
-    c_args: ['--embed-dir=' + meson.project_source_root()],
-    cpp_args: ['--embed-dir=' + meson.project_source_root()],
+    cpp_args: ['--embed-dir=' + meson.project_source_root()] + embed_warn_args,
     include_directories: inc,
     dependencies: [blend2d_dep, quickjs_headers_dep, m_dep],
 )

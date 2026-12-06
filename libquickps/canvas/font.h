@@ -4,10 +4,6 @@
 #include <blend2d/blend2d.h>
 #include <libquickps/canvas/font_parse.h>
 
-#ifdef __cplusplus
-extern "C" {
-#endif
-
 typedef struct qps_font_registry qps_font_registry_t;
 
 qps_font_registry_t* qps_font_registry_get(void);
@@ -25,9 +21,5 @@ void qps_font_registry_resolve(qps_font_registry_t* reg,
 
 size_t qps_font_registry_face_count(const qps_font_registry_t* reg);
 size_t qps_font_registry_family_count(const qps_font_registry_t* reg);
-
-#ifdef __cplusplus
-}
-#endif
 
 #endif /* QUICKPS_CANVAS_FONT_H_ */

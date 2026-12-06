@@ -4,10 +4,6 @@
 #include <blend2d/blend2d.h>
 #include <libquickps/canvas/color.h>
 
-#ifdef __cplusplus
-extern "C" {
-#endif
-
 typedef enum {
   QPS_STYLE_COLOR = 0,
   QPS_STYLE_GRADIENT = 1,
@@ -28,9 +24,5 @@ void qps_style_init_gradient(qps_style_t* style, const BLGradientCore* grad);
 void qps_style_init_pattern(qps_style_t* style, const BLPatternCore* pat);
 void qps_style_init_copy(qps_style_t* dst, const qps_style_t* src);
 void qps_style_destroy(qps_style_t* style);
-
-#ifdef __cplusplus
-}
-#endif
 
 #endif /* QUICKPS_CANVAS_STYLE_H_ */

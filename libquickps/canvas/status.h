@@ -3,10 +3,6 @@
 
 #include <libquickps/status.h>
 
-#ifdef __cplusplus
-extern "C" {
-#endif
-
 /* Canvas subproject errors (Slot 1: 1024..2047). */
 typedef enum {
   QPS_CANVAS_ERR_INVALID_DIM = QPS_STATUS_BEGIN(QPS_SLOT_CANVAS) + 1,
@@ -16,9 +12,5 @@ typedef enum {
   QPS_CANVAS_ERR_IMAGE_LOAD = QPS_STATUS_BEGIN(QPS_SLOT_CANVAS) + 5,
   QPS_CANVAS_ERR_SURFACE_ALLOC = QPS_STATUS_BEGIN(QPS_SLOT_CANVAS) + 6,
 } qps_canvas_err_t;
-
-#ifdef __cplusplus
-}
-#endif
 
 #endif /* QUICKPS_CANVAS_STATUS_H_ */

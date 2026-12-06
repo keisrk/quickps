@@ -3,10 +3,6 @@
 
 #include <stdint.h>
 
-#ifdef __cplusplus
-extern "C" {
-#endif
-
 typedef uint32_t qps_status_t;
 
 #define QPS_OK ((qps_status_t)0u)
@@ -55,9 +51,5 @@ typedef enum {
 } qps_cli_err_t;
 
 const char* qps_status_name(qps_status_t status);
-
-#ifdef __cplusplus
-}
-#endif
 
 #endif /* QUICKPS_STATUS_H_ */

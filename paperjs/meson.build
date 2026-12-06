@@ -21,9 +21,6 @@ paperjs_full_bc = custom_target('paperjs_full_bc',
   ]
 )
 
-cxx = meson.get_compiler('cpp')
-embed_warn_args = cxx.get_supported_arguments(['-Wno-c23-extensions'])
-
 paperjs_full = library('paperjs_full',
   ['paper-full.cc', paperjs_full_bc],
   cpp_args : ['--embed-dir=' + meson.current_build_dir()] + embed_warn_args,

@@ -4,10 +4,6 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#ifdef __cplusplus
-extern "C" {
-#endif
-
 /* Returns required output buffer size (excluding NUL), or 0 on overflow. */
 size_t qps_base64_encoded_len(size_t input_len);
 
@@ -27,9 +23,5 @@ size_t qps_base64_decode_buf(const char* in, size_t in_len, uint8_t* out,
 
 /* Allocates and returns decoded bytes (caller frees). Sets *out_len. */
 uint8_t* qps_base64_decode(const char* in, size_t in_len, size_t* out_len);
-
-#ifdef __cplusplus
-}
-#endif
 
 #endif /* QUICKPS_CANVAS_BASE64_H_ */

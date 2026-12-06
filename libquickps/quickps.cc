@@ -64,7 +64,7 @@ void QuickPs::DumpError(FILE* out) const {
 
 qps::Status QuickPs::LoadPaperModule() {
   size_t bc_len = 0;
-  const uint8_t* bc = qps::GetPaperBytecode(&bc_len);
+  const uint8_t* bc = qps::GetPaperBytecode(bc_len);
   JsValGuard mod_val(*ctx_,
                      JS_ReadObject(ctx_, bc, bc_len, JS_READ_OBJ_BYTECODE));
   if (mod_val.is_exception()) {

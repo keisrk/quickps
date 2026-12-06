@@ -71,7 +71,7 @@ bool try_parse_font_weight(StringView token, uint32_t* out) {
     return true;
   }
   uint32_t weight = 0;
-  if (ParseU32Exact(token, &weight) && weight >= 1u && weight <= 1000u) {
+  if (ParseU32Exact(token, weight) && weight >= 1u && weight <= 1000u) {
     *out = weight;
     return true;
   }
@@ -126,7 +126,7 @@ bool try_parse_font_size_token(StringView token, float* out_px) {
 
   double dval = 0.0;
   size_t consumed = 0;
-  if (!ParseDoublePrefix(token, &dval, &consumed)) {
+  if (!ParseDoublePrefix(token, dval, consumed)) {
     return false;
   }
   float val = static_cast<float>(dval);
@@ -440,7 +440,7 @@ bool TryParseCssLetterSpacing(const char* input, size_t len,
 
   double val = 0.0;
   size_t consumed = 0;
-  if (!ParseDoublePrefix(sv, &val, &consumed)) {
+  if (!ParseDoublePrefix(sv, val, consumed)) {
     return false;
   }
 

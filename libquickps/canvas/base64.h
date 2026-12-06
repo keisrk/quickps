@@ -23,8 +23,8 @@ char* Base64Encode(const uint8_t* data, size_t len);
 size_t Base64DecodeBuf(const char* in, size_t in_len, uint8_t* out,
                        size_t out_cap);
 
-// Allocates and returns decoded bytes (caller frees). Sets *out_len.
-uint8_t* Base64Decode(const char* in, size_t in_len, size_t* out_len);
+// Allocates and returns decoded bytes (caller frees). Sets out_len.
+uint8_t* Base64Decode(const char* in, size_t in_len, size_t& out_len);
 
 }  // namespace qps
 

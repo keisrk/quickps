@@ -73,7 +73,7 @@ bool parse_number_and_unit(StringView token, parsed_number_t* out) {
   }
   double val = 0.0;
   size_t consumed = 0;
-  if (!ParseDoublePrefix(token, &val, &consumed)) {
+  if (!ParseDoublePrefix(token, val, consumed)) {
     return false;
   }
   float fval = static_cast<float>(val);

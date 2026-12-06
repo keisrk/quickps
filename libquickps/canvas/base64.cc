@@ -120,10 +120,8 @@ size_t Base64DecodeBuf(const char* in, size_t in_len, uint8_t* out,
   return o;
 }
 
-uint8_t* Base64Decode(const char* in, size_t in_len, size_t* out_len) {
-  if (out_len != nullptr) {
-    *out_len = 0;
-  }
+uint8_t* Base64Decode(const char* in, size_t in_len, size_t& out_len) {
+  out_len = 0;
   if (in == nullptr || in_len == 0) {
     return nullptr;
   }
@@ -132,10 +130,7 @@ uint8_t* Base64Decode(const char* in, size_t in_len, size_t* out_len) {
   if (out == nullptr) {
     return nullptr;
   }
-  size_t n = Base64DecodeBuf(in, in_len, out, max_out);
-  if (out_len != nullptr) {
-    *out_len = n;
-  }
+  out_len = Base64DecodeBuf(in, in_len, out, max_out);
   return out;
 }
 

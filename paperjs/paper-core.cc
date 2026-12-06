@@ -9,10 +9,8 @@ const uint8_t kPaperCoreEsmData[] = {
 
 }  // namespace
 
-const char* GetPaperSource(size_t* out_len) {
-  if (out_len != nullptr) {
-    *out_len = sizeof(kPaperCoreEsmData) - 1u;
-  }
+const char* GetPaperSource(size_t& out_len) {
+  out_len = sizeof(kPaperCoreEsmData) - 1u;
   return reinterpret_cast<const char*>(kPaperCoreEsmData);
 }
 

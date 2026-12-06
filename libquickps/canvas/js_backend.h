@@ -63,7 +63,7 @@ class JsBackend {
 
 /* RAII guard for QuickJS C-strings (calls JsBackend::FreeCString on exit). */
 class JsString {
-  JsCtx* ctx_;
+  JsCtx* ctx_;  // Pointer (not ref) for CBMC C++11 compatibility.
   const char* ptr_;
 
  public:
@@ -84,7 +84,7 @@ class JsString {
 /* RAII guard for owned JSValue references (frees on scope exit unless released
  * to caller or transferred into set_property_*). */
 class JsOwnedVal {
-  JsCtx* ctx_;
+  JsCtx* ctx_;  // Pointer (not ref) for CBMC C++11 compatibility.
   JsVal val_;
   bool owned_;
 

@@ -34,14 +34,14 @@ class PaperJsTest : public ::testing::Test {
 
 TEST_F(PaperJsTest, PaperJsGetByteCode) {
   size_t len = 0;
-  const uint8_t* buf = qps::GetPaperBytecode(&len);
+  const uint8_t* buf = qps::GetPaperBytecode(len);
   EXPECT_NE(buf, nullptr);
   EXPECT_GT(len, 0U);
 }
 
 TEST_F(PaperJsTest, LoadByteCode) {
   size_t len = 0;
-  const uint8_t* buf = qps::GetPaperBytecode(&len);
+  const uint8_t* buf = qps::GetPaperBytecode(len);
   JSValue mod = JS_ReadObject(ctx_, buf, len, JS_READ_OBJ_BYTECODE);
   ASSERT_FALSE(JS_IsException(mod));
   EXPECT_EQ(JS_VALUE_GET_TAG(mod), JS_TAG_MODULE);
@@ -63,7 +63,7 @@ TEST_F(PaperJsTest, LoadByteCode) {
 
 TEST_F(PaperJsTest, PaperScopeAndPaperScript) {
   size_t len = 0;
-  const uint8_t* buf = qps::GetPaperBytecode(&len);
+  const uint8_t* buf = qps::GetPaperBytecode(len);
   JSValue mod = JS_ReadObject(ctx_, buf, len, JS_READ_OBJ_BYTECODE);
   ASSERT_EQ(JS_ResolveModule(ctx_, mod), 0);
   auto* m = static_cast<JSModuleDef*>(JS_VALUE_GET_PTR(mod));

@@ -9,10 +9,8 @@ const uint8_t kPaperFullBcData[] = {
 
 }  // namespace
 
-const uint8_t* GetPaperBytecode(size_t* out_len) {
-  if (out_len != nullptr) {
-    *out_len = sizeof(kPaperFullBcData);
-  }
+const uint8_t* GetPaperBytecode(size_t& out_len) {
+  out_len = sizeof(kPaperFullBcData);
   return kPaperFullBcData;
 }
 

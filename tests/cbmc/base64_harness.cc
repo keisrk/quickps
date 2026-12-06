@@ -23,7 +23,7 @@ static void verify_heap_roundtrip(const uint8_t* input, size_t len) {
   assert(enc[enc_len] == '\0');
 
   size_t dec_len = 0;
-  qps::OwnedBuf<uint8_t> dec(qps::Base64Decode(enc.get(), enc_len, &dec_len));
+  qps::OwnedBuf<uint8_t> dec(qps::Base64Decode(enc.get(), enc_len, dec_len));
   if (!dec.ok()) {
     return; /* empty input or malloc may fail */
   }

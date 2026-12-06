@@ -62,7 +62,7 @@ void ImageSetSrc(Image* img, const char* src) {
       const char* payload = comma + 1;
       size_t dec_len = 0;
       qps::OwnedBuf<uint8_t> decoded(
-          qps::Base64Decode(payload, strlen(payload), &dec_len));
+          qps::Base64Decode(payload, strlen(payload), dec_len));
       if (decoded.ok() && dec_len > 0) {
         bl_image_read_from_data(&img->surface, decoded.get(), dec_len, nullptr);
       }

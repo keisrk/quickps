@@ -81,9 +81,9 @@ inline size_t FindChar(StringView sv, char ch) {
 
 // Locale-independent decimal floating-point prefix parser.
 // Parses [+|-]digits[.digits][e|E[+|-]digits] (no leading whitespace).
-// Sets *out_val and *out_consumed. Returns true iff a finite number was parsed.
-inline bool ParseDoublePrefix(StringView sv, double* out_val,
-                              size_t* out_consumed) {
+// Sets out_val and out_consumed. Returns true iff a finite number was parsed.
+inline bool ParseDoublePrefix(StringView sv, double& out_val,
+                              size_t& out_consumed) {
   size_t i = 0;
   if (sv.len == 0) {
     return false;
@@ -175,12 +175,12 @@ inline bool ParseDoublePrefix(StringView sv, double* out_val,
   if (!IsFiniteDouble(val)) {
     return false;
   }
-  *out_val = val;
-  *out_consumed = i;
+  out_val = val;
+  out_consumed = i;
   return true;
 }
 
-inline bool ParseU32Exact(StringView sv, uint32_t* out_val) {
+inline bool ParseU32Exact(StringView sv, uint32_t& out_val) {
   if (sv.len == 0) {
     return false;
   }
@@ -196,7 +196,7 @@ inline bool ParseU32Exact(StringView sv, uint32_t* out_val) {
     }
     v = v * 10u + d;
   }
-  *out_val = v;
+  out_val = v;
   return true;
 }
 

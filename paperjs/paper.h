@@ -6,8 +6,8 @@
 
 namespace qps {
 
-const uint8_t* GetPaperBytecode(size_t* out_len);
-const char* GetPaperSource(size_t* out_len);
+const uint8_t* GetPaperBytecode(size_t& out_len);
+const char* GetPaperSource(size_t& out_len);
 
 }  // namespace qps
 

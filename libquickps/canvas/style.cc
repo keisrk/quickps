@@ -1,49 +1,53 @@
 #include "libquickps/canvas/style.h"
 
-void qps_style_init_color(qps_style_t* style, qps::Color color) {
-  style->kind = QPS_STYLE_COLOR;
+namespace qps {
+
+void StyleInitColor(Style* style, qps::Color color) {
+  style->kind = StyleKind::kColor;
   style->u.color = color;
 }
 
-void qps_style_init_gradient(qps_style_t* style, const BLGradientCore* grad) {
-  style->kind = QPS_STYLE_GRADIENT;
+void StyleInitGradient(Style* style, const BLGradientCore* grad) {
+  style->kind = StyleKind::kGradient;
   bl_gradient_init_weak(&style->u.gradient, grad);
 }
 
-void qps_style_init_pattern(qps_style_t* style, const BLPatternCore* pat) {
-  style->kind = QPS_STYLE_PATTERN;
+void StyleInitPattern(Style* style, const BLPatternCore* pat) {
+  style->kind = StyleKind::kPattern;
   bl_pattern_init_weak(&style->u.pattern, pat);
 }
 
-void qps_style_init_copy(qps_style_t* dst, const qps_style_t* src) {
+void StyleInitCopy(Style* dst, const Style* src) {
   dst->kind = src->kind;
   switch (src->kind) {
-    case QPS_STYLE_COLOR:
+    case StyleKind::kColor:
       dst->u.color = src->u.color;
       break;
-    case QPS_STYLE_GRADIENT:
+    case StyleKind::kGradient:
       bl_gradient_init_weak(&dst->u.gradient, &src->u.gradient);
       break;
-    case QPS_STYLE_PATTERN:
+    case StyleKind::kPattern:
       bl_pattern_init_weak(&dst->u.pattern, &src->u.pattern);
       break;
   }
 }
 
-void qps_style_destroy(qps_style_t* style) {
+void StyleDestroy(Style* style) {
   if (style == nullptr) {
     return;
   }
   switch (style->kind) {
-    case QPS_STYLE_COLOR:
+    case StyleKind::kColor:
       break;
-    case QPS_STYLE_GRADIENT:
+    case StyleKind::kGradient:
       bl_gradient_destroy(&style->u.gradient);
       break;
-    case QPS_STYLE_PATTERN:
+    case StyleKind::kPattern:
       bl_pattern_destroy(&style->u.pattern);
       break;
   }
-  style->kind = QPS_STYLE_COLOR;
+  style->kind = StyleKind::kColor;
   style->u.color = qps::MakeColor(0x000000FFu);
 }
+
+}  // namespace qps

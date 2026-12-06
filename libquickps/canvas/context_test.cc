@@ -20,12 +20,12 @@ class CanvasRenderingContext2dTest : public ::testing::Test {
     ctx_ = JS_NewContext(rt_);
     JSValue global = JS_GetGlobalObject(ctx_);
     JS_SetPropertyStr(ctx_, global, "HTMLCanvasElement",
-                      qps_register_canvas_class(ctx_));
+                      qps::RegisterCanvasClass(ctx_));
     JS_SetPropertyStr(ctx_, global, "CanvasRenderingContext2D",
-                      qps_register_context2d_class(ctx_));
-    JS_SetPropertyStr(ctx_, global, "Image", qps_register_image_class(ctx_));
+                      qps::RegisterContext2dClass(ctx_));
+    JS_SetPropertyStr(ctx_, global, "Image", qps::RegisterImageClass(ctx_));
     JS_SetPropertyStr(ctx_, global, "createCanvas",
-                      qps_new_create_canvas_fn(ctx_));
+                      qps::NewCreateCanvasFn(ctx_));
     JS_FreeValue(ctx_, global);
   }
   void TearDown() override {
@@ -44,35 +44,35 @@ class CanvasRenderingContext2dTest : public ::testing::Test {
 };
 
 TEST_F(CanvasRenderingContext2dTest, Blend2dApi) {
-  qps_canvas_t* canvas = qps_canvas_create(600, 480);
+  qps::Canvas* canvas = qps::CanvasCreate(600, 480);
   ASSERT_NE(canvas, nullptr);
-  qps_context_t* ctx = qps_context_create(canvas);
+  qps::Context* ctx = qps::ContextCreate(canvas);
   ASSERT_NE(ctx, nullptr);
-  qps_context_destroy(ctx);
-  qps_canvas_destroy(canvas);
+  qps::ContextDestroy(ctx);
+  qps::CanvasDestroy(canvas);
 }
 
 TEST_F(CanvasRenderingContext2dTest, ClipShim) {
-  qps_canvas_t* canvas = qps_canvas_create(100, 100);
+  qps::Canvas* canvas = qps::CanvasCreate(100, 100);
   ASSERT_NE(canvas, nullptr);
-  qps_context_t* ctx = qps_context_create(canvas);
+  qps::Context* ctx = qps::ContextCreate(canvas);
   ASSERT_NE(ctx, nullptr);
 
-  ASSERT_TRUE(qps_context_save(ctx));
-  qps_context_begin_path(ctx);
-  qps_context_move_to(ctx, 50, 20);
-  qps_context_line_to(ctx, 80, 80);
-  qps_context_line_to(ctx, 20, 80);
-  qps_context_close_path(ctx);
-  qps_context_clip(ctx, nullptr);
+  ASSERT_TRUE(qps::ContextSave(ctx));
+  qps::ContextBeginPath(ctx);
+  qps::ContextMoveTo(ctx, 50, 20);
+  qps::ContextLineTo(ctx, 80, 80);
+  qps::ContextLineTo(ctx, 20, 80);
+  qps::ContextClosePath(ctx);
+  qps::ContextClip(ctx, nullptr);
 
   qps::Color red = {1.0f, 0.0f, 0.0f, 1.0f};
-  qps_context_set_fill_color(ctx, red);
-  qps_context_fill_rect(ctx, 0, 0, 100, 100);
-  qps_context_restore(ctx);
+  qps::ContextSetFillColor(ctx, red);
+  qps::ContextFillRect(ctx, 0, 0, 100, 100);
+  qps::ContextRestore(ctx);
 
   BLImageData data{};
-  ASSERT_EQ(bl_image_get_data(qps_canvas_surface(canvas), &data), BL_SUCCESS);
+  ASSERT_EQ(bl_image_get_data(qps::CanvasSurface(canvas), &data), BL_SUCCESS);
   const auto* pixels = static_cast<const uint32_t*>(data.pixel_data);
   const auto stride = data.stride / sizeof(uint32_t);
 
@@ -80,14 +80,14 @@ TEST_F(CanvasRenderingContext2dTest, ClipShim) {
   EXPECT_EQ(pixels[10 * stride + 10], 0x00000000U);
 
   qps::Color green = {0.0f, 1.0f, 0.0f, 1.0f};
-  qps_context_set_fill_color(ctx, green);
-  qps_context_fill_rect(ctx, 0, 0, 20, 20);
-  ASSERT_EQ(bl_image_get_data(qps_canvas_surface(canvas), &data), BL_SUCCESS);
+  qps::ContextSetFillColor(ctx, green);
+  qps::ContextFillRect(ctx, 0, 0, 20, 20);
+  ASSERT_EQ(bl_image_get_data(qps::CanvasSurface(canvas), &data), BL_SUCCESS);
   pixels = static_cast<const uint32_t*>(data.pixel_data);
   EXPECT_EQ(pixels[10 * stride + 10], 0xFF00FF00U);
 
-  qps_context_destroy(ctx);
-  qps_canvas_destroy(canvas);
+  qps::ContextDestroy(ctx);
+  qps::CanvasDestroy(canvas);
 }
 
 TEST_F(CanvasRenderingContext2dTest, CreateCanvasAndGetContextJSInterop) {

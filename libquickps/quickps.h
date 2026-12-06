@@ -21,7 +21,7 @@ struct ScopeConfig {
   int height = 480;
   const ImageSpec* images = nullptr;
   size_t image_count = 0;
-  qps_on_draw_fn on_draw = nullptr;
+  OnDrawFn on_draw = nullptr;
   void* on_draw_user_data = nullptr;
 };
 

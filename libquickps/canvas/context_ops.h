@@ -6,8 +6,6 @@
 
 namespace qps {
 
-static const int kMaxCanvasDim = 16384;
-
 QPS_NODISCARD qps::Status context_get_image_data(RenderCtxHandle& ctx, int sx,
                                                  int sy, int sw, int sh,
                                                  OwnedBuf<uint8_t>& out_pixels,

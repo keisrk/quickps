@@ -5,22 +5,24 @@
 
 #include "libquickps/canvas/font_parse.h"
 
-typedef struct qps_font_registry qps_font_registry_t;
+namespace qps {
 
-qps_font_registry_t* qps_font_registry_get(void);
+struct FontRegistry;
 
-bool qps_font_registry_register_file(qps_font_registry_t* reg,
-                                     const char* path);
-bool qps_font_registry_register_memory(qps_font_registry_t* reg,
-                                       const void* data, size_t size);
+FontRegistry* FontRegistryGet(void);
+
+bool FontRegistryRegisterFile(FontRegistry* reg, const char* path);
+bool FontRegistryRegisterMemory(FontRegistry* reg, const void* data,
+                                size_t size);
 
 /* Resolves `spec` into `out_font` (must already be initialized via
  * bl_font_init). */
-void qps_font_registry_resolve(qps_font_registry_t* reg,
-                               const qps::ParsedFontSpec* spec,
-                               BLFontCore* out_font);
+void FontRegistryResolve(FontRegistry* reg, const qps::ParsedFontSpec* spec,
+                         BLFontCore* out_font);
 
-size_t qps_font_registry_face_count(const qps_font_registry_t* reg);
-size_t qps_font_registry_family_count(const qps_font_registry_t* reg);
+size_t FontRegistryFaceCount(const FontRegistry* reg);
+size_t FontRegistryFamilyCount(const FontRegistry* reg);
 
-#endif /* QUICKPS_CANVAS_FONT_H_ */
+}  // namespace qps
+
+#endif  // QUICKPS_CANVAS_FONT_H_

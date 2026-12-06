@@ -36,7 +36,7 @@ const char* kSource = R"(
 TEST_F(E2eTest, AllTheWay) {
   qps::JsValGuard canvas(qps_.ctx());
   ASSERT_EQ(qps_.create_canvas(640, 480, canvas), qps::kOk);
-  qps_canvas_t* cvs = qps_js_get_canvas(&qps_.ctx(), canvas.get());
+  qps::Canvas* cvs = qps::JsGetCanvas(&qps_.ctx(), canvas.get());
   ASSERT_NE(cvs, nullptr);
 
   qps::JsValGuard scope(qps_.ctx());
@@ -45,7 +45,7 @@ TEST_F(E2eTest, AllTheWay) {
   ASSERT_EQ(qps_.compile(kSource, code), qps::kOk);
   ASSERT_EQ(qps_.execute(scope, code), qps::kOk);
 
-  EXPECT_TRUE(qps_canvas_write(cvs, "output.png"));
+  EXPECT_TRUE(qps::CanvasWrite(cvs, "output.png"));
 }
 
 TEST_F(E2eTest, ExportSvg) {
@@ -87,7 +87,7 @@ TEST_F(E2eTest, PointTextFillAndStroke) {
 
   qps::JsValGuard canvas(qps_.ctx());
   ASSERT_EQ(qps_.create_canvas(300, 150, canvas), qps::kOk);
-  qps_canvas_t* cvs = qps_js_get_canvas(&qps_.ctx(), canvas.get());
+  qps::Canvas* cvs = qps::JsGetCanvas(&qps_.ctx(), canvas.get());
   ASSERT_NE(cvs, nullptr);
 
   qps::JsValGuard scope(qps_.ctx());
@@ -97,7 +97,7 @@ TEST_F(E2eTest, PointTextFillAndStroke) {
   ASSERT_EQ(qps_.execute(scope, code), qps::kOk);
 
   BLImageData data{};
-  ASSERT_EQ(bl_image_get_data(qps_canvas_surface(cvs), &data), BL_SUCCESS);
+  ASSERT_EQ(bl_image_get_data(qps::CanvasSurface(cvs), &data), BL_SUCCESS);
   const auto* pixels = static_cast<const uint32_t*>(data.pixel_data);
   const auto stride = data.stride / sizeof(uint32_t);
 

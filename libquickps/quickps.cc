@@ -18,9 +18,9 @@ JSValue on_draw_trampoline(JSContext* ctx, JSValueConst this_val, int argc,
   if (argc < 1) {
     return js_undef();
   }
-  qps_canvas_t* cvs = qps_js_get_canvas(ctx, argv[0]);
+  Canvas* cvs = JsGetCanvas(ctx, argv[0]);
   if (cvs != nullptr) {
-    qps_canvas_invoke_on_draw(cvs);
+    CanvasInvokeOnDraw(cvs);
   }
   return js_undef();
 }
@@ -121,7 +121,7 @@ qps::Status QuickPs::init() {
     return qps::kErrOom;
   }
 
-  qps_register_canvas_module(ctx_);
+  RegisterCanvasModule(ctx_);
 
   qps::Status err = load_paper_module();
   if (err != qps::kOk) {
@@ -129,9 +129,9 @@ qps::Status QuickPs::init() {
     return err;
   }
 
-  canvas_ctor_ = qps_register_canvas_class(ctx_);
-  create_canvas_fn_ = qps_new_create_canvas_fn(ctx_);
-  c2d_ctor_ = qps_register_context2d_class(ctx_);
+  canvas_ctor_ = RegisterCanvasClass(ctx_);
+  create_canvas_fn_ = NewCreateCanvasFn(ctx_);
+  c2d_ctor_ = RegisterContext2dClass(ctx_);
 
   /* Ensure window.HTMLCanvasElement points to our canvas constructor. */
   JsValGuard global(*ctx_, JS_GetGlobalObject(ctx_));
@@ -184,8 +184,8 @@ qps::Status QuickPs::register_image(const char* id, const char* path) {
     return qps::kJsErrException;
   }
 
-  qps_image_t* img = qps_js_get_image(ctx_, js_img.get());
-  if (img == nullptr || !qps_image_load_from_file(img, load_path)) {
+  Image* img = JsGetImage(ctx_, js_img.get());
+  if (img == nullptr || !ImageLoadFromFile(img, load_path)) {
     qps::LogError("[%s] Failed to load image file: %s",
                   qps::StatusName(qps::kCanvasErrImageLoad), path);
     return qps::kCanvasErrImageLoad;
@@ -256,9 +256,9 @@ qps::Status QuickPs::define_scope(const ScopeConfig& config,
   }
 
   if (config.on_draw != nullptr) {
-    qps_canvas_t* cvs = qps_js_get_canvas(ctx_, canvas.get());
+    Canvas* cvs = JsGetCanvas(ctx_, canvas.get());
     if (cvs != nullptr) {
-      qps_canvas_set_on_draw(cvs, config.on_draw, config.on_draw_user_data);
+      CanvasSetOnDraw(cvs, config.on_draw, config.on_draw_user_data);
       JSValue fn = JS_NewCFunction(ctx_, on_draw_trampoline, "_onDraw", 1);
       JS_SetPropertyStr(ctx_, canvas.get(), "_onDraw", fn);
     }

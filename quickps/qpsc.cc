@@ -159,10 +159,10 @@ struct DrawCtx {
   bool write_failed;
 };
 
-static void on_draw_callback(qps_canvas_t* cvs, void* user_data) {
+static void on_draw_callback(qps::Canvas* cvs, void* user_data) {
   DrawCtx* dc = static_cast<DrawCtx*>(user_data);
   if (!has_svg_extension(dc->output_path)) {
-    if (!qps_canvas_write(cvs, dc->output_path)) {
+    if (!qps::CanvasWrite(cvs, dc->output_path)) {
       qps::LogError("Failed to write image file: %s", dc->output_path);
       dc->write_failed = true;
     }
@@ -303,8 +303,8 @@ int main(int argc, char** argv) {
     } else if ((val = match_opt_arg(argc, argv, i, "-s", "--size")) !=
                nullptr) {
       if (!(sscanf(val, "%dx%d", &width, &height) == 2 && width > 0 &&
-            height > 0 && width <= QPS_MAX_CANVAS_DIM &&
-            height <= QPS_MAX_CANVAS_DIM)) {
+            height > 0 && width <= qps::kMaxCanvasDim &&
+            height <= qps::kMaxCanvasDim)) {
         fputs(kUsage, stdout);
         return EXIT_SUCCESS;
       }

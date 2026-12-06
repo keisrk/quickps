@@ -22,7 +22,7 @@ class PaperJsTest : public ::testing::Test {
     JS_SetMaxStackSize(rt_, 2u * 1024u * 1024u);
 #endif
     ctx_ = JS_NewContext(rt_);
-    qps_register_canvas_module(ctx_);
+    qps::RegisterCanvasModule(ctx_);
   }
   void TearDown() override {
     JS_FreeContext(ctx_);

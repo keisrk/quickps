@@ -8,7 +8,7 @@
 
 namespace qps {
 
-/* Opaque handle to the production qps_context_t (never dereferenced in
+/* Opaque handle to the production Context (never dereferenced in
  * verified code). */
 struct RenderCtxHandle;
 

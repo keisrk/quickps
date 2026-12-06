@@ -5,6 +5,9 @@
 
 namespace qps {
 
+static const int kMaxCanvasDim = 16384;
+static const int kMaxSaveDepth = 1024;
+
 // Canvas subproject errors (Slot 1: 1024..2047).
 enum CanvasErr : uint32_t {
   kCanvasErrInvalidDim = static_cast<uint32_t>(kSlotCanvas) *

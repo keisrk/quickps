@@ -5,25 +5,29 @@
 
 #include "libquickps/canvas/color.h"
 
-typedef enum {
-  QPS_STYLE_COLOR = 0,
-  QPS_STYLE_GRADIENT = 1,
-  QPS_STYLE_PATTERN = 2,
-} qps_style_kind_t;
+namespace qps {
 
-typedef struct {
-  qps_style_kind_t kind;
+enum class StyleKind {
+  kColor = 0,
+  kGradient = 1,
+  kPattern = 2,
+};
+
+struct Style {
+  StyleKind kind;
   union {
-    qps::Color color;
+    Color color;
     BLGradientCore gradient;
     BLPatternCore pattern;
   } u;
-} qps_style_t;
+};
 
-void qps_style_init_color(qps_style_t* style, qps::Color color);
-void qps_style_init_gradient(qps_style_t* style, const BLGradientCore* grad);
-void qps_style_init_pattern(qps_style_t* style, const BLPatternCore* pat);
-void qps_style_init_copy(qps_style_t* dst, const qps_style_t* src);
-void qps_style_destroy(qps_style_t* style);
+void StyleInitColor(Style* style, Color color);
+void StyleInitGradient(Style* style, const BLGradientCore* grad);
+void StyleInitPattern(Style* style, const BLPatternCore* pat);
+void StyleInitCopy(Style* dst, const Style* src);
+void StyleDestroy(Style* style);
 
-#endif /* QUICKPS_CANVAS_STYLE_H_ */
+}  // namespace qps
+
+#endif  // QUICKPS_CANVAS_STYLE_H_

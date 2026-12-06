@@ -23,7 +23,7 @@ QPS_EXPORT JSModuleDef* js_init_module(JSContext* ctx,
 
 QPS_EXPORT JSModuleDef* js_init_module_qps(JSContext* ctx,
                                            const char* module_name) {
-  qps_register_canvas_module(ctx);
+  qps::RegisterCanvasModule(ctx);
 
   size_t src_len = 0;
   const char* src = qps::GetPaperSource(&src_len);

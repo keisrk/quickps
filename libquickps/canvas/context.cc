@@ -13,12 +13,14 @@
 #define QPS_PI 3.14159265358979323846
 #define QPS_TWO_PI (2.0 * QPS_PI)
 
-struct qps_canvas {
+namespace qps {
+
+struct Canvas {
   int width;
   int height;
   BLImageCore surface;
-  qps_context_t* active_context;
-  qps_on_draw_fn on_draw;
+  Context* active_context;
+  OnDrawFn on_draw;
   void* on_draw_user_data;
 };
 
@@ -45,8 +47,8 @@ typedef struct {
   BLFontCore font;
 } font_cache_entry_t;
 
-struct qps_context {
-  qps_canvas_t* canvas;
+struct Context {
+  Canvas* canvas;
   BLContextCore context;
   BLPathCore path;
 
@@ -130,7 +132,7 @@ static BLExtendMode parse_extend_mode(const char* repetition) {
   return BL_EXTEND_MODE_REPEAT;
 }
 
-static void context_clear_stacks(qps_context_t* ctx) {
+static void context_clear_stacks(Context* ctx) {
   for (size_t i = 0; i < ctx->clip_stack_len; i++) {
     if (ctx->clip_stack[i].has_mask) {
       bl_image_destroy(&ctx->clip_stack[i].mask);
@@ -151,8 +153,7 @@ static void context_clear_stacks(qps_context_t* ctx) {
 
 typedef void (*draw_op_fn)(BLContextCore* bl_ctx, void* user_data);
 
-static void draw_with_clip_mask(qps_context_t* ctx, draw_op_fn fn,
-                                void* user_data) {
+static void draw_with_clip_mask(Context* ctx, draw_op_fn fn, void* user_data) {
   if (!ctx->has_clip_mask) {
     fn(&ctx->context, user_data);
     return;
@@ -225,11 +226,11 @@ static void draw_with_clip_mask(qps_context_t* ctx, draw_op_fn fn,
 
 /* --- Canvas implementation --- */
 
-qps_canvas_t* qps_canvas_create(int width, int height) {
-  if (width > QPS_MAX_CANVAS_DIM || height > QPS_MAX_CANVAS_DIM) {
+Canvas* CanvasCreate(int width, int height) {
+  if (width > kMaxCanvasDim || height > kMaxCanvasDim) {
     return NULL;
   }
-  qps_canvas_t* canvas = (qps_canvas_t*)calloc(1, sizeof(qps_canvas_t));
+  Canvas* canvas = (Canvas*)calloc(1, sizeof(Canvas));
   if (canvas == NULL) {
     return NULL;
   }
@@ -249,31 +250,29 @@ qps_canvas_t* qps_canvas_create(int width, int height) {
   return canvas;
 }
 
-void qps_canvas_destroy(qps_canvas_t* canvas) {
+void CanvasDestroy(Canvas* canvas) {
   if (canvas == NULL) {
     return;
   }
   if (canvas->active_context != NULL) {
-    qps_context_detach_canvas(canvas->active_context);
+    ContextDetachCanvas(canvas->active_context);
     canvas->active_context = NULL;
   }
   bl_image_destroy(&canvas->surface);
   free(canvas);
 }
 
-BLImageCore* qps_canvas_surface(qps_canvas_t* canvas) {
+BLImageCore* CanvasSurface(Canvas* canvas) { return &canvas->surface; }
+
+const BLImageCore* CanvasSurfaceConst(const Canvas* canvas) {
   return &canvas->surface;
 }
 
-const BLImageCore* qps_canvas_surface_const(const qps_canvas_t* canvas) {
-  return &canvas->surface;
-}
+int CanvasWidth(const Canvas* canvas) { return canvas->width; }
 
-int qps_canvas_width(const qps_canvas_t* canvas) { return canvas->width; }
+int CanvasHeight(const Canvas* canvas) { return canvas->height; }
 
-int qps_canvas_height(const qps_canvas_t* canvas) { return canvas->height; }
-
-static void canvas_resize(qps_canvas_t* canvas) {
+static void canvas_resize(Canvas* canvas) {
   if (canvas->width > 0 && canvas->height > 0) {
     bl_image_create(&canvas->surface, canvas->width, canvas->height,
                     BL_FORMAT_PRGB32);
@@ -283,11 +282,11 @@ static void canvas_resize(qps_canvas_t* canvas) {
     bl_image_reset(&canvas->surface);
   }
   if (canvas->active_context != NULL) {
-    qps_context_rebind(canvas->active_context);
+    ContextRebind(canvas->active_context);
   }
 }
 
-void qps_canvas_set_width(qps_canvas_t* canvas, int width) {
+void CanvasSetWidth(Canvas* canvas, int width) {
   if (canvas->width == width) {
     return;
   }
@@ -295,7 +294,7 @@ void qps_canvas_set_width(qps_canvas_t* canvas, int width) {
   canvas_resize(canvas);
 }
 
-void qps_canvas_set_height(qps_canvas_t* canvas, int height) {
+void CanvasSetHeight(Canvas* canvas, int height) {
   if (canvas->height == height) {
     return;
   }
@@ -303,27 +302,26 @@ void qps_canvas_set_height(qps_canvas_t* canvas, int height) {
   canvas_resize(canvas);
 }
 
-const char* qps_canvas_get_attribute(const qps_canvas_t* canvas,
-                                     const char* attr) {
+const char* CanvasGetAttribute(const Canvas* canvas, const char* attr) {
   (void)canvas;
   (void)attr;
   return "nope";
 }
 
-bool qps_canvas_has_attribute(const qps_canvas_t* canvas, const char* attr) {
+bool CanvasHasAttribute(const Canvas* canvas, const char* attr) {
   (void)canvas;
   (void)attr;
   return false;
 }
 
-bool qps_canvas_write(const qps_canvas_t* canvas, const char* path) {
+bool CanvasWrite(const Canvas* canvas, const char* path) {
   if (canvas == NULL || path == NULL) {
     return false;
   }
   return bl_image_write_to_file(&canvas->surface, path, NULL) == BL_SUCCESS;
 }
 
-char* qps_canvas_to_data_url(const qps_canvas_t* canvas, const char* type) {
+char* CanvasToDataUrl(const Canvas* canvas, const char* type) {
   if (canvas == NULL || bl_image_is_empty(&canvas->surface)) {
     return strdup("data:image/png;base64,");
   }
@@ -368,13 +366,12 @@ char* qps_canvas_to_data_url(const qps_canvas_t* canvas, const char* type) {
   return out;
 }
 
-void qps_canvas_set_on_draw(qps_canvas_t* canvas, qps_on_draw_fn fn,
-                            void* user_data) {
+void CanvasSetOnDraw(Canvas* canvas, OnDrawFn fn, void* user_data) {
   canvas->on_draw = fn;
   canvas->on_draw_user_data = user_data;
 }
 
-void qps_canvas_invoke_on_draw(qps_canvas_t* canvas) {
+void CanvasInvokeOnDraw(Canvas* canvas) {
   if (canvas != NULL && canvas->on_draw != NULL) {
     canvas->on_draw(canvas, canvas->on_draw_user_data);
   }
@@ -382,8 +379,8 @@ void qps_canvas_invoke_on_draw(qps_canvas_t* canvas) {
 
 /* --- Context2D implementation --- */
 
-qps_context_t* qps_context_create(qps_canvas_t* canvas) {
-  qps_context_t* ctx = (qps_context_t*)calloc(1, sizeof(qps_context_t));
+Context* ContextCreate(Canvas* canvas) {
+  Context* ctx = (Context*)calloc(1, sizeof(Context));
   if (ctx == NULL) {
     return NULL;
   }
@@ -405,7 +402,7 @@ qps_context_t* qps_context_create(qps_canvas_t* canvas) {
   return ctx;
 }
 
-void qps_context_destroy(qps_context_t* ctx) {
+void ContextDestroy(Context* ctx) {
   if (ctx == NULL) {
     return;
   }
@@ -429,19 +426,17 @@ void qps_context_destroy(qps_context_t* ctx) {
   bl_path_destroy(&ctx->path);
   /* Work around Blend2D rastercontext.cpp forgetting .dcast() on stroke_options
    * dtor. */
-  qps_context_set_line_dash(ctx, NULL, 0);
+  ContextSetLineDash(ctx, NULL, 0);
   bl_context_end(&ctx->context);
   bl_context_destroy(&ctx->context);
   free(ctx);
 }
 
-qps_canvas_t* qps_context_canvas(const qps_context_t* ctx) {
-  return ctx->canvas;
-}
+Canvas* ContextCanvas(const Context* ctx) { return ctx->canvas; }
 
-void qps_context_detach_canvas(qps_context_t* ctx) { ctx->canvas = NULL; }
+void ContextDetachCanvas(Context* ctx) { ctx->canvas = NULL; }
 
-void qps_context_rebind(qps_context_t* ctx) {
+void ContextRebind(Context* ctx) {
   bl_context_end(&ctx->context);
   if (ctx->canvas != NULL && !bl_image_is_empty(&ctx->canvas->surface)) {
     bl_context_begin(&ctx->context, &ctx->canvas->surface, NULL);
@@ -455,16 +450,16 @@ void qps_context_rebind(qps_context_t* ctx) {
   text_state_init(&ctx->text_state);
 }
 
-BLContextCore* qps_context_bl(qps_context_t* ctx) { return &ctx->context; }
+BLContextCore* ContextBl(Context* ctx) { return &ctx->context; }
 
-bool qps_context_save(qps_context_t* ctx) {
-  if (ctx->clip_stack_len >= QPS_MAX_SAVE_DEPTH) {
+bool ContextSave(Context* ctx) {
+  if (ctx->clip_stack_len >= kMaxSaveDepth) {
     return false;
   }
   if (ctx->clip_stack_len == ctx->clip_stack_cap) {
     size_t new_cap = ctx->clip_stack_cap == 0 ? 16u : ctx->clip_stack_cap * 2u;
-    if (new_cap > QPS_MAX_SAVE_DEPTH) {
-      new_cap = QPS_MAX_SAVE_DEPTH;
+    if (new_cap > kMaxSaveDepth) {
+      new_cap = kMaxSaveDepth;
     }
     clip_entry_t* new_clip =
         (clip_entry_t*)realloc(ctx->clip_stack, new_cap * sizeof(clip_entry_t));
@@ -476,8 +471,8 @@ bool qps_context_save(qps_context_t* ctx) {
   }
   if (ctx->text_stack_len == ctx->text_stack_cap) {
     size_t new_cap = ctx->text_stack_cap == 0 ? 16u : ctx->text_stack_cap * 2u;
-    if (new_cap > QPS_MAX_SAVE_DEPTH) {
-      new_cap = QPS_MAX_SAVE_DEPTH;
+    if (new_cap > kMaxSaveDepth) {
+      new_cap = kMaxSaveDepth;
     }
     text_state_t* new_text =
         (text_state_t*)realloc(ctx->text_stack, new_cap * sizeof(text_state_t));
@@ -502,7 +497,7 @@ bool qps_context_save(qps_context_t* ctx) {
   return true;
 }
 
-void qps_context_restore(qps_context_t* ctx) {
+void ContextRestore(Context* ctx) {
   if (ctx->clip_stack_len > 0) {
     clip_entry_t* ce = &ctx->clip_stack[--ctx->clip_stack_len];
     if (ctx->has_clip_mask) {
@@ -522,71 +517,67 @@ void qps_context_restore(qps_context_t* ctx) {
   bl_context_restore(&ctx->context, NULL);
 }
 
-void qps_context_scale(qps_context_t* ctx, double x, double y) {
+void ContextScale(Context* ctx, double x, double y) {
   double params[2] = {x, y};
   bl_context_apply_transform_op(&ctx->context, BL_TRANSFORM_OP_SCALE, params);
 }
 
-void qps_context_rotate(qps_context_t* ctx, double angle) {
+void ContextRotate(Context* ctx, double angle) {
   bl_context_apply_transform_op(&ctx->context, BL_TRANSFORM_OP_ROTATE, &angle);
 }
 
-void qps_context_translate(qps_context_t* ctx, double x, double y) {
+void ContextTranslate(Context* ctx, double x, double y) {
   double params[2] = {x, y};
   bl_context_apply_transform_op(&ctx->context, BL_TRANSFORM_OP_TRANSLATE,
                                 params);
 }
 
-void qps_context_transform(qps_context_t* ctx, double a, double b, double c,
-                           double d, double e, double f) {
+void ContextTransform(Context* ctx, double a, double b, double c, double d,
+                      double e, double f) {
   BLMatrix2D m(a, b, c, d, e, f);
   bl_context_apply_transform_op(&ctx->context, BL_TRANSFORM_OP_TRANSFORM, &m);
 }
 
-void qps_context_set_transform(qps_context_t* ctx, double a, double b, double c,
-                               double d, double e, double f) {
+void ContextSetTransform(Context* ctx, double a, double b, double c, double d,
+                         double e, double f) {
   BLMatrix2D m(a, b, c, d, e, f);
   bl_context_apply_transform_op(&ctx->context, BL_TRANSFORM_OP_ASSIGN, &m);
 }
 
-void qps_context_create_linear_gradient(qps_context_t* ctx, double x0,
-                                        double y0, double x1, double y1,
-                                        qps_style_t* out_style) {
+void ContextCreateLinearGradient(Context* ctx, double x0, double y0, double x1,
+                                 double y1, Style* out_style) {
   (void)ctx;
   BLLinearGradientValues vals = {x0, y0, x1, y1};
   BLGradientCore grad;
   bl_gradient_init_as(&grad, BL_GRADIENT_TYPE_LINEAR, &vals, BL_EXTEND_MODE_PAD,
                       NULL, 0, NULL);
-  qps_style_init_gradient(out_style, &grad);
+  StyleInitGradient(out_style, &grad);
   bl_gradient_destroy(&grad);
 }
 
-void qps_context_create_radial_gradient(qps_context_t* ctx, double x0,
-                                        double y0, double r0, double x1,
-                                        double y1, double r1,
-                                        qps_style_t* out_style) {
+void ContextCreateRadialGradient(Context* ctx, double x0, double y0, double r0,
+                                 double x1, double y1, double r1,
+                                 Style* out_style) {
   (void)ctx;
   BLRadialGradientValues vals = {x1, y1, x0, y0, r1, r0};
   BLGradientCore grad;
   bl_gradient_init_as(&grad, BL_GRADIENT_TYPE_RADIAL, &vals, BL_EXTEND_MODE_PAD,
                       NULL, 0, NULL);
-  qps_style_init_gradient(out_style, &grad);
+  StyleInitGradient(out_style, &grad);
   bl_gradient_destroy(&grad);
 }
 
-void qps_context_create_pattern(qps_context_t* ctx, const qps_canvas_t* image,
-                                const char* repetition,
-                                qps_style_t* out_style) {
+void ContextCreatePattern(Context* ctx, const Canvas* image,
+                          const char* repetition, Style* out_style) {
   (void)ctx;
   BLPatternCore pat;
   bl_pattern_init_as(&pat, &image->surface, NULL, parse_extend_mode(repetition),
                      NULL);
-  qps_style_init_pattern(out_style, &pat);
+  StyleInitPattern(out_style, &pat);
   bl_pattern_destroy(&pat);
 }
 
-void qps_context_clear_rect(qps_context_t* ctx, double x, double y, double w,
-                            double h) {
+void ContextClearRect(Context* ctx, double x, double y, double w, double h) {
   BLRect rect = {x, y, w, h};
   if (!ctx->has_clip_mask) {
     bl_context_clear_rect_d(&ctx->context, &rect);
@@ -636,8 +627,7 @@ static void op_stroke_rect(BLContextCore* c, void* ud) {
   bl_context_stroke_rect_d(c, (const BLRect*)ud);
 }
 
-void qps_context_fill_rect(qps_context_t* ctx, double x, double y, double w,
-                           double h) {
+void ContextFillRect(Context* ctx, double x, double y, double w, double h) {
   if (w == 0.0 || h == 0.0) {
     return;
   }
@@ -645,8 +635,7 @@ void qps_context_fill_rect(qps_context_t* ctx, double x, double y, double w,
   draw_with_clip_mask(ctx, op_fill_rect, &r);
 }
 
-void qps_context_stroke_rect(qps_context_t* ctx, double x, double y, double w,
-                             double h) {
+void ContextStrokeRect(Context* ctx, double x, double y, double w, double h) {
   if (w == 0.0 || h == 0.0) {
     return;
   }
@@ -654,30 +643,30 @@ void qps_context_stroke_rect(qps_context_t* ctx, double x, double y, double w,
   draw_with_clip_mask(ctx, op_stroke_rect, &r);
 }
 
-void qps_context_begin_path(qps_context_t* ctx) { bl_path_clear(&ctx->path); }
+void ContextBeginPath(Context* ctx) { bl_path_clear(&ctx->path); }
 
-void qps_context_close_path(qps_context_t* ctx) { bl_path_close(&ctx->path); }
+void ContextClosePath(Context* ctx) { bl_path_close(&ctx->path); }
 
-void qps_context_move_to(qps_context_t* ctx, double x, double y) {
+void ContextMoveTo(Context* ctx, double x, double y) {
   bl_path_move_to(&ctx->path, x, y);
 }
 
-void qps_context_line_to(qps_context_t* ctx, double x, double y) {
+void ContextLineTo(Context* ctx, double x, double y) {
   bl_path_line_to(&ctx->path, x, y);
 }
 
-void qps_context_quadratic_curve_to(qps_context_t* ctx, double cpx, double cpy,
-                                    double x, double y) {
+void ContextQuadraticCurveTo(Context* ctx, double cpx, double cpy, double x,
+                             double y) {
   bl_path_quad_to(&ctx->path, cpx, cpy, x, y);
 }
 
-void qps_context_bezier_curve_to(qps_context_t* ctx, double cp1x, double cp1y,
-                                 double cp2x, double cp2y, double x, double y) {
+void ContextBezierCurveTo(Context* ctx, double cp1x, double cp1y, double cp2x,
+                          double cp2y, double x, double y) {
   bl_path_cubic_to(&ctx->path, cp1x, cp1y, cp2x, cp2y, x, y);
 }
 
-bool qps_context_arc_to(qps_context_t* ctx, double x1, double y1, double x2,
-                        double y2, double radius) {
+bool ContextArcTo(Context* ctx, double x1, double y1, double x2, double y2,
+                  double radius) {
   if (!isfinite(x1) || !isfinite(y1) || !isfinite(x2) || !isfinite(y2) ||
       !isfinite(radius)) {
     return true;
@@ -749,14 +738,13 @@ bool qps_context_arc_to(qps_context_t* ctx, double x1, double y1, double x2,
   return true;
 }
 
-void qps_context_rect(qps_context_t* ctx, double x, double y, double w,
-                      double h) {
+void ContextRect(Context* ctx, double x, double y, double w, double h) {
   BLRect r = {x, y, w, h};
   bl_path_add_rect_d(&ctx->path, &r, BL_GEOMETRY_DIRECTION_CW);
 }
 
-bool qps_context_arc(qps_context_t* ctx, double x, double y, double radius,
-                     double start_angle, double end_angle, bool anticlockwise) {
+bool ContextArc(Context* ctx, double x, double y, double radius,
+                double start_angle, double end_angle, bool anticlockwise) {
   if (!isfinite(x) || !isfinite(y) || !isfinite(radius) ||
       !isfinite(start_angle) || !isfinite(end_angle)) {
     return true;
@@ -798,18 +786,18 @@ static void op_stroke_path(BLContextCore* c, void* ud) {
   bl_context_stroke_path_d(c, &origin, (const BLPathCore*)ud);
 }
 
-void qps_context_fill(qps_context_t* ctx, const char* fill_rule) {
+void ContextFill(Context* ctx, const char* fill_rule) {
   if (fill_rule != NULL) {
     bl_context_set_fill_rule(&ctx->context, parse_fill_rule(fill_rule));
   }
   draw_with_clip_mask(ctx, op_fill_path, &ctx->path);
 }
 
-void qps_context_stroke(qps_context_t* ctx) {
+void ContextStroke(Context* ctx) {
   draw_with_clip_mask(ctx, op_stroke_path, &ctx->path);
 }
 
-void qps_context_clip(qps_context_t* ctx, const char* fill_rule) {
+void ContextClip(Context* ctx, const char* fill_rule) {
   if (fill_rule != NULL) {
     bl_context_set_fill_rule(&ctx->context, parse_fill_rule(fill_rule));
   }
@@ -850,8 +838,8 @@ void qps_context_clip(qps_context_t* ctx, const char* fill_rule) {
   ctx->has_clip_mask = true;
 }
 
-bool qps_context_is_point_in_path(qps_context_t* ctx, double x, double y,
-                                  const char* fill_rule) {
+bool ContextIsPointInPath(Context* ctx, double x, double y,
+                          const char* fill_rule) {
   if (fill_rule != NULL) {
     bl_context_set_fill_rule(&ctx->context, parse_fill_rule(fill_rule));
   }
@@ -863,27 +851,26 @@ bool qps_context_is_point_in_path(qps_context_t* ctx, double x, double y,
 
 /* --- Styles --- */
 
-static void var_to_style(BLVarCore* var, qps_style_t* out_style) {
+static void var_to_style(BLVarCore* var, Style* out_style) {
   BLObjectType type = bl_var_get_type(var);
   if (type == BL_OBJECT_TYPE_GRADIENT) {
-    qps_style_init_gradient(out_style, (const BLGradientCore*)var);
+    StyleInitGradient(out_style, (const BLGradientCore*)var);
     return;
   }
   if (type == BL_OBJECT_TYPE_PATTERN) {
-    qps_style_init_pattern(out_style, (const BLPatternCore*)var);
+    StyleInitPattern(out_style, (const BLPatternCore*)var);
     return;
   }
   BLRgba rgba = {0.0f, 0.0f, 0.0f, 1.0f};
   if (bl_var_to_rgba(var, &rgba) == BL_SUCCESS) {
     qps::Color c = {rgba.r, rgba.g, rgba.b, rgba.a};
-    qps_style_init_color(out_style, c);
+    StyleInitColor(out_style, c);
     return;
   }
-  qps_style_init_color(out_style, qps::MakeColor(0x000000FFu));
+  StyleInitColor(out_style, qps::MakeColor(0x000000FFu));
 }
 
-void qps_context_get_fill_style(const qps_context_t* ctx,
-                                qps_style_t* out_style) {
+void ContextGetFillStyle(const Context* ctx, Style* out_style) {
   BLVarCore var;
   bl_var_init_null(&var);
   bl_context_get_fill_style(&ctx->context, &var);
@@ -891,27 +878,26 @@ void qps_context_get_fill_style(const qps_context_t* ctx,
   bl_var_destroy(&var);
 }
 
-void qps_context_set_fill_style(qps_context_t* ctx, const qps_style_t* style) {
+void ContextSetFillStyle(Context* ctx, const Style* style) {
   switch (style->kind) {
-    case QPS_STYLE_COLOR:
-      qps_context_set_fill_color(ctx, style->u.color);
+    case StyleKind::kColor:
+      ContextSetFillColor(ctx, style->u.color);
       break;
-    case QPS_STYLE_GRADIENT:
+    case StyleKind::kGradient:
       bl_context_set_fill_style(&ctx->context, &style->u.gradient);
       break;
-    case QPS_STYLE_PATTERN:
+    case StyleKind::kPattern:
       bl_context_set_fill_style(&ctx->context, &style->u.pattern);
       break;
   }
 }
 
-void qps_context_set_fill_color(qps_context_t* ctx, qps::Color color) {
+void ContextSetFillColor(Context* ctx, qps::Color color) {
   BLRgba rgba = {color.r, color.g, color.b, color.a};
   bl_context_set_fill_style_rgba(&ctx->context, &rgba);
 }
 
-void qps_context_get_stroke_style(const qps_context_t* ctx,
-                                  qps_style_t* out_style) {
+void ContextGetStrokeStyle(const Context* ctx, Style* out_style) {
   BLVarCore var;
   bl_var_init_null(&var);
   bl_context_get_stroke_style(&ctx->context, &var);
@@ -919,30 +905,28 @@ void qps_context_get_stroke_style(const qps_context_t* ctx,
   bl_var_destroy(&var);
 }
 
-void qps_context_set_stroke_style(qps_context_t* ctx,
-                                  const qps_style_t* style) {
+void ContextSetStrokeStyle(Context* ctx, const Style* style) {
   switch (style->kind) {
-    case QPS_STYLE_COLOR:
-      qps_context_set_stroke_color(ctx, style->u.color);
+    case StyleKind::kColor:
+      ContextSetStrokeColor(ctx, style->u.color);
       break;
-    case QPS_STYLE_GRADIENT:
+    case StyleKind::kGradient:
       bl_context_set_stroke_style(&ctx->context, &style->u.gradient);
       break;
-    case QPS_STYLE_PATTERN:
+    case StyleKind::kPattern:
       bl_context_set_stroke_style(&ctx->context, &style->u.pattern);
       break;
   }
 }
 
-void qps_context_set_stroke_color(qps_context_t* ctx, qps::Color color) {
+void ContextSetStrokeColor(Context* ctx, qps::Color color) {
   BLRgba rgba = {color.r, color.g, color.b, color.a};
   bl_context_set_stroke_style_rgba(&ctx->context, &rgba);
 }
 
 /* --- Font cache & text --- */
 
-static font_cache_entry_t* font_cache_find(qps_context_t* ctx,
-                                           const char* key) {
+static font_cache_entry_t* font_cache_find(Context* ctx, const char* key) {
   for (size_t i = 0; i < ctx->font_cache_len; i++) {
     if (strcmp(ctx->font_cache[i].key, key) == 0) {
       return &ctx->font_cache[i];
@@ -951,7 +935,7 @@ static font_cache_entry_t* font_cache_find(qps_context_t* ctx,
   return NULL;
 }
 
-static void font_cache_put(qps_context_t* ctx, const char* key,
+static void font_cache_put(Context* ctx, const char* key,
                            const qps::ParsedFontSpec* spec,
                            const BLFontCore* font) {
   if (ctx->font_cache_len == ctx->font_cache_cap) {
@@ -970,16 +954,15 @@ static void font_cache_put(qps_context_t* ctx, const char* key,
   bl_font_init_weak(&e->font, font);
 }
 
-static const BLFontCore* ensure_font_resolved(qps_context_t* ctx) {
+static const BLFontCore* ensure_font_resolved(Context* ctx) {
   if (!ctx->text_state.font_valid) {
     font_cache_entry_t* cached = font_cache_find(ctx, ctx->text_state.font_str);
     if (cached != NULL) {
       ctx->text_state.font_spec = cached->spec;
       bl_font_assign_weak(&ctx->text_state.font, &cached->font);
     } else {
-      qps_font_registry_resolve(qps_font_registry_get(),
-                                &ctx->text_state.font_spec,
-                                &ctx->text_state.font);
+      FontRegistryResolve(FontRegistryGet(), &ctx->text_state.font_spec,
+                          &ctx->text_state.font);
       font_cache_put(ctx, ctx->text_state.font_str, &ctx->text_state.font_spec,
                      &ctx->text_state.font);
     }
@@ -1093,9 +1076,8 @@ static void op_draw_text(BLContextCore* c, void* ud) {
   }
 }
 
-static void render_text(qps_context_t* ctx, const char* text, double x,
-                        double y, bool has_max_width, double max_width,
-                        bool is_stroke) {
+static void render_text(Context* ctx, const char* text, double x, double y,
+                        bool has_max_width, double max_width, bool is_stroke) {
   if (!isfinite(x) || !isfinite(y)) {
     return;
   }
@@ -1132,18 +1114,17 @@ static void render_text(qps_context_t* ctx, const char* text, double x,
   bl_glyph_buffer_destroy(&shaped.gb);
 }
 
-void qps_context_fill_text(qps_context_t* ctx, const char* text, double x,
-                           double y, bool has_max_width, double max_width) {
+void ContextFillText(Context* ctx, const char* text, double x, double y,
+                     bool has_max_width, double max_width) {
   render_text(ctx, text, x, y, has_max_width, max_width, false);
 }
 
-void qps_context_stroke_text(qps_context_t* ctx, const char* text, double x,
-                             double y, bool has_max_width, double max_width) {
+void ContextStrokeText(Context* ctx, const char* text, double x, double y,
+                       bool has_max_width, double max_width) {
   render_text(ctx, text, x, y, has_max_width, max_width, true);
 }
 
-qps_text_metrics_t qps_context_measure_text(qps_context_t* ctx,
-                                            const char* text) {
+TextMetrics ContextMeasureText(Context* ctx, const char* text) {
   const BLFontCore* font = ensure_font_resolved(ctx);
   shaped_text_t shaped;
   shape_text_run(font, ctx->text_state.letter_spacing_px, text, &shaped);
@@ -1151,7 +1132,7 @@ qps_text_metrics_t qps_context_measure_text(qps_context_t* ctx,
   const BLTextMetrics* tm = &shaped.text_metrics;
   BLPoint offset = compute_text_alignment_offset(&ctx->text_state, tm, fm);
 
-  qps_text_metrics_t res;
+  TextMetrics res;
   res.width = tm->advance.x;
   res.actual_bounding_box_left = -(tm->bounding_box.x0 + offset.x);
   res.actual_bounding_box_right = tm->bounding_box.x1 + offset.x;
@@ -1179,8 +1160,8 @@ static void op_draw_image(BLContextCore* c, void* ud) {
   bl_context_blit_scaled_image_d(c, &a->dst, a->image, &a->src);
 }
 
-void qps_context_draw_image_sub(qps_context_t* ctx, const BLImageCore* image,
-                                const BLRect* dst, const BLRectI* src) {
+void ContextDrawImageSub(Context* ctx, const BLImageCore* image,
+                         const BLRect* dst, const BLRectI* src) {
   if (image == NULL || bl_image_is_empty(image) || dst->w <= 0.0 ||
       dst->h <= 0.0 || src->w <= 0 || src->h <= 0) {
     return;
@@ -1189,19 +1170,19 @@ void qps_context_draw_image_sub(qps_context_t* ctx, const BLImageCore* image,
   draw_with_clip_mask(ctx, op_draw_image, &args);
 }
 
-void qps_context_draw_image_rect(qps_context_t* ctx, const BLImageCore* image,
-                                 const BLRect* dst) {
+void ContextDrawImageRect(Context* ctx, const BLImageCore* image,
+                          const BLRect* dst) {
   BLImageData data;
   if (image == NULL || bl_image_get_data(image, &data) != BL_SUCCESS ||
       data.size.w <= 0 || data.size.h <= 0) {
     return;
   }
   BLRectI src = {0, 0, data.size.w, data.size.h};
-  qps_context_draw_image_sub(ctx, image, dst, &src);
+  ContextDrawImageSub(ctx, image, dst, &src);
 }
 
-void qps_context_draw_image_xy(qps_context_t* ctx, const BLImageCore* image,
-                               double dx, double dy) {
+void ContextDrawImageXy(Context* ctx, const BLImageCore* image, double dx,
+                        double dy) {
   BLImageData data;
   if (image == NULL || bl_image_get_data(image, &data) != BL_SUCCESS ||
       data.size.w <= 0 || data.size.h <= 0) {
@@ -1209,12 +1190,11 @@ void qps_context_draw_image_xy(qps_context_t* ctx, const BLImageCore* image,
   }
   BLRect dst = {dx, dy, (double)data.size.w, (double)data.size.h};
   BLRectI src = {0, 0, data.size.w, data.size.h};
-  qps_context_draw_image_sub(ctx, image, &dst, &src);
+  ContextDrawImageSub(ctx, image, &dst, &src);
 }
 
-qps_image_data_t qps_context_get_image_data(qps_context_t* ctx, int sx, int sy,
-                                            int sw, int sh) {
-  qps_image_data_t out = {sw, sh, nullptr, 0};
+ImageData ContextGetImageData(Context* ctx, int sx, int sy, int sw, int sh) {
+  ImageData out = {sw, sh, nullptr, 0};
   if (ctx == nullptr) {
     return out;
   }
@@ -1231,9 +1211,8 @@ qps_image_data_t qps_context_get_image_data(qps_context_t* ctx, int sx, int sy,
   return out;
 }
 
-void qps_context_put_image_data(qps_context_t* ctx,
-                                const qps_image_data_t* data, int dx, int dy,
-                                const BLRectI* dirty_rect) {
+void ContextPutImageData(Context* ctx, const ImageData* data, int dx, int dy,
+                         const BLRectI* dirty_rect) {
   if (ctx == nullptr || data == nullptr || dirty_rect == nullptr) {
     return;
   }
@@ -1247,19 +1226,18 @@ void qps_context_put_image_data(qps_context_t* ctx,
 
 /* --- Properties --- */
 
-bool qps_context_get_image_smoothing_enabled(const qps_context_t* ctx) {
+bool ContextGetImageSmoothingEnabled(const Context* ctx) {
   return ctx->image_smoothing_enabled;
 }
 
-void qps_context_set_image_smoothing_enabled(qps_context_t* ctx, bool enabled) {
+void ContextSetImageSmoothingEnabled(Context* ctx, bool enabled) {
   ctx->image_smoothing_enabled = enabled;
   bl_context_set_hint(
       &ctx->context, BL_CONTEXT_HINT_PATTERN_QUALITY,
       enabled ? BL_PATTERN_QUALITY_BILINEAR : BL_PATTERN_QUALITY_NEAREST);
 }
 
-void qps_context_set_line_dash(qps_context_t* ctx, const double* segments,
-                               size_t count) {
+void ContextSetLineDash(Context* ctx, const double* segments, size_t count) {
   if (ctx == nullptr) {
     return;
   }
@@ -1268,7 +1246,7 @@ void qps_context_set_line_dash(qps_context_t* ctx, const double* segments,
   qps::context_set_line_dash(ref, segments, count);
 }
 
-double* qps_context_get_line_dash(const qps_context_t* ctx, size_t* out_count) {
+double* ContextGetLineDash(const Context* ctx, size_t* out_count) {
   if (out_count != nullptr) {
     *out_count = 0;
   }
@@ -1289,27 +1267,27 @@ double* qps_context_get_line_dash(const qps_context_t* ctx, size_t* out_count) {
   return segs.release();
 }
 
-double qps_context_get_line_dash_offset(const qps_context_t* ctx) {
+double ContextGetLineDashOffset(const Context* ctx) {
   return bl_context_get_stroke_dash_offset(&ctx->context);
 }
 
-void qps_context_set_line_dash_offset(qps_context_t* ctx, double offset) {
+void ContextSetLineDashOffset(Context* ctx, double offset) {
   if (isfinite(offset)) {
     bl_context_set_stroke_dash_offset(&ctx->context, offset);
   }
 }
 
-double qps_context_get_line_width(const qps_context_t* ctx) {
+double ContextGetLineWidth(const Context* ctx) {
   return bl_context_get_stroke_width(&ctx->context);
 }
 
-void qps_context_set_line_width(qps_context_t* ctx, double width) {
+void ContextSetLineWidth(Context* ctx, double width) {
   if (isfinite(width) && width > 0.0) {
     bl_context_set_stroke_width(&ctx->context, width);
   }
 }
 
-const char* qps_context_get_line_cap(const qps_context_t* ctx) {
+const char* ContextGetLineCap(const Context* ctx) {
   switch (
       bl_context_get_stroke_cap(&ctx->context, BL_STROKE_CAP_POSITION_START)) {
     case BL_STROKE_CAP_ROUND:
@@ -1321,7 +1299,7 @@ const char* qps_context_get_line_cap(const qps_context_t* ctx) {
   }
 }
 
-void qps_context_set_line_cap(qps_context_t* ctx, const char* cap) {
+void ContextSetLineCap(Context* ctx, const char* cap) {
   if (cap == NULL) return;
   if (strcmp(cap, "butt") == 0) {
     bl_context_set_stroke_caps(&ctx->context, BL_STROKE_CAP_BUTT);
@@ -1332,7 +1310,7 @@ void qps_context_set_line_cap(qps_context_t* ctx, const char* cap) {
   }
 }
 
-const char* qps_context_get_line_join(const qps_context_t* ctx) {
+const char* ContextGetLineJoin(const Context* ctx) {
   switch (bl_context_get_stroke_join(&ctx->context)) {
     case BL_STROKE_JOIN_ROUND:
       return "round";
@@ -1343,7 +1321,7 @@ const char* qps_context_get_line_join(const qps_context_t* ctx) {
   }
 }
 
-void qps_context_set_line_join(qps_context_t* ctx, const char* join) {
+void ContextSetLineJoin(Context* ctx, const char* join) {
   if (join == NULL) return;
   if (strcmp(join, "round") == 0) {
     bl_context_set_stroke_join(&ctx->context, BL_STROKE_JOIN_ROUND);
@@ -1354,21 +1332,21 @@ void qps_context_set_line_join(qps_context_t* ctx, const char* join) {
   }
 }
 
-double qps_context_get_miter_limit(const qps_context_t* ctx) {
+double ContextGetMiterLimit(const Context* ctx) {
   return bl_context_get_stroke_miter_limit(&ctx->context);
 }
 
-void qps_context_set_miter_limit(qps_context_t* ctx, double limit) {
+void ContextSetMiterLimit(Context* ctx, double limit) {
   if (isfinite(limit) && limit > 0.0) {
     bl_context_set_stroke_miter_limit(&ctx->context, limit);
   }
 }
 
-double qps_context_get_global_alpha(const qps_context_t* ctx) {
+double ContextGetGlobalAlpha(const Context* ctx) {
   return bl_context_get_global_alpha(&ctx->context);
 }
 
-void qps_context_set_global_alpha(qps_context_t* ctx, double alpha) {
+void ContextSetGlobalAlpha(Context* ctx, double alpha) {
   if (isfinite(alpha) && alpha >= 0.0 && alpha <= 1.0) {
     bl_context_set_global_alpha(&ctx->context, alpha);
   }
@@ -1404,8 +1382,7 @@ static const comp_op_entry_t kCompOps[] = {
     {"exclusion", BL_COMP_OP_EXCLUSION},
 };
 
-const char* qps_context_get_global_composite_operation(
-    const qps_context_t* ctx) {
+const char* ContextGetGlobalCompositeOperation(const Context* ctx) {
   BLCompOp op = bl_context_get_comp_op(&ctx->context);
   for (size_t i = 0; i < sizeof(kCompOps) / sizeof(kCompOps[0]); i++) {
     if (kCompOps[i].op == op) {
@@ -1415,8 +1392,7 @@ const char* qps_context_get_global_composite_operation(
   return "source-over";
 }
 
-void qps_context_set_global_composite_operation(qps_context_t* ctx,
-                                                const char* op) {
+void ContextSetGlobalCompositeOperation(Context* ctx, const char* op) {
   if (op == NULL) return;
   for (size_t i = 0; i < sizeof(kCompOps) / sizeof(kCompOps[0]); i++) {
     if (strcmp(kCompOps[i].name, op) == 0) {
@@ -1426,11 +1402,11 @@ void qps_context_set_global_composite_operation(qps_context_t* ctx,
   }
 }
 
-const char* qps_context_get_font(const qps_context_t* ctx) {
+const char* ContextGetFont(const Context* ctx) {
   return ctx->text_state.font_str;
 }
 
-void qps_context_set_font(qps_context_t* ctx, const char* font) {
+void ContextSetFont(Context* ctx, const char* font) {
   if (font == NULL || strcmp(font, ctx->text_state.font_str) == 0) {
     return;
   }
@@ -1458,7 +1434,7 @@ void qps_context_set_font(qps_context_t* ctx, const char* font) {
 
   BLFontCore resolved;
   bl_font_init(&resolved);
-  qps_font_registry_resolve(qps_font_registry_get(), &spec, &resolved);
+  FontRegistryResolve(FontRegistryGet(), &spec, &resolved);
 
   snprintf(ctx->text_state.font_str, sizeof(ctx->text_state.font_str), "%s",
            font);
@@ -1477,11 +1453,11 @@ void qps_context_set_font(qps_context_t* ctx, const char* font) {
   }
 }
 
-const char* qps_context_get_text_align(const qps_context_t* ctx) {
+const char* ContextGetTextAlign(const Context* ctx) {
   return ctx->text_state.text_align;
 }
 
-void qps_context_set_text_align(qps_context_t* ctx, const char* align) {
+void ContextSetTextAlign(Context* ctx, const char* align) {
   if (align == NULL) return;
   if (strcmp(align, "start") == 0 || strcmp(align, "end") == 0 ||
       strcmp(align, "left") == 0 || strcmp(align, "right") == 0 ||
@@ -1491,11 +1467,11 @@ void qps_context_set_text_align(qps_context_t* ctx, const char* align) {
   }
 }
 
-const char* qps_context_get_text_baseline(const qps_context_t* ctx) {
+const char* ContextGetTextBaseline(const Context* ctx) {
   return ctx->text_state.text_baseline;
 }
 
-void qps_context_set_text_baseline(qps_context_t* ctx, const char* baseline) {
+void ContextSetTextBaseline(Context* ctx, const char* baseline) {
   if (baseline == NULL) return;
   if (strcmp(baseline, "top") == 0 || strcmp(baseline, "hanging") == 0 ||
       strcmp(baseline, "middle") == 0 || strcmp(baseline, "alphabetic") == 0 ||
@@ -1505,11 +1481,11 @@ void qps_context_set_text_baseline(qps_context_t* ctx, const char* baseline) {
   }
 }
 
-const char* qps_context_get_direction(const qps_context_t* ctx) {
+const char* ContextGetDirection(const Context* ctx) {
   return ctx->text_state.direction;
 }
 
-void qps_context_set_direction(qps_context_t* ctx, const char* dir) {
+void ContextSetDirection(Context* ctx, const char* dir) {
   if (dir == NULL) return;
   if (strcmp(dir, "ltr") == 0 || strcmp(dir, "rtl") == 0 ||
       strcmp(dir, "inherit") == 0) {
@@ -1518,11 +1494,11 @@ void qps_context_set_direction(qps_context_t* ctx, const char* dir) {
   }
 }
 
-const char* qps_context_get_letter_spacing(const qps_context_t* ctx) {
+const char* ContextGetLetterSpacing(const Context* ctx) {
   return ctx->text_state.letter_spacing_str;
 }
 
-void qps_context_set_letter_spacing(qps_context_t* ctx, const char* spacing) {
+void ContextSetLetterSpacing(Context* ctx, const char* spacing) {
   if (spacing == NULL) return;
   double px = 0.0;
   if (qps::TryParseCssLetterSpacingCstr(
@@ -1532,3 +1508,5 @@ void qps_context_set_letter_spacing(qps_context_t* ctx, const char* spacing) {
     ctx->text_state.letter_spacing_px = px;
   }
 }
+
+}  // namespace qps

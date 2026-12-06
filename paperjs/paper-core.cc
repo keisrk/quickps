@@ -5,8 +5,8 @@ static const uint8_t paper_core_esm_data[] = {
 };
 
 const char* paper_get_source(size_t* out_len) {
-  if (out_len != NULL) {
+  if (out_len != nullptr) {
     *out_len = sizeof(paper_core_esm_data) - 1u;
   }
-  return (const char*)paper_core_esm_data;
+  return reinterpret_cast<const char*>(paper_core_esm_data);
 }

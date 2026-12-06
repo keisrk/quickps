@@ -1,9 +1,9 @@
 subdir('canvas')
 
 src = files(
-    'logger.c',
+    'logger.cc',
     'quickps.cc',
-    'status.c',
+    'status.cc',
 )
 
 quickps = library(

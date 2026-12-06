@@ -6,7 +6,7 @@ endif
 # Native QuickJS C-Module (qps.so) for stock qjs interpreter
 qps_so = shared_module(
     'qps',
-    ['module.c', '../libquickps/logger.c'],
+    ['module.c', '../libquickps/logger.cc'],
     name_prefix: '',
     gnu_symbol_visibility: 'hidden',
     include_directories: inc,

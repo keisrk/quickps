@@ -31,7 +31,7 @@ void qps_style_init_copy(qps_style_t* dst, const qps_style_t* src) {
 }
 
 void qps_style_destroy(qps_style_t* style) {
-  if (style == NULL) {
+  if (style == nullptr) {
     return;
   }
   switch (style->kind) {

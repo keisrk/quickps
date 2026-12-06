@@ -15,7 +15,7 @@ src = files(
     'facade_ops.cc',
     'js_backend_qjs.cc',
     'render_backend_bl.cc',
-    'style.c',
+    'style.cc',
 )
 
 canvas = library(

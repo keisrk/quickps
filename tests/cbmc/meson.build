@@ -30,10 +30,10 @@ if cbmc.found() and goto_cc.found()
     base64_gb = custom_target(
         'cbmc_base64_gb',
         input: [
-            files('cbmc_base64.c'),
-            files('../libquickps/canvas/base64.c'),
+            files('base64_harness.c'),
+            files('../../libquickps/canvas/base64.c'),
         ],
-        depend_files: files('../libquickps/canvas/base64.h'),
+        depend_files: files('../../libquickps/canvas/base64.h'),
         output: 'cbmc_base64.gb',
         command: [goto_cc] + goto_cc_common_args + ['@INPUT@', '-o', '@OUTPUT@'],
     )
@@ -49,12 +49,12 @@ if cbmc.found() and goto_cc.found()
     color_gb = custom_target(
         'cbmc_color_gb',
         input: [
-            files('cbmc_color.c'),
-            files('../libquickps/canvas/color.c'),
+            files('color_harness.c'),
+            files('../../libquickps/canvas/color.c'),
         ],
         depend_files: files(
-            '../libquickps/canvas/color.h',
-            '../libquickps/canvas/strutil.h',
+            '../../libquickps/canvas/color.h',
+            '../../libquickps/canvas/strutil.h',
         ),
         output: 'cbmc_color.gb',
         command: [goto_cc] + goto_cc_common_args + ['@INPUT@', '-o', '@OUTPUT@'],
@@ -71,12 +71,12 @@ if cbmc.found() and goto_cc.found()
     font_parse_gb = custom_target(
         'cbmc_font_parse_gb',
         input: [
-            files('cbmc_font_parse.c'),
-            files('../libquickps/canvas/font_parse.c'),
+            files('font_parse_harness.c'),
+            files('../../libquickps/canvas/font_parse.c'),
         ],
         depend_files: files(
-            '../libquickps/canvas/font_parse.h',
-            '../libquickps/canvas/strutil.h',
+            '../../libquickps/canvas/font_parse.h',
+            '../../libquickps/canvas/strutil.h',
         ),
         output: 'cbmc_font_parse.gb',
         command: [goto_cc] + goto_cc_common_args + [
@@ -102,14 +102,14 @@ if cbmc.found() and goto_cc.found()
     facade_gb = custom_target(
         'cbmc_facade_gb',
         input: [
-            files('verify_facade.cpp'),
-            files('js_backend_stub.cpp'),
-            files('../libquickps/canvas/facade_ops.cpp'),
+            files('facade_harness.cpp'),
+            files('stubs/js_backend_stub.cpp'),
+            files('../../libquickps/canvas/facade_ops.cpp'),
         ],
         depend_files: files(
-            '../libquickps/canvas/facade_ops.hpp',
-            '../libquickps/canvas/js_backend.hpp',
-            '../libquickps/owned.hpp',
+            '../../libquickps/canvas/facade_ops.hpp',
+            '../../libquickps/canvas/js_backend.hpp',
+            '../../libquickps/owned.hpp',
         ),
         output: 'cbmc_facade.gb',
         command: [goto_cc] + goto_cc_cpp_args + ['@INPUT@', '-o', '@OUTPUT@'],
@@ -129,13 +129,13 @@ if cbmc.found() and goto_cc.found()
     context_gb = custom_target(
         'cbmc_context_gb',
         input: [
-            files('verify_context.cpp'),
-            files('render_backend_stub.cpp'),
-            files('../libquickps/canvas/context_ops.cpp'),
+            files('context_harness.cpp'),
+            files('stubs/render_backend_stub.cpp'),
+            files('../../libquickps/canvas/context_ops.cpp'),
         ],
         depend_files: files(
-            '../libquickps/canvas/context_ops.hpp',
-            '../libquickps/canvas/render_backend.hpp',
+            '../../libquickps/canvas/context_ops.hpp',
+            '../../libquickps/canvas/render_backend.hpp',
         ),
         output: 'cbmc_context.gb',
         command: [goto_cc] + goto_cc_cpp_args + ['@INPUT@', '-o', '@OUTPUT@'],

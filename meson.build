@@ -28,7 +28,7 @@ subdir('libquickps')
 subdir('quickps')
 subdir('quickps-core')
 subdir('examples')
-subdir('verify')
+subdir('tests')
 
 add_test_setup(
     'default',

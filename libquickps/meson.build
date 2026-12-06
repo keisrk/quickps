@@ -22,8 +22,6 @@ tests = files(
     'canvas/color.test.cpp',
     'canvas/context.test.cpp',
     'canvas/font.test.cpp',
-    'e2e.test.cpp',
-    'paperjs.test.cpp',
     'quickps.test.cpp',
 )
 

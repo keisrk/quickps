@@ -8,7 +8,9 @@
 #include "libquickps/qjs.h"
 #include "libquickps/quickps.h"
 
-static const char* kUsage =
+namespace {
+
+const char* const kUsage =
     "qpsc PaperScript compiler\n"
     "\n"
     "-h,--help    Prints this help message.\n"
@@ -26,8 +28,8 @@ static const char* kUsage =
     "             Also supports --img:<id>=<path> syntax.\n"
     "--verbose    Enable verbose debug logging.\n";
 
-static const char* match_opt_arg(int argc, char** argv, int& idx,
-                                 const char* short_opt, const char* long_opt) {
+const char* MatchOptArg(int argc, char** argv, int& idx, const char* short_opt,
+                        const char* long_opt) {
   const char* arg = argv[idx];
   size_t long_len = strlen(long_opt);
   if (strcmp(arg, short_opt) == 0 || strcmp(arg, long_opt) == 0) {
@@ -67,7 +69,7 @@ class ImageList {
   size_t size() const { return count_; }
   const OwnedImageSpec& operator[](size_t i) const { return items_[i]; }
 
-  bool add(const char* spec) {
+  bool Add(const char* spec) {
     if (count_ == cap_) {
       size_t new_cap = cap_ == 0 ? 8u : cap_ * 2u;
       OwnedImageSpec* next = static_cast<OwnedImageSpec*>(
@@ -118,17 +120,17 @@ class ImageList {
   }
 };
 
-static bool has_svg_extension(const char* path) {
+bool HasSvgExtension(const char* path) {
   size_t len = strlen(path);
   return len >= 4 && strcmp(path + len - 4, ".svg") == 0;
 }
 
-static bool file_exists(const char* path) {
+bool FileExists(const char* path) {
   struct stat st;
   return stat(path, &st) == 0;
 }
 
-static qps::Status read_all_stream(FILE* fp, qps::OwnedBuf<char>& out) {
+qps::Status ReadAllStream(FILE* fp, qps::OwnedBuf<char>& out) {
   out.reset();
   size_t cap = 4096u;
   size_t len = 0;
@@ -159,9 +161,9 @@ struct DrawCtx {
   bool write_failed;
 };
 
-static void on_draw_callback(qps::Canvas* cvs, void* user_data) {
+void OnDrawCallback(qps::Canvas* cvs, void* user_data) {
   DrawCtx* dc = static_cast<DrawCtx*>(user_data);
-  if (!has_svg_extension(dc->output_path)) {
+  if (!HasSvgExtension(dc->output_path)) {
     if (!qps::CanvasWrite(cvs, dc->output_path)) {
       qps::LogError("Failed to write image file: %s", dc->output_path);
       dc->write_failed = true;
@@ -169,17 +171,17 @@ static void on_draw_callback(qps::Canvas* cvs, void* user_data) {
   }
 }
 
-static bool run_compiler(FILE* input, const char* output_path, int width,
-                         int height, const ImageList& images) {
+bool RunCompiler(FILE* input, const char* output_path, int width, int height,
+                 const ImageList& images) {
   for (size_t i = 0; i < images.size(); i++) {
-    if (!file_exists(images[i].path)) {
+    if (!FileExists(images[i].path)) {
       qps::LogError("Image file does not exist: %s", images[i].path);
       return false;
     }
   }
 
   qps::OwnedBuf<char> source;
-  qps::Status err = read_all_stream(input, source);
+  qps::Status err = ReadAllStream(input, source);
   if (err != qps::kOk) {
     qps::LogError("[%s] Failed to read input", qps::StatusName(err));
     return false;
@@ -215,7 +217,7 @@ static bool run_compiler(FILE* input, const char* output_path, int width,
   cfg.height = height;
   cfg.images = specs.get();
   cfg.image_count = images.size();
-  cfg.on_draw = on_draw_callback;
+  cfg.on_draw = OnDrawCallback;
   cfg.on_draw_user_data = &dc;
 
   qps::JsValGuard canvas(qps.ctx());
@@ -254,7 +256,7 @@ static bool run_compiler(FILE* input, const char* output_path, int width,
     return false;
   }
 
-  if (has_svg_extension(output_path)) {
+  if (HasSvgExtension(output_path)) {
     qps::OwnedBuf<char> svg;
     err = qps.ExportSvg(scope, svg);
     if (err != qps::kOk) {
@@ -273,6 +275,8 @@ static bool run_compiler(FILE* input, const char* output_path, int width,
   return true;
 }
 
+}  // namespace
+
 int main(int argc, char** argv) {
   int width = 640;
   int height = 480;
@@ -285,23 +289,20 @@ int main(int argc, char** argv) {
     const char* val = nullptr;
 
     if (strncmp(arg, "--img:", 6) == 0) {
-      images.add(arg + 6);
+      images.Add(arg + 6);
     } else if (strcmp(arg, "-h") == 0 || strcmp(arg, "--help") == 0) {
       fputs(kUsage, stdout);
       return EXIT_SUCCESS;
     } else if (strcmp(arg, "--verbose") == 0) {
       qps::SetLogLevel(qps::LogLevel::kDebug);
-    } else if ((val = match_opt_arg(argc, argv, i, "-i", "--input")) !=
-               nullptr) {
+    } else if ((val = MatchOptArg(argc, argv, i, "-i", "--input")) != nullptr) {
       input_path = val;
-    } else if ((val = match_opt_arg(argc, argv, i, "-o", "--output")) !=
+    } else if ((val = MatchOptArg(argc, argv, i, "-o", "--output")) !=
                nullptr) {
       output_path = val;
-    } else if ((val = match_opt_arg(argc, argv, i, "-I", "--image")) !=
-               nullptr) {
-      images.add(val);
-    } else if ((val = match_opt_arg(argc, argv, i, "-s", "--size")) !=
-               nullptr) {
+    } else if ((val = MatchOptArg(argc, argv, i, "-I", "--image")) != nullptr) {
+      images.Add(val);
+    } else if ((val = MatchOptArg(argc, argv, i, "-s", "--size")) != nullptr) {
       if (!(sscanf(val, "%dx%d", &width, &height) == 2 && width > 0 &&
             height > 0 && width <= qps::kMaxCanvasDim &&
             height <= qps::kMaxCanvasDim)) {
@@ -321,14 +322,14 @@ int main(int argc, char** argv) {
 
   bool ok = false;
   if (strcmp(input_path, "-") == 0) {
-    ok = run_compiler(stdin, output_path, width, height, images);
+    ok = RunCompiler(stdin, output_path, width, height, images);
   } else {
     qps::OwnedFile fp(fopen(input_path, "rb"));
     if (!fp.ok()) {
       qps::LogError("Failed to open input file: %s", input_path);
       return EXIT_FAILURE;
     }
-    ok = run_compiler(fp.get(), output_path, width, height, images);
+    ok = RunCompiler(fp.get(), output_path, width, height, images);
   }
 
   return ok ? EXIT_SUCCESS : EXIT_FAILURE;

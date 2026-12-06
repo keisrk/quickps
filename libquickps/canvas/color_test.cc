@@ -1,5 +1,6 @@
+#include "libquickps/canvas/color.h"
+
 #include <gtest/gtest.h>
-#include <libquickps/canvas/color.h>
 
 namespace {
 

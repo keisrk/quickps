@@ -1,7 +1,8 @@
-#include <libquickps/canvas/context.h>
-#include <libquickps/canvas/js_backend.h>
 #include <quickjs.h>
 #include <string.h>
+
+#include "libquickps/canvas/context.h"
+#include "libquickps/canvas/js_backend.h"
 
 namespace qps {
 

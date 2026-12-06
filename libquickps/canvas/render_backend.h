@@ -1,9 +1,10 @@
 #ifndef QUICKPS_CANVAS_RENDER_BACKEND_H_
 #define QUICKPS_CANVAS_RENDER_BACKEND_H_
 
-#include <libquickps/canvas/status.h>
 #include <stddef.h>
 #include <stdint.h>
+
+#include "libquickps/canvas/status.h"
 
 namespace qps {
 

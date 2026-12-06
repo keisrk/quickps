@@ -1,5 +1,6 @@
+#include "libquickps/canvas/font.h"
+
 #include <gtest/gtest.h>
-#include <libquickps/canvas/font.h>
 
 namespace {
 

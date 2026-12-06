@@ -1,6 +1,8 @@
-#include <libquickps/canvas/font_parse.h>
-#include <libquickps/canvas/strutil.h>
+#include "libquickps/canvas/font_parse.h"
+
 #include <string.h>
+
+#include "libquickps/canvas/strutil.h"
 
 void qps_parsed_font_spec_init_default(qps_parsed_font_spec_t* spec) {
   memset(spec, 0, sizeof(*spec));

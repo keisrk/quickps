@@ -1,7 +1,8 @@
 #include <gtest/gtest.h>
-#include <libquickps/canvas/facade.h>
-#include <paperjs/paper.h>
 #include <quickjs.h>
+
+#include "libquickps/canvas/facade.h"
+#include "paperjs/paper.h"
 
 namespace {
 

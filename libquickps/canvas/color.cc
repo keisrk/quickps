@@ -1,5 +1,6 @@
-#include <libquickps/canvas/color.h>
-#include <libquickps/canvas/strutil.h>
+#include "libquickps/canvas/color.h"
+
+#include "libquickps/canvas/strutil.h"
 #ifdef __CPROVER__
 extern "C" float fmodf(float, float);
 #else

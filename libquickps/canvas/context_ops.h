@@ -1,8 +1,8 @@
 #ifndef QUICKPS_CANVAS_CONTEXT_OPS_H_
 #define QUICKPS_CANVAS_CONTEXT_OPS_H_
 
-#include <libquickps/canvas/render_backend.h>
-#include <libquickps/owned.h>
+#include "libquickps/canvas/render_backend.h"
+#include "libquickps/owned.h"
 
 namespace qps {
 

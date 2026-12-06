@@ -1,8 +1,9 @@
-#include <libquickps/canvas/facade.h>
-#include <libquickps/qjs.h>
-#include <paperjs/paper.h>
 #include <quickjs.h>
 #include <stdio.h>
+
+#include "libquickps/canvas/facade.h"
+#include "libquickps/qjs.h"
+#include "paperjs/paper.h"
 
 #if defined(__GNUC__) || defined(__clang__)
 #define QPS_EXPORT __attribute__((visibility("default")))

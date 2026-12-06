@@ -2,7 +2,8 @@
 #define QUICKPS_CANVAS_FONT_H_
 
 #include <blend2d/blend2d.h>
-#include <libquickps/canvas/font_parse.h>
+
+#include "libquickps/canvas/font_parse.h"
 
 typedef struct qps_font_registry qps_font_registry_t;
 

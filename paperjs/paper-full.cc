@@ -1,4 +1,4 @@
-#include <paperjs/paper.h>
+#include "paperjs/paper.h"
 
 static const uint8_t paper_full_bc_data[] = {
 #embed "paper-full.bc"

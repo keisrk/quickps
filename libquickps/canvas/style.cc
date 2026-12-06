@@ -1,4 +1,4 @@
-#include <libquickps/canvas/style.h>
+#include "libquickps/canvas/style.h"
 
 void qps_style_init_color(qps_style_t* style, qps_color_t color) {
   style->kind = QPS_STYLE_COLOR;

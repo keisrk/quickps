@@ -2,7 +2,8 @@
 #define QUICKPS_CANVAS_STYLE_H_
 
 #include <blend2d/blend2d.h>
-#include <libquickps/canvas/color.h>
+
+#include "libquickps/canvas/color.h"
 
 typedef enum {
   QPS_STYLE_COLOR = 0,

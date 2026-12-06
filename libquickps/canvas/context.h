@@ -2,11 +2,12 @@
 #define QUICKPS_CANVAS_CONTEXT_H_
 
 #include <blend2d/blend2d.h>
-#include <libquickps/canvas/font.h>
-#include <libquickps/canvas/style.h>
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
+
+#include "libquickps/canvas/font.h"
+#include "libquickps/canvas/style.h"
 
 #define QPS_MAX_CANVAS_DIM 16384
 #define QPS_MAX_SAVE_DEPTH 1024

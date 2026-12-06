@@ -1,7 +1,7 @@
 #ifndef QUICKPS_CANVAS_STATUS_H_
 #define QUICKPS_CANVAS_STATUS_H_
 
-#include <libquickps/status.h>
+#include "libquickps/status.h"
 
 /* Canvas subproject errors (Slot 1: 1024..2047). */
 typedef enum {

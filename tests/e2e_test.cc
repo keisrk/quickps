@@ -1,10 +1,11 @@
 #include <gtest/gtest.h>
-#include <libquickps/quickps.h>
 
 #include <cstdlib>
 #include <filesystem>
 #include <string>
 #include <vector>
+
+#include "libquickps/quickps.h"
 
 namespace {
 

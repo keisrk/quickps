@@ -1,9 +1,10 @@
 #ifndef QUICKPS_CANVAS_FACADE_H_
 #define QUICKPS_CANVAS_FACADE_H_
 
-#include <libquickps/canvas/context.h>
-#include <libquickps/canvas/image.h>
 #include <quickjs.h>
+
+#include "libquickps/canvas/context.h"
+#include "libquickps/canvas/image.h"
 
 /* Register the native 'canvas' ES module (Canvas, CanvasRenderingContext2D,
  * Image, createCanvas) in `ctx`. */

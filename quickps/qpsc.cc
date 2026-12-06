@@ -1,11 +1,12 @@
-#include <libquickps/logger.h>
-#include <libquickps/owned.h>
-#include <libquickps/qjs.h>
-#include <libquickps/quickps.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
+
+#include "libquickps/logger.h"
+#include "libquickps/owned.h"
+#include "libquickps/qjs.h"
+#include "libquickps/quickps.h"
 
 static const char* kUsage =
     "qpsc PaperScript compiler\n"

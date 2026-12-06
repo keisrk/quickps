@@ -1,13 +1,15 @@
+#include "libquickps/canvas/context.h"
+
 #include <gtest/gtest.h>
-#include <libquickps/canvas/context.h>
-#include <libquickps/canvas/facade.h>
-#include <libquickps/canvas/image.h>
 #include <quickjs.h>
 
 #include <cstdlib>
 #include <cstring>
 #include <filesystem>
 #include <string>
+
+#include "libquickps/canvas/facade.h"
+#include "libquickps/canvas/image.h"
 
 namespace {
 

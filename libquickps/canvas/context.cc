@@ -1,12 +1,14 @@
-#include <libquickps/canvas/base64.h>
-#include <libquickps/canvas/bl.h>
-#include <libquickps/canvas/context.h>
-#include <libquickps/canvas/context_ops.h>
-#include <libquickps/owned.h>
+#include "libquickps/canvas/context.h"
+
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+
+#include "libquickps/canvas/base64.h"
+#include "libquickps/canvas/bl.h"
+#include "libquickps/canvas/context_ops.h"
+#include "libquickps/owned.h"
 
 #define QPS_PI 3.14159265358979323846
 #define QPS_TWO_PI (2.0 * QPS_PI)

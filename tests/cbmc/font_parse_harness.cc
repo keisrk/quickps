@@ -1,6 +1,7 @@
 #include <assert.h>
-#include <libquickps/canvas/font_parse.h>
 #include <stdint.h>
+
+#include "libquickps/canvas/font_parse.h"
 
 #ifdef __CPROVER__
 extern "C" char nondet_char(void);

@@ -1,10 +1,12 @@
-#include <libquickps/canvas/status.h>
-#include <libquickps/logger.h>
-#include <libquickps/quickps.h>
+#include "libquickps/quickps.h"
+
 #include <limits.h>
-#include <paperjs/paper.h>
 #include <stdlib.h>
 #include <string.h>
+
+#include "libquickps/canvas/status.h"
+#include "libquickps/logger.h"
+#include "paperjs/paper.h"
 
 namespace qps {
 

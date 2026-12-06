@@ -1,5 +1,6 @@
-#include <libquickps/canvas/status.h>
-#include <libquickps/status.h>
+#include "libquickps/canvas/status.h"
+
+#include "libquickps/status.h"
 
 const char* qps_status_name(qps_status_t status) {
   switch (status) {

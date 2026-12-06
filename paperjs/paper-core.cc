@@ -1,4 +1,4 @@
-#include <paperjs/paper.h>
+#include "paperjs/paper.h"
 
 static const uint8_t paper_core_esm_data[] = {
 #embed "paper-core.esm" suffix(, 0x00) if_empty(0x00)

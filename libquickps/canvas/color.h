@@ -4,6 +4,8 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "libquickps/status.h"
+
 namespace qps {
 
 struct Color {
@@ -14,8 +16,8 @@ struct Color {
 };
 
 Color MakeColor(uint32_t rgba);
-bool TryParseColor(const char* str, size_t len, Color* out);
-bool TryParseColorCstr(const char* str, Color* out);
+QPS_NODISCARD bool TryParseColor(const char* str, size_t len, Color& out);
+QPS_NODISCARD bool TryParseColor(const char* str, Color& out);
 Color ColorFromString(const char* str);
 bool ColorEquals(Color lhs, Color rhs);
 

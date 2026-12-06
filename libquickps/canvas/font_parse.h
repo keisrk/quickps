@@ -4,6 +4,8 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "libquickps/status.h"
+
 #ifndef QPS_MAX_FONT_FAMILIES
 #define QPS_MAX_FONT_FAMILIES 16
 #endif
@@ -52,15 +54,18 @@ struct ParsedFontSpec {
   char families[QPS_MAX_FONT_FAMILIES][QPS_MAX_FONT_NAME_LEN];
 };
 
-void InitDefaultFontSpec(ParsedFontSpec* spec);
+void InitDefaultFontSpec(ParsedFontSpec& spec);
 
-bool TryParseCssFont(const char* input, size_t len, ParsedFontSpec* out);
-bool TryParseCssFontCstr(const char* input, ParsedFontSpec* out);
+QPS_NODISCARD bool TryParseCssFont(const char* input, size_t len,
+                                   ParsedFontSpec& out);
+QPS_NODISCARD bool TryParseCssFont(const char* input, ParsedFontSpec& out);
 
-bool TryParseCssLetterSpacing(const char* input, size_t len,
-                              double font_size_px, double* out_px);
-bool TryParseCssLetterSpacingCstr(const char* input, double font_size_px,
-                                  double* out_px);
+QPS_NODISCARD bool TryParseCssLetterSpacing(const char* input, size_t len,
+                                            double font_size_px,
+                                            double& out_px);
+QPS_NODISCARD bool TryParseCssLetterSpacing(const char* input,
+                                            double font_size_px,
+                                            double& out_px);
 
 }  // namespace qps
 

@@ -6,7 +6,7 @@ namespace {
 
 TEST(FontParserTest, BasicCssFontShorthands) {
   qps::ParsedFontSpec spec;
-  ASSERT_TRUE(qps::TryParseCssFontCstr("12px sans-serif", &spec));
+  ASSERT_TRUE(qps::TryParseCssFont("12px sans-serif", spec));
   EXPECT_EQ(spec.style, static_cast<uint32_t>(BL_FONT_STYLE_NORMAL));
   EXPECT_EQ(spec.weight, static_cast<uint32_t>(BL_FONT_WEIGHT_NORMAL));
   EXPECT_EQ(spec.stretch, static_cast<uint32_t>(BL_FONT_STRETCH_NORMAL));
@@ -18,10 +18,10 @@ TEST(FontParserTest, BasicCssFontShorthands) {
 
 TEST(FontParserTest, StyleWeightVariantAndQuotedFamilies) {
   qps::ParsedFontSpec spec;
-  ASSERT_TRUE(qps::TryParseCssFontCstr(
+  ASSERT_TRUE(qps::TryParseCssFont(
       "italic small-caps bold 24px/1.4 \"Helvetica Neue\", 'ABeeZee', "
       "sans-serif",
-      &spec));
+      spec));
   EXPECT_EQ(spec.style, static_cast<uint32_t>(BL_FONT_STYLE_ITALIC));
   EXPECT_EQ(spec.weight, static_cast<uint32_t>(BL_FONT_WEIGHT_BOLD));
   EXPECT_TRUE(spec.small_caps);
@@ -34,8 +34,8 @@ TEST(FontParserTest, StyleWeightVariantAndQuotedFamilies) {
 
 TEST(FontParserTest, NumericWeightObliqueStretchAndPtUnits) {
   qps::ParsedFontSpec spec;
-  ASSERT_TRUE(qps::TryParseCssFontCstr(
-      "oblique 600 condensed 18pt Times New Roman", &spec));
+  ASSERT_TRUE(
+      qps::TryParseCssFont("oblique 600 condensed 18pt Times New Roman", spec));
   EXPECT_EQ(spec.style, static_cast<uint32_t>(BL_FONT_STYLE_OBLIQUE));
   EXPECT_EQ(spec.weight, 600U);
   EXPECT_EQ(spec.stretch, static_cast<uint32_t>(BL_FONT_STRETCH_CONDENSED));
@@ -46,35 +46,34 @@ TEST(FontParserTest, NumericWeightObliqueStretchAndPtUnits) {
 
 TEST(FontParserTest, RejectsInvalidCssFonts) {
   qps::ParsedFontSpec spec;
-  EXPECT_FALSE(qps::TryParseCssFontCstr("", &spec));
-  EXPECT_FALSE(qps::TryParseCssFontCstr("sans-serif", &spec));
-  EXPECT_FALSE(qps::TryParseCssFontCstr("12px", &spec));
-  EXPECT_FALSE(qps::TryParseCssFontCstr("-12px sans-serif", &spec));
-  EXPECT_FALSE(qps::TryParseCssFontCstr("0px sans-serif", &spec));
-  EXPECT_FALSE(qps::TryParseCssFontCstr("12px \"unclosed", &spec));
-  EXPECT_FALSE(qps::TryParseCssFontCstr("12px inherit", &spec));
-  EXPECT_FALSE(
-      qps::TryParseCssFontCstr("unknown-style 12px sans-serif", &spec));
+  EXPECT_FALSE(qps::TryParseCssFont("", spec));
+  EXPECT_FALSE(qps::TryParseCssFont("sans-serif", spec));
+  EXPECT_FALSE(qps::TryParseCssFont("12px", spec));
+  EXPECT_FALSE(qps::TryParseCssFont("-12px sans-serif", spec));
+  EXPECT_FALSE(qps::TryParseCssFont("0px sans-serif", spec));
+  EXPECT_FALSE(qps::TryParseCssFont("12px \"unclosed", spec));
+  EXPECT_FALSE(qps::TryParseCssFont("12px inherit", spec));
+  EXPECT_FALSE(qps::TryParseCssFont("unknown-style 12px sans-serif", spec));
 }
 
 TEST(FontParserTest, LetterSpacingUnits) {
   double px = 0.0;
-  ASSERT_TRUE(qps::TryParseCssLetterSpacingCstr("normal", 20.0, &px));
+  ASSERT_TRUE(qps::TryParseCssLetterSpacing("normal", 20.0, px));
   EXPECT_DOUBLE_EQ(px, 0.0);
-  ASSERT_TRUE(qps::TryParseCssLetterSpacingCstr("4px", 20.0, &px));
+  ASSERT_TRUE(qps::TryParseCssLetterSpacing("4px", 20.0, px));
   EXPECT_DOUBLE_EQ(px, 4.0);
-  ASSERT_TRUE(qps::TryParseCssLetterSpacingCstr("0.1em", 20.0, &px));
+  ASSERT_TRUE(qps::TryParseCssLetterSpacing("0.1em", 20.0, px));
   EXPECT_DOUBLE_EQ(px, 2.0);
-  ASSERT_TRUE(qps::TryParseCssLetterSpacingCstr("-0.05em", 20.0, &px));
+  ASSERT_TRUE(qps::TryParseCssLetterSpacing("-0.05em", 20.0, px));
   EXPECT_DOUBLE_EQ(px, -1.0);
-  EXPECT_FALSE(qps::TryParseCssLetterSpacingCstr("invalid", 20.0, &px));
+  EXPECT_FALSE(qps::TryParseCssLetterSpacing("invalid", 20.0, px));
 }
 
 TEST(FontRegistryTest, ResolvesByFamilyNameAndFallback) {
   qps::FontRegistry* registry = qps::FontRegistryGet();
 
   qps::ParsedFontSpec abeezee_spec;
-  ASSERT_TRUE(qps::TryParseCssFontCstr("32px ABeeZee", &abeezee_spec));
+  ASSERT_TRUE(qps::TryParseCssFont("32px ABeeZee", abeezee_spec));
   BLFontCore font;
   bl_font_init(&font);
   qps::FontRegistryResolve(registry, &abeezee_spec, &font);
@@ -92,8 +91,8 @@ TEST(FontRegistryTest, ResolvesByFamilyNameAndFallback) {
   bl_font_destroy(&font);
 
   qps::ParsedFontSpec fallback_spec;
-  ASSERT_TRUE(qps::TryParseCssFontCstr("20px NonExistentFontFamily, sans-serif",
-                                       &fallback_spec));
+  ASSERT_TRUE(qps::TryParseCssFont("20px NonExistentFontFamily, sans-serif",
+                                   fallback_spec));
   BLFontCore fallback_font;
   bl_font_init(&fallback_font);
   qps::FontRegistryResolve(registry, &fallback_spec, &fallback_font);

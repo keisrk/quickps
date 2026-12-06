@@ -484,8 +484,8 @@ bool ColorEquals(Color lhs, Color rhs) {
          abs_float(lhs.a - rhs.a) < QPS_COLOR_EPSILON;
 }
 
-bool TryParseColor(const char* str, size_t len, Color* out) {
-  if (str == nullptr || out == nullptr) {
+bool TryParseColor(const char* str, size_t len, Color& out) {
+  if (str == nullptr) {
     return false;
   }
   StringView sv = Trim(MakeStringView(str, len));
@@ -494,7 +494,7 @@ bool TryParseColor(const char* str, size_t len, Color* out) {
   }
 
   if (sv.data[0] == '#') {
-    return parse_hex(MakeStringView(sv.data + 1, sv.len - 1), out);
+    return parse_hex(MakeStringView(sv.data + 1, sv.len - 1), &out);
   }
 
   size_t open_paren = FindChar(sv, '(');
@@ -506,7 +506,7 @@ bool TryParseColor(const char* str, size_t len, Color* out) {
     StringView body = {sv.data + open_paren + 1, sv.len - open_paren - 2};
 
     if (EqualsIgnoreCase(fn, "rgb") || EqualsIgnoreCase(fn, "rgba")) {
-      return parse_rgb_args(body, out);
+      return parse_rgb_args(body, &out);
     }
     if (EqualsIgnoreCase(fn, "hsl") || EqualsIgnoreCase(fn, "hsla")) {
       arg_list_t args;
@@ -525,16 +525,16 @@ bool TryParseColor(const char* str, size_t len, Color* out) {
       if (args.count == 4 && !parse_alpha(args.tokens[3], &alpha)) {
         return false;
       }
-      *out = color_from_hsla(hue, sat, light, alpha);
+      out = color_from_hsla(hue, sat, light, alpha);
       return true;
     }
     return false;
   }
 
-  return parse_named_color(sv, out);
+  return parse_named_color(sv, &out);
 }
 
-bool TryParseColorCstr(const char* str, Color* out) {
+bool TryParseColor(const char* str, Color& out) {
   if (str == nullptr) {
     return false;
   }
@@ -543,7 +543,7 @@ bool TryParseColorCstr(const char* str, Color* out) {
 
 Color ColorFromString(const char* str) {
   Color c;
-  if (TryParseColorCstr(str, &c)) {
+  if (TryParseColor(str, c)) {
     return c;
   }
   return MakeColor(0x000000FFu);

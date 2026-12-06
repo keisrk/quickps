@@ -80,7 +80,7 @@ bool bl_image_is_empty(const BLImageCore* img) {
 void text_state_init(text_state_t* ts) {
   memset(ts, 0, sizeof(*ts));
   memcpy(ts->font_str, "10px sans-serif", sizeof("10px sans-serif"));
-  qps::InitDefaultFontSpec(&ts->font_spec);
+  qps::InitDefaultFontSpec(ts->font_spec);
   bl_font_init(&ts->font);
   ts->font_valid = false;
   memcpy(ts->text_align, "start", sizeof("start"));
@@ -1400,16 +1400,16 @@ void ContextSetFont(Context* ctx, const char* font) {
     bl_font_assign_weak(&ctx->text_state.font, &cached->font);
     ctx->text_state.font_valid = true;
     double spacing = 0.0;
-    if (qps::TryParseCssLetterSpacingCstr(ctx->text_state.letter_spacing_str,
-                                          ctx->text_state.font_spec.size_px,
-                                          &spacing)) {
+    if (qps::TryParseCssLetterSpacing(ctx->text_state.letter_spacing_str,
+                                      ctx->text_state.font_spec.size_px,
+                                      spacing)) {
       ctx->text_state.letter_spacing_px = spacing;
     }
     return;
   }
 
   qps::ParsedFontSpec spec;
-  if (!qps::TryParseCssFontCstr(font, &spec)) {
+  if (!qps::TryParseCssFont(font, spec)) {
     return;
   }
 
@@ -1427,9 +1427,9 @@ void ContextSetFont(Context* ctx, const char* font) {
   bl_font_destroy(&resolved);
 
   double spacing = 0.0;
-  if (qps::TryParseCssLetterSpacingCstr(ctx->text_state.letter_spacing_str,
-                                        ctx->text_state.font_spec.size_px,
-                                        &spacing)) {
+  if (qps::TryParseCssLetterSpacing(ctx->text_state.letter_spacing_str,
+                                    ctx->text_state.font_spec.size_px,
+                                    spacing)) {
     ctx->text_state.letter_spacing_px = spacing;
   }
 }
@@ -1482,8 +1482,8 @@ const char* ContextGetLetterSpacing(const Context* ctx) {
 void ContextSetLetterSpacing(Context* ctx, const char* spacing) {
   if (spacing == nullptr) return;
   double px = 0.0;
-  if (qps::TryParseCssLetterSpacingCstr(
-          spacing, ctx->text_state.font_spec.size_px, &px)) {
+  if (qps::TryParseCssLetterSpacing(spacing, ctx->text_state.font_spec.size_px,
+                                    px)) {
     snprintf(ctx->text_state.letter_spacing_str,
              sizeof(ctx->text_state.letter_spacing_str), "%s", spacing);
     ctx->text_state.letter_spacing_px = px;

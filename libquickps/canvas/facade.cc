@@ -89,7 +89,7 @@ JSValue js_style_add_color_stop(JSContext* ctx, JSValueConst this_val, int argc,
     return JS_EXCEPTION;
   }
   qps::Color color;
-  bool ok = qps::TryParseColorCstr(color_str.c_str(), &color);
+  bool ok = qps::TryParseColor(color_str.c_str(), color);
   if (!ok) {
     return JS_ThrowSyntaxError(ctx,
                                "Invalid color string in "
@@ -375,7 +375,7 @@ JSValue js_c2d_set_fill_style(JSContext* ctx, JSValueConst this_val,
     const char* s = JS_ToCString(ctx, val);
     if (s != nullptr) {
       qps::Color color;
-      if (qps::TryParseColorCstr(s, &color)) {
+      if (qps::TryParseColor(s, color)) {
         ContextSetFillColor(c2d, color);
       }
       JS_FreeCString(ctx, s);
@@ -405,7 +405,7 @@ JSValue js_c2d_set_stroke_style(JSContext* ctx, JSValueConst this_val,
     const char* s = JS_ToCString(ctx, val);
     if (s != nullptr) {
       qps::Color color;
-      if (qps::TryParseColorCstr(s, &color)) {
+      if (qps::TryParseColor(s, color)) {
         ContextSetStrokeColor(c2d, color);
       }
       JS_FreeCString(ctx, s);

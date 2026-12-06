@@ -77,16 +77,16 @@ TEST(ColorTest, NamedColorsCaseInsensitive) {
 
 TEST(ColorTest, InvalidColors) {
   qps::Color out;
-  EXPECT_FALSE(qps::TryParseColorCstr("", &out));
-  EXPECT_FALSE(qps::TryParseColorCstr("#12", &out));
-  EXPECT_FALSE(qps::TryParseColorCstr("#12345", &out));
-  EXPECT_FALSE(qps::TryParseColorCstr("#1234567", &out));
-  EXPECT_FALSE(qps::TryParseColorCstr("#gggggg", &out));
-  EXPECT_FALSE(qps::TryParseColorCstr("rgb(255, 0)", &out));
-  EXPECT_FALSE(qps::TryParseColorCstr("rgb(255, 0, 50%)", &out));
-  EXPECT_FALSE(qps::TryParseColorCstr("rgb(255, 0, 0 / 0.5)", &out));
-  EXPECT_FALSE(qps::TryParseColorCstr("hsl(120, 50, 50%)", &out));
-  EXPECT_FALSE(qps::TryParseColorCstr("unknowncolor", &out));
+  EXPECT_FALSE(qps::TryParseColor("", out));
+  EXPECT_FALSE(qps::TryParseColor("#12", out));
+  EXPECT_FALSE(qps::TryParseColor("#12345", out));
+  EXPECT_FALSE(qps::TryParseColor("#1234567", out));
+  EXPECT_FALSE(qps::TryParseColor("#gggggg", out));
+  EXPECT_FALSE(qps::TryParseColor("rgb(255, 0)", out));
+  EXPECT_FALSE(qps::TryParseColor("rgb(255, 0, 50%)", out));
+  EXPECT_FALSE(qps::TryParseColor("rgb(255, 0, 0 / 0.5)", out));
+  EXPECT_FALSE(qps::TryParseColor("hsl(120, 50, 50%)", out));
+  EXPECT_FALSE(qps::TryParseColor("unknowncolor", out));
   EXPECT_TRUE(qps::ColorEquals(qps::ColorFromString("unknowncolor"),
                                MakeColor(0.0f, 0.0f, 0.0f, 1.0f)));
 }

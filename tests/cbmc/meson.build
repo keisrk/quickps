@@ -52,6 +52,7 @@ if cbmc.found() and goto_cc.found()
         depend_files: files(
             '../../libquickps/canvas/color.h',
             '../../libquickps/canvas/strutil.h',
+            '../../libquickps/status.h',
         ),
         output: 'cbmc_color.gb',
         command: [goto_cc] + goto_cc_cpp_args + ['@INPUT@', '-o', '@OUTPUT@'],
@@ -74,6 +75,7 @@ if cbmc.found() and goto_cc.found()
         depend_files: files(
             '../../libquickps/canvas/font_parse.h',
             '../../libquickps/canvas/strutil.h',
+            '../../libquickps/status.h',
         ),
         output: 'cbmc_font_parse.gb',
         command: [goto_cc] + goto_cc_cpp_args + [

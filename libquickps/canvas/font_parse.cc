@@ -6,15 +6,15 @@
 
 namespace qps {
 
-void InitDefaultFontSpec(ParsedFontSpec* spec) {
-  memset(spec, 0, sizeof(*spec));
-  spec->style = kFontStyleNormal;
-  spec->weight = kFontWeightNormal;
-  spec->stretch = kFontStretchNormal;
-  spec->small_caps = false;
-  spec->size_px = 10.0f;
-  spec->family_count = 1;
-  memcpy(spec->families[0], "sans-serif", sizeof("sans-serif"));
+void InitDefaultFontSpec(ParsedFontSpec& spec) {
+  memset(&spec, 0, sizeof(spec));
+  spec.style = kFontStyleNormal;
+  spec.weight = kFontWeightNormal;
+  spec.stretch = kFontStretchNormal;
+  spec.small_caps = false;
+  spec.size_px = 10.0f;
+  spec.family_count = 1;
+  memcpy(spec.families[0], "sans-serif", sizeof("sans-serif"));
 }
 
 namespace font_parse_detail {
@@ -301,8 +301,8 @@ bool parse_font_family_list(StringView input, ParsedFontSpec* spec) {
 
 }  // namespace font_parse_detail
 
-bool TryParseCssFont(const char* input, size_t len, ParsedFontSpec* out) {
-  if (input == nullptr || out == nullptr) {
+bool TryParseCssFont(const char* input, size_t len, ParsedFontSpec& out) {
+  if (input == nullptr) {
     return false;
   }
   StringView rest = Trim(MakeStringView(input, len));
@@ -413,11 +413,11 @@ bool TryParseCssFont(const char* input, size_t len, ParsedFontSpec* out) {
     return false;
   }
 
-  *out = spec;
+  out = spec;
   return true;
 }
 
-bool TryParseCssFontCstr(const char* input, ParsedFontSpec* out) {
+bool TryParseCssFont(const char* input, ParsedFontSpec& out) {
   if (input == nullptr) {
     return false;
   }
@@ -425,8 +425,8 @@ bool TryParseCssFontCstr(const char* input, ParsedFontSpec* out) {
 }
 
 bool TryParseCssLetterSpacing(const char* input, size_t len,
-                              double font_size_px, double* out_px) {
-  if (input == nullptr || out_px == nullptr) {
+                              double font_size_px, double& out_px) {
+  if (input == nullptr) {
     return false;
   }
   StringView sv = Trim(MakeStringView(input, len));
@@ -434,7 +434,7 @@ bool TryParseCssLetterSpacing(const char* input, size_t len,
     return false;
   }
   if (EqualsIgnoreCase(sv, "normal")) {
-    *out_px = 0.0;
+    out_px = 0.0;
     return true;
   }
 
@@ -446,22 +446,22 @@ bool TryParseCssLetterSpacing(const char* input, size_t len,
 
   StringView unit = {sv.data + consumed, sv.len - consumed};
   if (EqualsIgnoreCase(unit, "px")) {
-    *out_px = val;
+    out_px = val;
     return true;
   }
   if (EqualsIgnoreCase(unit, "em") || EqualsIgnoreCase(unit, "rem")) {
-    *out_px = val * font_size_px;
+    out_px = val * font_size_px;
     return true;
   }
   if (EqualsIgnoreCase(unit, "pt")) {
-    *out_px = val * (96.0 / 72.0);
+    out_px = val * (96.0 / 72.0);
     return true;
   }
   return false;
 }
 
-bool TryParseCssLetterSpacingCstr(const char* input, double font_size_px,
-                                  double* out_px) {
+bool TryParseCssLetterSpacing(const char* input, double font_size_px,
+                              double& out_px) {
   if (input == nullptr) {
     return false;
   }

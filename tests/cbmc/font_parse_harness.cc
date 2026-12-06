@@ -27,7 +27,7 @@ int main(void) {
   }
 
   qps::ParsedFontSpec spec;
-  if (qps::TryParseCssFont(buf, kMaxLen, &spec)) {
+  if (qps::TryParseCssFont(buf, kMaxLen, spec)) {
     assert(spec.size_px > 0.0f);
     assert(spec.family_count >= 1u &&
            spec.family_count <= QPS_MAX_FONT_FAMILIES);

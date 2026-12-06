@@ -22,11 +22,11 @@ struct Style {
   } u;
 };
 
-void StyleInitColor(Style* style, Color color);
-void StyleInitGradient(Style* style, const BLGradientCore* grad);
-void StyleInitPattern(Style* style, const BLPatternCore* pat);
-void StyleInitCopy(Style* dst, const Style* src);
-void StyleDestroy(Style* style);
+void StyleInitColor(Style& style, Color color);
+void StyleInitGradient(Style& style, const BLGradientCore& grad);
+void StyleInitPattern(Style& style, const BLPatternCore& pat);
+void StyleInitCopy(Style& dst, const Style& src);
+void StyleDestroy(Style& style);
 
 }  // namespace qps
 

@@ -20,12 +20,12 @@ class CanvasRenderingContext2dTest : public ::testing::Test {
     ctx_ = JS_NewContext(rt_);
     JSValue global = JS_GetGlobalObject(ctx_);
     JS_SetPropertyStr(ctx_, global, "HTMLCanvasElement",
-                      qps::RegisterCanvasClass(ctx_));
+                      qps::RegisterCanvasClass(*ctx_));
     JS_SetPropertyStr(ctx_, global, "CanvasRenderingContext2D",
-                      qps::RegisterContext2dClass(ctx_));
-    JS_SetPropertyStr(ctx_, global, "Image", qps::RegisterImageClass(ctx_));
+                      qps::RegisterContext2dClass(*ctx_));
+    JS_SetPropertyStr(ctx_, global, "Image", qps::RegisterImageClass(*ctx_));
     JS_SetPropertyStr(ctx_, global, "createCanvas",
-                      qps::NewCreateCanvasFn(ctx_));
+                      qps::NewCreateCanvasFn(*ctx_));
     JS_FreeValue(ctx_, global);
   }
   void TearDown() override {

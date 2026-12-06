@@ -36,7 +36,7 @@ constexpr const char* kSource = R"(
 TEST_F(E2eTest, AllTheWay) {
   qps::JsValGuard canvas(qps_.ctx());
   ASSERT_EQ(qps_.CreateCanvas(640, 480, canvas), qps::kOk);
-  qps::Canvas* cvs = qps::JsGetCanvas(&qps_.ctx(), canvas.get());
+  qps::Canvas* cvs = qps::JsGetCanvas(qps_.ctx(), canvas.get());
   ASSERT_NE(cvs, nullptr);
 
   qps::JsValGuard scope(qps_.ctx());
@@ -87,7 +87,7 @@ TEST_F(E2eTest, PointTextFillAndStroke) {
 
   qps::JsValGuard canvas(qps_.ctx());
   ASSERT_EQ(qps_.CreateCanvas(300, 150, canvas), qps::kOk);
-  qps::Canvas* cvs = qps::JsGetCanvas(&qps_.ctx(), canvas.get());
+  qps::Canvas* cvs = qps::JsGetCanvas(qps_.ctx(), canvas.get());
   ASSERT_NE(cvs, nullptr);
 
   qps::JsValGuard scope(qps_.ctx());

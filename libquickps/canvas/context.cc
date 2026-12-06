@@ -547,7 +547,7 @@ void ContextCreateLinearGradient(Context* ctx, double x0, double y0, double x1,
   BLGradientCore grad;
   bl_gradient_init_as(&grad, BL_GRADIENT_TYPE_LINEAR, &vals, BL_EXTEND_MODE_PAD,
                       nullptr, 0, nullptr);
-  StyleInitGradient(out_style, &grad);
+  StyleInitGradient(*out_style, grad);
   bl_gradient_destroy(&grad);
 }
 
@@ -559,7 +559,7 @@ void ContextCreateRadialGradient(Context* ctx, double x0, double y0, double r0,
   BLGradientCore grad;
   bl_gradient_init_as(&grad, BL_GRADIENT_TYPE_RADIAL, &vals, BL_EXTEND_MODE_PAD,
                       nullptr, 0, nullptr);
-  StyleInitGradient(out_style, &grad);
+  StyleInitGradient(*out_style, grad);
   bl_gradient_destroy(&grad);
 }
 
@@ -569,7 +569,7 @@ void ContextCreatePattern(Context* ctx, const Canvas* image,
   BLPatternCore pat;
   bl_pattern_init_as(&pat, &image->surface, nullptr,
                      parse_extend_mode(repetition), nullptr);
-  StyleInitPattern(out_style, &pat);
+  StyleInitPattern(*out_style, pat);
   bl_pattern_destroy(&pat);
 }
 
@@ -845,20 +845,21 @@ bool ContextIsPointInPath(Context* ctx, double x, double y,
 void var_to_style(BLVarCore* var, Style* out_style) {
   BLObjectType type = bl_var_get_type(var);
   if (type == BL_OBJECT_TYPE_GRADIENT) {
-    StyleInitGradient(out_style, reinterpret_cast<const BLGradientCore*>(var));
+    StyleInitGradient(*out_style,
+                      *reinterpret_cast<const BLGradientCore*>(var));
     return;
   }
   if (type == BL_OBJECT_TYPE_PATTERN) {
-    StyleInitPattern(out_style, reinterpret_cast<const BLPatternCore*>(var));
+    StyleInitPattern(*out_style, *reinterpret_cast<const BLPatternCore*>(var));
     return;
   }
   BLRgba rgba = {0.0f, 0.0f, 0.0f, 1.0f};
   if (bl_var_to_rgba(var, &rgba) == BL_SUCCESS) {
     qps::Color c = {rgba.r, rgba.g, rgba.b, rgba.a};
-    StyleInitColor(out_style, c);
+    StyleInitColor(*out_style, c);
     return;
   }
-  StyleInitColor(out_style, qps::MakeColor(0x000000FFu));
+  StyleInitColor(*out_style, qps::MakeColor(0x000000FFu));
 }
 void ContextGetFillStyle(const Context* ctx, Style* out_style) {
   BLVarCore var;
@@ -948,8 +949,8 @@ const BLFontCore* ensure_font_resolved(Context* ctx) {
       ctx->text_state.font_spec = cached->spec;
       bl_font_assign_weak(&ctx->text_state.font, &cached->font);
     } else {
-      FontRegistryResolve(FontRegistryGet(), &ctx->text_state.font_spec,
-                          &ctx->text_state.font);
+      FontRegistryResolve(FontRegistryGet(), ctx->text_state.font_spec,
+                          ctx->text_state.font);
       font_cache_put(ctx, ctx->text_state.font_str, &ctx->text_state.font_spec,
                      &ctx->text_state.font);
     }
@@ -1415,7 +1416,7 @@ void ContextSetFont(Context* ctx, const char* font) {
 
   BLFontCore resolved;
   bl_font_init(&resolved);
-  FontRegistryResolve(FontRegistryGet(), &spec, &resolved);
+  FontRegistryResolve(FontRegistryGet(), spec, resolved);
 
   snprintf(ctx->text_state.font_str, sizeof(ctx->text_state.font_str), "%s",
            font);

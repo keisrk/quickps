@@ -259,7 +259,7 @@ bool query_single_family(FontRegistry* reg, const char* family,
       if (file_stem[0] != '\0' && (starts_with(file_stem, target_stem) ||
                                    starts_with(target_stem, file_stem))) {
         loaded_candidate |=
-            FontRegistryRegisterFile(reg, reg->unindexed_files[i]);
+            FontRegistryRegisterFile(*reg, reg->unindexed_files[i]);
         free(reg->unindexed_files[i]);
       } else {
         reg->unindexed_files[write_idx++] = reg->unindexed_files[i];
@@ -276,7 +276,7 @@ bool query_single_family(FontRegistry* reg, const char* family,
   /* Tier 2B: full scan once */
   if (!reg->all_files_indexed && reg->unindexed_count > 0) {
     for (size_t i = 0; i < reg->unindexed_count; i++) {
-      FontRegistryRegisterFile(reg, reg->unindexed_files[i]);
+      FontRegistryRegisterFile(*reg, reg->unindexed_files[i]);
       free(reg->unindexed_files[i]);
     }
     reg->unindexed_count = 0;
@@ -290,17 +290,17 @@ bool query_single_family(FontRegistry* reg, const char* family,
   return false;
 }
 
-FontRegistry* FontRegistryGet() {
+FontRegistry& FontRegistryGet() {
   if (!g_font_registry.initialized) {
     bl_font_manager_init_new(&g_font_registry.manager);
     bl_font_face_init(&g_font_registry.fallback_face);
     g_font_registry.initialized = true;
   }
-  return &g_font_registry;
+  return g_font_registry;
 }
 
-bool FontRegistryRegisterFile(FontRegistry* reg, const char* path) {
-  if (reg == nullptr || path == nullptr) {
+bool FontRegistryRegisterFile(FontRegistry& reg, const char* path) {
+  if (path == nullptr) {
     return false;
   }
   qps::BlFontData font_data;
@@ -317,7 +317,7 @@ bool FontRegistryRegisterFile(FontRegistry* reg, const char* path) {
     qps::BlFontFace face;
     if (bl_font_face_create_from_data(face.raw(), font_data.raw(), i) ==
         BL_SUCCESS) {
-      if (bl_font_manager_add_face(&reg->manager, face.raw()) == BL_SUCCESS) {
+      if (bl_font_manager_add_face(&reg.manager, face.raw()) == BL_SUCCESS) {
         added_any = true;
       }
     }
@@ -325,9 +325,9 @@ bool FontRegistryRegisterFile(FontRegistry* reg, const char* path) {
   return added_any;
 }
 
-bool FontRegistryRegisterMemory(FontRegistry* reg, const void* data,
+bool FontRegistryRegisterMemory(FontRegistry& reg, const void* data,
                                 size_t size) {
-  if (reg == nullptr || data == nullptr || size == 0) {
+  if (data == nullptr || size == 0) {
     return false;
   }
   qps::BlFontData font_data;
@@ -342,7 +342,7 @@ bool FontRegistryRegisterMemory(FontRegistry* reg, const void* data,
     qps::BlFontFace face;
     if (bl_font_face_create_from_data(face.raw(), font_data.raw(), i) ==
         BL_SUCCESS) {
-      if (bl_font_manager_add_face(&reg->manager, face.raw()) == BL_SUCCESS) {
+      if (bl_font_manager_add_face(&reg.manager, face.raw()) == BL_SUCCESS) {
         added_any = true;
       }
     }
@@ -350,14 +350,14 @@ bool FontRegistryRegisterMemory(FontRegistry* reg, const void* data,
   return added_any;
 }
 
-void FontRegistryResolve(FontRegistry* reg, const qps::ParsedFontSpec* spec,
-                         BLFontCore* out_font) {
-  ensure_fallback_loaded(reg);
+void FontRegistryResolve(FontRegistry& reg, const qps::ParsedFontSpec& spec,
+                         BLFontCore& out_font) {
+  ensure_fallback_loaded(&reg);
 
   BLFontQueryProperties props;
-  props.style = spec->style;
-  props.weight = spec->weight;
-  props.stretch = spec->stretch;
+  props.style = spec.style;
+  props.weight = spec.weight;
+  props.stretch = spec.stretch;
 
   static const char* const kSansSerifCandidates[7] = {
       "DejaVu Sans", "Liberation Sans", "Noto Sans", "FreeSans",
@@ -375,31 +375,31 @@ void FontRegistryResolve(FontRegistry* reg, const qps::ParsedFontSpec* spec,
 
   qps::BlFontFace resolved_face;
 
-  for (size_t i = 0; i < spec->family_count; i++) {
-    qps::StringView fam = {spec->families[i], strlen(spec->families[i])};
+  for (size_t i = 0; i < spec.family_count; i++) {
+    qps::StringView fam = {spec.families[i], strlen(spec.families[i])};
     if (qps::EqualsIgnoreCase(fam, "sans-serif") ||
         qps::EqualsIgnoreCase(fam, "system-ui") ||
         qps::EqualsIgnoreCase(fam, "cursive") ||
         qps::EqualsIgnoreCase(fam, "fantasy")) {
       for (const char* cand : kSansSerifCandidates) {
-        if (query_single_family(reg, cand, &props, resolved_face.raw())) {
+        if (query_single_family(&reg, cand, &props, resolved_face.raw())) {
           break;
         }
       }
     } else if (qps::EqualsIgnoreCase(fam, "serif")) {
       for (const char* cand : kSerifCandidates) {
-        if (query_single_family(reg, cand, &props, resolved_face.raw())) {
+        if (query_single_family(&reg, cand, &props, resolved_face.raw())) {
           break;
         }
       }
     } else if (qps::EqualsIgnoreCase(fam, "monospace")) {
       for (const char* cand : kMonospaceCandidates) {
-        if (query_single_family(reg, cand, &props, resolved_face.raw())) {
+        if (query_single_family(&reg, cand, &props, resolved_face.raw())) {
           break;
         }
       }
     } else {
-      query_single_family(reg, spec->families[i], &props, resolved_face.raw());
+      query_single_family(&reg, spec.families[i], &props, resolved_face.raw());
     }
 
     if (font_face_is_valid(resolved_face.raw())) {
@@ -408,18 +408,18 @@ void FontRegistryResolve(FontRegistry* reg, const qps::ParsedFontSpec* spec,
   }
 
   if (!font_face_is_valid(resolved_face.raw())) {
-    bl_font_face_assign_weak(resolved_face.raw(), &reg->fallback_face);
+    bl_font_face_assign_weak(resolved_face.raw(), &reg.fallback_face);
   }
 
-  bl_font_create_from_face(out_font, resolved_face.raw(), spec->size_px);
+  bl_font_create_from_face(&out_font, resolved_face.raw(), spec.size_px);
 }
 
-size_t FontRegistryFaceCount(const FontRegistry* reg) {
-  return bl_font_manager_get_face_count(&reg->manager);
+size_t FontRegistryFaceCount(const FontRegistry& reg) {
+  return bl_font_manager_get_face_count(&reg.manager);
 }
 
-size_t FontRegistryFamilyCount(const FontRegistry* reg) {
-  return bl_font_manager_get_family_count(&reg->manager);
+size_t FontRegistryFamilyCount(const FontRegistry& reg) {
+  return bl_font_manager_get_family_count(&reg.manager);
 }
 
 }  // namespace qps

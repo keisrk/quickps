@@ -18,7 +18,7 @@ JSValue on_draw_trampoline(JSContext* ctx, JSValueConst this_val, int argc,
   if (argc < 1) {
     return JsUndef();
   }
-  Canvas* cvs = JsGetCanvas(ctx, argv[0]);
+  Canvas* cvs = JsGetCanvas(*ctx, argv[0]);
   if (cvs != nullptr) {
     CanvasInvokeOnDraw(cvs);
   }
@@ -121,7 +121,7 @@ qps::Status QuickPs::Init() {
     return qps::kErrOom;
   }
 
-  RegisterCanvasModule(ctx_);
+  RegisterCanvasModule(*ctx_);
 
   qps::Status err = LoadPaperModule();
   if (err != qps::kOk) {
@@ -129,9 +129,9 @@ qps::Status QuickPs::Init() {
     return err;
   }
 
-  canvas_ctor_ = RegisterCanvasClass(ctx_);
-  create_canvas_fn_ = NewCreateCanvasFn(ctx_);
-  c2d_ctor_ = RegisterContext2dClass(ctx_);
+  canvas_ctor_ = RegisterCanvasClass(*ctx_);
+  create_canvas_fn_ = NewCreateCanvasFn(*ctx_);
+  c2d_ctor_ = RegisterContext2dClass(*ctx_);
 
   /* Ensure window.HTMLCanvasElement points to our canvas constructor. */
   JsValGuard global(*ctx_, JS_GetGlobalObject(ctx_));
@@ -184,7 +184,7 @@ qps::Status QuickPs::RegisterImage(const char* id, const char* path) {
     return qps::kJsErrException;
   }
 
-  Image* img = JsGetImage(ctx_, js_img.get());
+  Image* img = JsGetImage(*ctx_, js_img.get());
   if (img == nullptr || !ImageLoadFromFile(img, load_path)) {
     qps::LogError("[%s] Failed to load image file: %s",
                   qps::StatusName(qps::kCanvasErrImageLoad), path);
@@ -255,7 +255,7 @@ qps::Status QuickPs::DefineScope(const ScopeConfig& config,
   }
 
   if (config.on_draw != nullptr) {
-    Canvas* cvs = JsGetCanvas(ctx_, canvas.get());
+    Canvas* cvs = JsGetCanvas(*ctx_, canvas.get());
     if (cvs != nullptr) {
       CanvasSetOnDraw(cvs, config.on_draw, config.on_draw_user_data);
       JSValue fn = JS_NewCFunction(ctx_, on_draw_trampoline, "_onDraw", 1);

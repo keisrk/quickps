@@ -50,7 +50,7 @@ void style_finalizer(JSRuntime* rt, JSValue val) {
   (void)rt;
   Style* style = static_cast<Style*>(JS_GetOpaque(val, g_style_class_id));
   if (style != nullptr) {
-    StyleDestroy(style);
+    StyleDestroy(*style);
     free(style);
   }
 }
@@ -107,11 +107,11 @@ JSValue create_style_js_object(JSContext* ctx, const Style* src) {
   if (style == nullptr) {
     return JS_ThrowOutOfMemory(ctx);
   }
-  StyleInitCopy(style, src);
+  StyleInitCopy(*style, *src);
 
   JSValue obj = JS_NewObjectClass(ctx, g_style_class_id);
   if (JS_IsException(obj)) {
-    StyleDestroy(style);
+    StyleDestroy(*style);
     free(style);
     return obj;
   }
@@ -294,30 +294,30 @@ const JSCFunctionListEntry kImageProtoFuncs[] = {
     JS_CFUNC_DEF("addEventListener", 2, js_image_add_event_listener),
     JS_CFUNC_DEF("load", 1, js_image_load),
 };
-JSValue RegisterImageClass(JSContext* ctx) {
+JSValue RegisterImageClass(JSContext& ctx) {
   if (g_image_class_id == 0) {
     JS_NewClassID(&g_image_class_id);
   }
-  JSRuntime* rt = JS_GetRuntime(ctx);
+  JSRuntime* rt = JS_GetRuntime(&ctx);
   if (!JS_IsRegisteredClass(rt, g_image_class_id)) {
     JSClassDef def = {};
     def.class_name = "Image";
     def.finalizer = image_finalizer;
     JS_NewClass(rt, g_image_class_id, &def);
   }
-  JSValue proto = JS_GetClassProto(ctx, g_image_class_id);
+  JSValue proto = JS_GetClassProto(&ctx, g_image_class_id);
   if (!JS_IsObject(proto)) {
-    JS_FreeValue(ctx, proto);
-    proto = JS_NewObject(ctx);
-    JS_SetPropertyFunctionList(ctx, proto, kImageProtoFuncs,
+    JS_FreeValue(&ctx, proto);
+    proto = JS_NewObject(&ctx);
+    JS_SetPropertyFunctionList(&ctx, proto, kImageProtoFuncs,
                                static_cast<int>(sizeof(kImageProtoFuncs) /
                                                 sizeof(kImageProtoFuncs[0])));
-    JS_SetClassProto(ctx, g_image_class_id, JS_DupValue(ctx, proto));
+    JS_SetClassProto(&ctx, g_image_class_id, JS_DupValue(&ctx, proto));
   }
-  JSValue ctor =
-      JS_NewCFunction2(ctx, js_image_ctor, "Image", 2, JS_CFUNC_constructor, 0);
-  JS_SetConstructor(ctx, ctor, proto);
-  JS_FreeValue(ctx, proto);
+  JSValue ctor = JS_NewCFunction2(&ctx, js_image_ctor, "Image", 2,
+                                  JS_CFUNC_constructor, 0);
+  JS_SetConstructor(&ctx, ctor, proto);
+  JS_FreeValue(&ctx, proto);
   return ctor;
 }
 
@@ -337,7 +337,7 @@ JSValue js_c2d_ctor(JSContext* ctx, JSValueConst new_target, int argc,
                              "CanvasRenderingContext2D requires 1 "
                              "argument");
   }
-  Canvas* canvas = JsGetCanvas(ctx, argv[0]);
+  Canvas* canvas = JsGetCanvas(*ctx, argv[0]);
   if (canvas == nullptr) {
     return JS_ThrowTypeError(ctx, "Expected HTMLCanvasElement");
   }
@@ -364,7 +364,7 @@ JSValue js_c2d_get_fill_style(JSContext* ctx, JSValueConst this_val) {
   Style style;
   ContextGetFillStyle(c2d, &style);
   JSValue ret = style_to_js_value(ctx, &style);
-  StyleDestroy(&style);
+  StyleDestroy(style);
   return ret;
 }
 
@@ -394,7 +394,7 @@ JSValue js_c2d_get_stroke_style(JSContext* ctx, JSValueConst this_val) {
   Style style;
   ContextGetStrokeStyle(c2d, &style);
   JSValue ret = style_to_js_value(ctx, &style);
-  StyleDestroy(&style);
+  StyleDestroy(style);
   return ret;
 }
 
@@ -730,7 +730,7 @@ JSValue js_c2d_create_linear_grad(JSContext* ctx, JSValueConst this_val,
   Style style;
   ContextCreateLinearGradient(c2d, v[0], v[1], v[2], v[3], &style);
   JSValue obj = create_style_js_object(ctx, &style);
-  StyleDestroy(&style);
+  StyleDestroy(style);
   return obj;
 }
 JSValue js_c2d_create_radial_grad(JSContext* ctx, JSValueConst this_val,
@@ -748,7 +748,7 @@ JSValue js_c2d_create_radial_grad(JSContext* ctx, JSValueConst this_val,
   Style style;
   ContextCreateRadialGradient(c2d, v[0], v[1], v[2], v[3], v[4], v[5], &style);
   JSValue obj = create_style_js_object(ctx, &style);
-  StyleDestroy(&style);
+  StyleDestroy(style);
   return obj;
 }
 JSValue js_c2d_create_pattern(JSContext* ctx, JSValueConst this_val, int argc,
@@ -759,7 +759,7 @@ JSValue js_c2d_create_pattern(JSContext* ctx, JSValueConst this_val, int argc,
                              "createPattern requires 1 or 2 "
                              "arguments");
   }
-  Canvas* img = JsGetCanvas(ctx, argv[0]);
+  Canvas* img = JsGetCanvas(*ctx, argv[0]);
   if (img == nullptr) {
     return JS_ThrowTypeError(ctx, "createPattern expects a Canvas");
   }
@@ -776,7 +776,7 @@ JSValue js_c2d_create_pattern(JSContext* ctx, JSValueConst this_val, int argc,
   ContextCreatePattern(c2d, img, rep, &style);
   if (rep_cstr) JS_FreeCString(ctx, rep_cstr);
   JSValue obj = create_style_js_object(ctx, &style);
-  StyleDestroy(&style);
+  StyleDestroy(style);
   return obj;
 }
 JSValue js_c2d_clear_rect(JSContext* ctx, JSValueConst this_val, int argc,
@@ -1078,11 +1078,11 @@ JSValue js_c2d_draw_image(JSContext* ctx, JSValueConst this_val, int argc,
   if (argc < 1) return JS_ThrowTypeError(ctx, "drawImage requires arguments");
 
   const BLImageCore* src_img = nullptr;
-  Canvas* cvs = JsGetCanvas(ctx, argv[0]);
+  Canvas* cvs = JsGetCanvas(*ctx, argv[0]);
   if (cvs != nullptr) {
     src_img = CanvasSurfaceConst(cvs);
   } else {
-    Image* img = JsGetImage(ctx, argv[0]);
+    Image* img = JsGetImage(*ctx, argv[0]);
     if (img != nullptr) {
       src_img = &img->surface;
     }
@@ -1343,31 +1343,31 @@ const JSCFunctionListEntry kContext2dProtoFuncs[] = {
     JS_CFUNC_DEF("getImageData", 4, js_c2d_get_image_data),
     JS_CFUNC_DEF("putImageData", 7, js_c2d_put_image_data),
 };
-JSValue RegisterContext2dClass(JSContext* ctx) {
+JSValue RegisterContext2dClass(JSContext& ctx) {
   if (g_context2d_class_id == 0) {
     JS_NewClassID(&g_context2d_class_id);
   }
-  JSRuntime* rt = JS_GetRuntime(ctx);
+  JSRuntime* rt = JS_GetRuntime(&ctx);
   if (!JS_IsRegisteredClass(rt, g_context2d_class_id)) {
     JSClassDef def = {};
     def.class_name = "CanvasRenderingContext2D";
     def.finalizer = context2d_finalizer;
     JS_NewClass(rt, g_context2d_class_id, &def);
   }
-  JSValue proto = JS_GetClassProto(ctx, g_context2d_class_id);
+  JSValue proto = JS_GetClassProto(&ctx, g_context2d_class_id);
   if (!JS_IsObject(proto)) {
-    JS_FreeValue(ctx, proto);
-    proto = JS_NewObject(ctx);
+    JS_FreeValue(&ctx, proto);
+    proto = JS_NewObject(&ctx);
     JS_SetPropertyFunctionList(
-        ctx, proto, kContext2dProtoFuncs,
+        &ctx, proto, kContext2dProtoFuncs,
         static_cast<int>(sizeof(kContext2dProtoFuncs) /
                          sizeof(kContext2dProtoFuncs[0])));
-    JS_SetClassProto(ctx, g_context2d_class_id, JS_DupValue(ctx, proto));
+    JS_SetClassProto(&ctx, g_context2d_class_id, JS_DupValue(&ctx, proto));
   }
-  JSValue ctor = JS_NewCFunction2(ctx, js_c2d_ctor, "CanvasRenderingContext2D",
+  JSValue ctor = JS_NewCFunction2(&ctx, js_c2d_ctor, "CanvasRenderingContext2D",
                                   1, JS_CFUNC_constructor, 0);
-  JS_SetConstructor(ctx, ctor, proto);
-  JS_FreeValue(ctx, proto);
+  JS_SetConstructor(&ctx, ctor, proto);
+  JS_FreeValue(&ctx, proto);
   return ctor;
 }
 
@@ -1584,75 +1584,75 @@ const JSCFunctionListEntry kCanvasProtoFuncs[] = {
     JS_CGETSET_DEF("ownerDocument", js_canvas_get_owner_doc,
                    js_canvas_set_owner_doc),
 };
-JSValue RegisterCanvasClass(JSContext* ctx) {
+JSValue RegisterCanvasClass(JSContext& ctx) {
   if (g_canvas_class_id == 0) {
     JS_NewClassID(&g_canvas_class_id);
   }
-  JSRuntime* rt = JS_GetRuntime(ctx);
+  JSRuntime* rt = JS_GetRuntime(&ctx);
   if (!JS_IsRegisteredClass(rt, g_canvas_class_id)) {
     JSClassDef def = {};
     def.class_name = "HTMLCanvasElement";
     def.finalizer = canvas_finalizer;
     JS_NewClass(rt, g_canvas_class_id, &def);
   }
-  JSValue proto = JS_GetClassProto(ctx, g_canvas_class_id);
+  JSValue proto = JS_GetClassProto(&ctx, g_canvas_class_id);
   if (!JS_IsObject(proto)) {
-    JS_FreeValue(ctx, proto);
-    proto = JS_NewObject(ctx);
-    JS_SetPropertyFunctionList(ctx, proto, kCanvasProtoFuncs,
+    JS_FreeValue(&ctx, proto);
+    proto = JS_NewObject(&ctx);
+    JS_SetPropertyFunctionList(&ctx, proto, kCanvasProtoFuncs,
                                static_cast<int>(sizeof(kCanvasProtoFuncs) /
                                                 sizeof(kCanvasProtoFuncs[0])));
-    JS_SetClassProto(ctx, g_canvas_class_id, JS_DupValue(ctx, proto));
+    JS_SetClassProto(&ctx, g_canvas_class_id, JS_DupValue(&ctx, proto));
   }
-  JSValue ctor = JS_NewCFunction2(ctx, js_canvas_ctor, "HTMLCanvasElement", 3,
+  JSValue ctor = JS_NewCFunction2(&ctx, js_canvas_ctor, "HTMLCanvasElement", 3,
                                   JS_CFUNC_constructor, 0);
-  JS_SetConstructor(ctx, ctor, proto);
-  JS_FreeValue(ctx, proto);
+  JS_SetConstructor(&ctx, ctor, proto);
+  JS_FreeValue(&ctx, proto);
   return ctor;
 }
 
-JSValue NewCreateCanvasFn(JSContext* ctx) {
-  return JS_NewCFunction(ctx, js_create_canvas, "createCanvas", 3);
+JSValue NewCreateCanvasFn(JSContext& ctx) {
+  return JS_NewCFunction(&ctx, js_create_canvas, "createCanvas", 3);
 }
 
 /* --- Native 'canvas' ES module --- */
 int canvas_module_init(JSContext* ctx, JSModuleDef* m) {
-  JSValue canvas_ctor = RegisterCanvasClass(ctx);
+  JSValue canvas_ctor = RegisterCanvasClass(*ctx);
   JS_SetModuleExport(ctx, m, "Canvas", canvas_ctor);
 
-  JSValue c2d_ctor = RegisterContext2dClass(ctx);
+  JSValue c2d_ctor = RegisterContext2dClass(*ctx);
   JS_SetModuleExport(ctx, m, "CanvasRenderingContext2D", c2d_ctor);
 
-  JSValue img_ctor = RegisterImageClass(ctx);
+  JSValue img_ctor = RegisterImageClass(*ctx);
   JS_SetModuleExport(ctx, m, "Image", img_ctor);
 
-  JSValue create_canvas = NewCreateCanvasFn(ctx);
+  JSValue create_canvas = NewCreateCanvasFn(*ctx);
   JS_SetModuleExport(ctx, m, "createCanvas", create_canvas);
   return 0;
 }
-void RegisterCanvasModule(JSContext* ctx) {
-  JSModuleDef* m = JS_NewCModule(ctx, "canvas", canvas_module_init);
+void RegisterCanvasModule(JSContext& ctx) {
+  JSModuleDef* m = JS_NewCModule(&ctx, "canvas", canvas_module_init);
   if (m != nullptr) {
-    JS_AddModuleExport(ctx, m, "Canvas");
-    JS_AddModuleExport(ctx, m, "CanvasRenderingContext2D");
-    JS_AddModuleExport(ctx, m, "Image");
-    JS_AddModuleExport(ctx, m, "createCanvas");
+    JS_AddModuleExport(&ctx, m, "Canvas");
+    JS_AddModuleExport(&ctx, m, "CanvasRenderingContext2D");
+    JS_AddModuleExport(&ctx, m, "Image");
+    JS_AddModuleExport(&ctx, m, "createCanvas");
   }
 }
 
-Canvas* JsGetCanvas(JSContext* ctx, JSValueConst val) {
+Canvas* JsGetCanvas(JSContext& ctx, JSValueConst val) {
   (void)ctx;
   if (g_canvas_class_id == 0) return nullptr;
   return static_cast<Canvas*>(JS_GetOpaque(val, g_canvas_class_id));
 }
 
-Context* JsGetContext2d(JSContext* ctx, JSValueConst val) {
+Context* JsGetContext2d(JSContext& ctx, JSValueConst val) {
   (void)ctx;
   if (g_context2d_class_id == 0) return nullptr;
   return static_cast<Context*>(JS_GetOpaque(val, g_context2d_class_id));
 }
 
-Image* JsGetImage(JSContext* ctx, JSValueConst val) {
+Image* JsGetImage(JSContext& ctx, JSValueConst val) {
   (void)ctx;
   if (g_image_class_id == 0) return nullptr;
   return static_cast<Image*>(JS_GetOpaque(val, g_image_class_id));

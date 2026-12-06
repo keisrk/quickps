@@ -9,19 +9,19 @@ namespace qps {
 
 struct FontRegistry;
 
-FontRegistry* FontRegistryGet(void);
+FontRegistry& FontRegistryGet();
 
-bool FontRegistryRegisterFile(FontRegistry* reg, const char* path);
-bool FontRegistryRegisterMemory(FontRegistry* reg, const void* data,
+bool FontRegistryRegisterFile(FontRegistry& reg, const char* path);
+bool FontRegistryRegisterMemory(FontRegistry& reg, const void* data,
                                 size_t size);
 
-/* Resolves `spec` into `out_font` (must already be initialized via
- * bl_font_init). */
-void FontRegistryResolve(FontRegistry* reg, const qps::ParsedFontSpec* spec,
-                         BLFontCore* out_font);
+// Resolves `spec` into `out_font` (must already be initialized via
+// bl_font_init).
+void FontRegistryResolve(FontRegistry& reg, const qps::ParsedFontSpec& spec,
+                         BLFontCore& out_font);
 
-size_t FontRegistryFaceCount(const FontRegistry* reg);
-size_t FontRegistryFamilyCount(const FontRegistry* reg);
+size_t FontRegistryFaceCount(const FontRegistry& reg);
+size_t FontRegistryFamilyCount(const FontRegistry& reg);
 
 }  // namespace qps
 

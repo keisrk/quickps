@@ -17,7 +17,7 @@ void InitDefaultFontSpec(ParsedFontSpec* spec) {
   memcpy(spec->families[0], "sans-serif", sizeof("sans-serif"));
 }
 
-namespace {
+namespace font_parse_detail {
 
 bool is_css_wide_keyword(StringView name) {
   return EqualsIgnoreCase(name, "inherit") ||
@@ -299,7 +299,7 @@ bool parse_font_family_list(StringView input, ParsedFontSpec* spec) {
   return spec->family_count > 0;
 }
 
-}  // namespace
+}  // namespace font_parse_detail
 
 bool TryParseCssFont(const char* input, size_t len, ParsedFontSpec* out) {
   if (input == nullptr || out == nullptr) {
@@ -325,7 +325,7 @@ bool TryParseCssFont(const char* input, size_t len, ParsedFontSpec* out) {
   bool seen_size = false;
 
   while (rest.len > 0) {
-    StringView tok = next_space_delimited_token(&rest);
+    StringView tok = font_parse_detail::next_space_delimited_token(&rest);
     if (tok.len == 0) {
       break;
     }
@@ -339,13 +339,13 @@ bool TryParseCssFont(const char* input, size_t len, ParsedFontSpec* out) {
     }
 
     float size_px = 0.0f;
-    if (try_parse_font_size_token(size_part, &size_px)) {
+    if (font_parse_detail::try_parse_font_size_token(size_part, &size_px)) {
       spec.size_px = size_px;
       seen_size = true;
 
       if (slash_part.len > 0) {
         if (slash_part.len == 1) {
-          StringView lh = next_space_delimited_token(&rest);
+          StringView lh = font_parse_detail::next_space_delimited_token(&rest);
           if (lh.len == 0) {
             return false;
           }
@@ -353,9 +353,11 @@ bool TryParseCssFont(const char* input, size_t len, ParsedFontSpec* out) {
       } else {
         StringView trimmed_rest = Trim(rest);
         if (trimmed_rest.len > 0 && trimmed_rest.data[0] == '/') {
-          StringView lh_tok = next_space_delimited_token(&rest);
+          StringView lh_tok =
+              font_parse_detail::next_space_delimited_token(&rest);
           if (lh_tok.len == 1) {
-            StringView lh = next_space_delimited_token(&rest);
+            StringView lh =
+                font_parse_detail::next_space_delimited_token(&rest);
             if (lh.len == 0) {
               return false;
             }
@@ -385,7 +387,7 @@ bool TryParseCssFont(const char* input, size_t len, ParsedFontSpec* out) {
     }
     if (!seen_weight) {
       uint32_t w = 0;
-      if (try_parse_font_weight(tok, &w)) {
+      if (font_parse_detail::try_parse_font_weight(tok, &w)) {
         spec.weight = w;
         seen_weight = true;
         continue;
@@ -393,7 +395,7 @@ bool TryParseCssFont(const char* input, size_t len, ParsedFontSpec* out) {
     }
     if (!seen_stretch) {
       uint32_t s = 0;
-      if (try_parse_font_stretch(tok, &s)) {
+      if (font_parse_detail::try_parse_font_stretch(tok, &s)) {
         spec.stretch = s;
         seen_stretch = true;
         continue;
@@ -407,7 +409,7 @@ bool TryParseCssFont(const char* input, size_t len, ParsedFontSpec* out) {
     return false;
   }
 
-  if (!parse_font_family_list(rest, &spec)) {
+  if (!font_parse_detail::parse_font_family_list(rest, &spec)) {
     return false;
   }
 

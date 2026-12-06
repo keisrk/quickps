@@ -4,7 +4,7 @@
 
 namespace qps {
 
-namespace {
+namespace context_ops_detail {
 
 int ClampToRange(int64_t v, int max_val) {
   if (v > max_val) {
@@ -16,7 +16,7 @@ int ClampToRange(int64_t v, int max_val) {
   return static_cast<int>(v);
 }
 
-}  // namespace
+}  // namespace context_ops_detail
 
 qps::Status ContextGetImageData(RenderCtxHandle& ctx, int sx, int sy, int sw,
                                 int sh, OwnedBuf<uint8_t>& out_pixels,
@@ -98,8 +98,8 @@ void ContextPutImageData(RenderCtxHandle& ctx, const PixelData& data, int dx,
       static_cast<int64_t>(dirty_rect.x) + static_cast<int64_t>(dirty_rect.w);
   int64_t raw_end_y =
       static_cast<int64_t>(dirty_rect.y) + static_cast<int64_t>(dirty_rect.h);
-  int end_x = ClampToRange(raw_end_x, data.width);
-  int end_y = ClampToRange(raw_end_y, data.height);
+  int end_x = context_ops_detail::ClampToRange(raw_end_x, data.width);
+  int end_y = context_ops_detail::ClampToRange(raw_end_y, data.height);
 
   for (int y = start_y; y < end_y; y++) {
     int64_t target_y = static_cast<int64_t>(dy) + static_cast<int64_t>(y);

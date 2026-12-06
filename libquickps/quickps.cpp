@@ -192,8 +192,7 @@ qps_status_t QuickPs::register_image(const char* id, const char* path) {
 
   JS_SetPropertyStr(ctx_, js_img.get(), "id", JS_NewString(ctx_, id));
   JsValGuard doc(*ctx_, JS_GetPropertyStr(ctx_, self.get(), "document"));
-  JsValGuard reg_fn(*ctx_,
-                    JS_GetPropertyStr(ctx_, doc.get(), "registerImage"));
+  JsValGuard reg_fn(*ctx_, JS_GetPropertyStr(ctx_, doc.get(), "registerImage"));
   JsValGuard id_val(*ctx_, JS_NewString(ctx_, id));
   JSValue args[2] = {id_val.get(), js_img.get()};
   JsValGuard ret(*ctx_, JS_Call(ctx_, reg_fn.get(), doc.get(), 2, args));
@@ -326,8 +325,7 @@ qps_status_t QuickPs::execute(const JsValGuard& scope, const JsValGuard& code) {
                       JS_DupValue(ctx_, code.get()));
 
     JSValue args[2] = {compiled.get(), scope.get()};
-    JsValGuard ret(*ctx_,
-                   JS_Call(ctx_, exec_fn.get(), engine.get(), 2, args));
+    JsValGuard ret(*ctx_, JS_Call(ctx_, exec_fn.get(), engine.get(), 2, args));
     if (ret.is_exception()) {
       return QPS_JS_ERR_EXECUTE;
     }

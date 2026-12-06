@@ -23,11 +23,11 @@ typedef struct {
   } u;
 } qps_style_t;
 
-void qps_style_init_color(qps_style_t *style, qps_color_t color);
-void qps_style_init_gradient(qps_style_t *style, const BLGradientCore *grad);
-void qps_style_init_pattern(qps_style_t *style, const BLPatternCore *pat);
-void qps_style_init_copy(qps_style_t *dst, const qps_style_t *src);
-void qps_style_destroy(qps_style_t *style);
+void qps_style_init_color(qps_style_t* style, qps_color_t color);
+void qps_style_init_gradient(qps_style_t* style, const BLGradientCore* grad);
+void qps_style_init_pattern(qps_style_t* style, const BLPatternCore* pat);
+void qps_style_init_copy(qps_style_t* dst, const qps_style_t* src);
+void qps_style_destroy(qps_style_t* style);
 
 #ifdef __cplusplus
 }

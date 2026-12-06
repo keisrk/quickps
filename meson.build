@@ -46,3 +46,28 @@ add_test_setup(
         'UBSAN_OPTIONS': 'halt_on_error=1:abort_on_error=1:print_stacktrace=1',
     },
 )
+
+clang_format = find_program('clang-format-20', 'clang-format', required: false)
+if clang_format.found()
+    python3 = find_program('python3')
+    format_script = files('scripts/format.py')
+    run_target(
+        'format',
+        command: [
+            python3,
+            format_script,
+            '--clang-format', clang_format,
+            '--root', meson.project_source_root(),
+        ],
+    )
+    run_target(
+        'format-check',
+        command: [
+            python3,
+            format_script,
+            '--clang-format', clang_format,
+            '--root', meson.project_source_root(),
+            '--check',
+        ],
+    )
+endif

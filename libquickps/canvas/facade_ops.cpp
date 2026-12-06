@@ -34,8 +34,8 @@ JsVal facade_c2d_create_image_data(JsCtx& ctx, int argc, const JsVal* argv) {
   }
 
   size_t length = static_cast<size_t>(w) * static_cast<size_t>(h) * 4u;
-  JsOwnedVal ta(
-      ctx, JsBackend::new_uint8c_typed_array(ctx, static_cast<int32_t>(length)));
+  JsOwnedVal ta(ctx, JsBackend::new_uint8c_typed_array(
+                         ctx, static_cast<int32_t>(length)));
   if (JsBackend::is_exception(ta.get())) {
     return JsBackend::exception_val();
   }

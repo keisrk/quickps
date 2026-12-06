@@ -5,13 +5,13 @@
 
 #include <libquickps/owned.hpp>
 
-static char *replace_str(char *old, const char *val) {
+static char* replace_str(char* old, const char* val) {
   free(old);
   return strdup(val ? val : "");
 }
 
-qps_image_t *qps_image_create(int width, int height) {
-  qps_image_t *img = (qps_image_t *)calloc(1, sizeof(qps_image_t));
+qps_image_t* qps_image_create(int width, int height) {
+  qps_image_t* img = (qps_image_t*)calloc(1, sizeof(qps_image_t));
   if (img == NULL) {
     return NULL;
   }
@@ -24,7 +24,7 @@ qps_image_t *qps_image_create(int width, int height) {
   return img;
 }
 
-void qps_image_destroy(qps_image_t *img) {
+void qps_image_destroy(qps_image_t* img) {
   if (img == NULL) {
     return;
   }
@@ -34,7 +34,7 @@ void qps_image_destroy(qps_image_t *img) {
   free(img);
 }
 
-bool qps_image_load_from_file(qps_image_t *img, const char *path) {
+bool qps_image_load_from_file(qps_image_t* img, const char* path) {
   if (img == NULL || path == NULL) {
     return false;
   }
@@ -44,15 +44,15 @@ bool qps_image_load_from_file(qps_image_t *img, const char *path) {
   return img->complete;
 }
 
-void qps_image_set_src(qps_image_t *img, const char *src) {
+void qps_image_set_src(qps_image_t* img, const char* src) {
   if (img == NULL) {
     return;
   }
   img->src = replace_str(img->src, src);
   if (strncmp(img->src, "data:", 5) == 0) {
-    const char *comma = strchr(img->src, ',');
+    const char* comma = strchr(img->src, ',');
     if (comma != NULL) {
-      const char *payload = comma + 1;
+      const char* payload = comma + 1;
       size_t dec_len = 0;
       qps::OwnedBuf<uint8_t> decoded(
           qps_base64_decode(payload, strlen(payload), &dec_len));
@@ -68,11 +68,11 @@ void qps_image_set_src(qps_image_t *img, const char *src) {
   }
 }
 
-const char *qps_image_get_src(const qps_image_t *img) {
+const char* qps_image_get_src(const qps_image_t* img) {
   return (img && img->src) ? img->src : "";
 }
 
-int qps_image_natural_width(const qps_image_t *img) {
+int qps_image_natural_width(const qps_image_t* img) {
   if (img == NULL) {
     return 0;
   }
@@ -83,7 +83,7 @@ int qps_image_natural_width(const qps_image_t *img) {
   return data.size.w;
 }
 
-int qps_image_natural_height(const qps_image_t *img) {
+int qps_image_natural_height(const qps_image_t* img) {
   if (img == NULL) {
     return 0;
   }
@@ -94,7 +94,7 @@ int qps_image_natural_height(const qps_image_t *img) {
   return data.size.h;
 }
 
-int qps_image_width(const qps_image_t *img) {
+int qps_image_width(const qps_image_t* img) {
   if (img == NULL) {
     return 0;
   }
@@ -104,13 +104,13 @@ int qps_image_width(const qps_image_t *img) {
   return qps_image_natural_width(img);
 }
 
-void qps_image_set_width(qps_image_t *img, int w) {
+void qps_image_set_width(qps_image_t* img, int w) {
   if (img != NULL) {
     img->width = w;
   }
 }
 
-int qps_image_height(const qps_image_t *img) {
+int qps_image_height(const qps_image_t* img) {
   if (img == NULL) {
     return 0;
   }
@@ -120,21 +120,21 @@ int qps_image_height(const qps_image_t *img) {
   return qps_image_natural_height(img);
 }
 
-void qps_image_set_height(qps_image_t *img, int h) {
+void qps_image_set_height(qps_image_t* img, int h) {
   if (img != NULL) {
     img->height = h;
   }
 }
 
-bool qps_image_complete(const qps_image_t *img) {
+bool qps_image_complete(const qps_image_t* img) {
   return img ? img->complete : false;
 }
 
-const char *qps_image_cross_origin(const qps_image_t *img) {
+const char* qps_image_cross_origin(const qps_image_t* img) {
   return (img && img->cross_origin) ? img->cross_origin : "";
 }
 
-void qps_image_set_cross_origin(qps_image_t *img, const char *co) {
+void qps_image_set_cross_origin(qps_image_t* img, const char* co) {
   if (img != NULL) {
     img->cross_origin = replace_str(img->cross_origin, co);
   }

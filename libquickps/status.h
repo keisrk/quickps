@@ -54,7 +54,7 @@ typedef enum {
   QPS_CLI_ERR_OUTPUT_WRITE = QPS_STATUS_BEGIN(QPS_SLOT_CLI) + 3,
 } qps_cli_err_t;
 
-const char *qps_status_name(qps_status_t status);
+const char* qps_status_name(qps_status_t status);
 
 #ifdef __cplusplus
 }

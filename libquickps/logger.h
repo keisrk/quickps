@@ -16,10 +16,10 @@ typedef enum {
 void qps_log_set_level(qps_log_level_t level);
 qps_log_level_t qps_log_get_level(void);
 
-void qps_log_debug(const char *fmt, ...);
-void qps_log_info(const char *fmt, ...);
-void qps_log_warn(const char *fmt, ...);
-void qps_log_error(const char *fmt, ...);
+void qps_log_debug(const char* fmt, ...);
+void qps_log_info(const char* fmt, ...);
+void qps_log_warn(const char* fmt, ...);
+void qps_log_error(const char* fmt, ...);
 
 #ifdef __cplusplus
 }

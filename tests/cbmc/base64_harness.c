@@ -11,9 +11,9 @@ static uint8_t nondet_uint8(void) { return 0x41; }
 static size_t nondet_size_t(void) { return 3; }
 #endif
 
-static void verify_heap_roundtrip(const uint8_t *input, size_t len) {
-  char *enc = NULL;
-  uint8_t *dec = NULL;
+static void verify_heap_roundtrip(const uint8_t* input, size_t len) {
+  char* enc = NULL;
+  uint8_t* dec = NULL;
 
   enc = qps_base64_encode(input, len);
   if (enc == NULL) {

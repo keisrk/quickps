@@ -52,17 +52,17 @@ typedef struct {
   char families[QPS_MAX_FONT_FAMILIES][QPS_MAX_FONT_NAME_LEN];
 } qps_parsed_font_spec_t;
 
-void qps_parsed_font_spec_init_default(qps_parsed_font_spec_t *spec);
+void qps_parsed_font_spec_init_default(qps_parsed_font_spec_t* spec);
 
-bool qps_try_parse_css_font(const char *input, size_t len,
-                            qps_parsed_font_spec_t *out);
-bool qps_try_parse_css_font_cstr(const char *input,
-                                 qps_parsed_font_spec_t *out);
+bool qps_try_parse_css_font(const char* input, size_t len,
+                            qps_parsed_font_spec_t* out);
+bool qps_try_parse_css_font_cstr(const char* input,
+                                 qps_parsed_font_spec_t* out);
 
-bool qps_try_parse_css_letter_spacing(const char *input, size_t len,
-                                      double font_size_px, double *out_px);
-bool qps_try_parse_css_letter_spacing_cstr(const char *input,
-                                           double font_size_px, double *out_px);
+bool qps_try_parse_css_letter_spacing(const char* input, size_t len,
+                                      double font_size_px, double* out_px);
+bool qps_try_parse_css_letter_spacing_cstr(const char* input,
+                                           double font_size_px, double* out_px);
 
 #ifdef __cplusplus
 }

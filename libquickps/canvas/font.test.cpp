@@ -70,7 +70,7 @@ TEST(FontParserTest, LetterSpacingUnits) {
 }
 
 TEST(FontRegistryTest, ResolvesByFamilyNameAndFallback) {
-  qps_font_registry_t *registry = qps_font_registry_get();
+  qps_font_registry_t* registry = qps_font_registry_get();
 
   qps_parsed_font_spec_t abeezee_spec;
   ASSERT_TRUE(qps_try_parse_css_font_cstr("32px ABeeZee", &abeezee_spec));

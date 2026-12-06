@@ -3,7 +3,7 @@
 #include <math.h>
 #include <string.h>
 
-void qps_parsed_font_spec_init_default(qps_parsed_font_spec_t *spec) {
+void qps_parsed_font_spec_init_default(qps_parsed_font_spec_t* spec) {
   memset(spec, 0, sizeof(*spec));
   spec->style = QPS_FONT_STYLE_NORMAL;
   spec->weight = QPS_FONT_WEIGHT_NORMAL;
@@ -20,7 +20,7 @@ static bool is_css_wide_keyword(qps_sv_t name) {
          qps_sv_eq_ci(name, "default");
 }
 
-static bool try_parse_font_stretch(qps_sv_t token, uint32_t *out) {
+static bool try_parse_font_stretch(qps_sv_t token, uint32_t* out) {
   if (qps_sv_eq_ci(token, "ultra-condensed")) {
     *out = QPS_FONT_STRETCH_ULTRA_CONDENSED;
     return true;
@@ -56,7 +56,7 @@ static bool try_parse_font_stretch(qps_sv_t token, uint32_t *out) {
   return false;
 }
 
-static bool try_parse_font_weight(qps_sv_t token, uint32_t *out) {
+static bool try_parse_font_weight(qps_sv_t token, uint32_t* out) {
   if (qps_sv_eq_ci(token, "bold") || qps_sv_eq_ci(token, "bolder")) {
     *out = QPS_FONT_WEIGHT_BOLD;
     return true;
@@ -74,7 +74,7 @@ static bool try_parse_font_weight(qps_sv_t token, uint32_t *out) {
   return false;
 }
 
-static bool try_parse_font_size_token(qps_sv_t token, float *out_px) {
+static bool try_parse_font_size_token(qps_sv_t token, float* out_px) {
   if (qps_sv_eq_ci(token, "xx-small")) {
     *out_px = 9.0f;
     return true;
@@ -168,7 +168,7 @@ static bool try_parse_font_size_token(qps_sv_t token, float *out_px) {
   return true;
 }
 
-static qps_sv_t next_space_delimited_token(qps_sv_t *rest) {
+static qps_sv_t next_space_delimited_token(qps_sv_t* rest) {
   *rest = qps_sv_trim(*rest);
   size_t i = 0;
   while (i < rest->len && !qps_is_css_space(rest->data[i])) {
@@ -181,7 +181,7 @@ static qps_sv_t next_space_delimited_token(qps_sv_t *rest) {
 }
 
 static bool parse_font_family_list(qps_sv_t input,
-                                   qps_parsed_font_spec_t *spec) {
+                                   qps_parsed_font_spec_t* spec) {
   input = qps_sv_trim(input);
   if (input.len == 0) {
     return false;
@@ -297,8 +297,8 @@ static bool parse_font_family_list(qps_sv_t input,
   return spec->family_count > 0;
 }
 
-bool qps_try_parse_css_font(const char *input, size_t len,
-                            qps_parsed_font_spec_t *out) {
+bool qps_try_parse_css_font(const char* input, size_t len,
+                            qps_parsed_font_spec_t* out) {
   if (input == NULL || out == NULL) {
     return false;
   }
@@ -412,16 +412,16 @@ bool qps_try_parse_css_font(const char *input, size_t len,
   return true;
 }
 
-bool qps_try_parse_css_font_cstr(const char *input,
-                                 qps_parsed_font_spec_t *out) {
+bool qps_try_parse_css_font_cstr(const char* input,
+                                 qps_parsed_font_spec_t* out) {
   if (input == NULL) {
     return false;
   }
   return qps_try_parse_css_font(input, strlen(input), out);
 }
 
-bool qps_try_parse_css_letter_spacing(const char *input, size_t len,
-                                      double font_size_px, double *out_px) {
+bool qps_try_parse_css_letter_spacing(const char* input, size_t len,
+                                      double font_size_px, double* out_px) {
   if (input == NULL || out_px == NULL) {
     return false;
   }
@@ -456,9 +456,9 @@ bool qps_try_parse_css_letter_spacing(const char *input, size_t len,
   return false;
 }
 
-bool qps_try_parse_css_letter_spacing_cstr(const char *input,
+bool qps_try_parse_css_letter_spacing_cstr(const char* input,
                                            double font_size_px,
-                                           double *out_px) {
+                                           double* out_px) {
   if (input == NULL) {
     return false;
   }

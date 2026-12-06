@@ -15,7 +15,7 @@ class E2eTest : public ::testing::Test {
   qps::QuickPs qps_;
 };
 
-const char *kSource = R"(
+const char* kSource = R"(
     var style = {
         fillColor: new Color(74, 21, 173),
         strokeColor: new Color(74, 21, 173),
@@ -35,7 +35,7 @@ const char *kSource = R"(
 TEST_F(E2eTest, AllTheWay) {
   qps::JsValGuard canvas(qps_.ctx());
   ASSERT_EQ(qps_.create_canvas(640, 480, canvas), QPS_OK);
-  qps_canvas_t *cvs = qps_js_get_canvas(&qps_.ctx(), canvas.get());
+  qps_canvas_t* cvs = qps_js_get_canvas(&qps_.ctx(), canvas.get());
   ASSERT_NE(cvs, nullptr);
 
   qps::JsValGuard scope(qps_.ctx());
@@ -69,7 +69,7 @@ TEST_F(E2eTest, ExportSvg) {
 }
 
 TEST_F(E2eTest, PointTextFillAndStroke) {
-  const char *kTextSource = R"(
+  const char* kTextSource = R"(
     var text = new PointText({
         point: [30, 100],
         content: 'QuickPS',
@@ -86,7 +86,7 @@ TEST_F(E2eTest, PointTextFillAndStroke) {
 
   qps::JsValGuard canvas(qps_.ctx());
   ASSERT_EQ(qps_.create_canvas(300, 150, canvas), QPS_OK);
-  qps_canvas_t *cvs = qps_js_get_canvas(&qps_.ctx(), canvas.get());
+  qps_canvas_t* cvs = qps_js_get_canvas(&qps_.ctx(), canvas.get());
   ASSERT_NE(cvs, nullptr);
 
   qps::JsValGuard scope(qps_.ctx());
@@ -97,7 +97,7 @@ TEST_F(E2eTest, PointTextFillAndStroke) {
 
   BLImageData data{};
   ASSERT_EQ(bl_image_get_data(qps_canvas_surface(cvs), &data), BL_SUCCESS);
-  const auto *pixels = static_cast<const uint32_t *>(data.pixel_data);
+  const auto* pixels = static_cast<const uint32_t*>(data.pixel_data);
   const auto stride = data.stride / sizeof(uint32_t);
 
   size_t red_stroke_pixels = 0;
@@ -120,7 +120,7 @@ TEST_F(E2eTest, PointTextFillAndStroke) {
 }
 
 TEST_F(E2eTest, RasterCreationAndPixelManipulation) {
-  const char *kRasterSource = R"(
+  const char* kRasterSource = R"(
     var raster = new Raster(new Size(20, 20));
     raster.position = new Point(10, 10);
     raster.setPixel(5, 5, new Color(1, 0, 0));
@@ -140,7 +140,7 @@ TEST_F(E2eTest, RasterCreationAndPixelManipulation) {
 }
 
 TEST_F(E2eTest, RasterFromDataUrl) {
-  const char *kRasterDataUrlSource = R"(
+  const char* kRasterDataUrlSource = R"(
     var c = createCanvas(4, 4);
     var ctx = c.getContext('2d');
     ctx.fillStyle = '#00ff00';
@@ -165,7 +165,7 @@ TEST_F(E2eTest, RasterFromDataUrl) {
 }
 
 static std::filesystem::path FindSmileyPngPath() {
-  if (const char *src_root = std::getenv("MESON_SOURCE_ROOT")) {
+  if (const char* src_root = std::getenv("MESON_SOURCE_ROOT")) {
     auto p = std::filesystem::path(src_root) / "examples" / "smiley.png";
     if (std::filesystem::exists(p)) {
       return std::filesystem::canonical(p);
@@ -176,7 +176,7 @@ static std::filesystem::path FindSmileyPngPath() {
       "examples/smiley.png",
       "../examples/smiley.png",
   };
-  for (const auto &p : candidates) {
+  for (const auto& p : candidates) {
     if (std::filesystem::exists(p)) {
       return std::filesystem::canonical(p);
     }

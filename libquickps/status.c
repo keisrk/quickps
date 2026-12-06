@@ -1,7 +1,7 @@
 #include <libquickps/canvas/status.h>
 #include <libquickps/status.h>
 
-const char *qps_status_name(qps_status_t status) {
+const char* qps_status_name(qps_status_t status) {
   switch (status) {
     case QPS_OK:
       return "QPS_OK";

@@ -31,29 +31,29 @@ class CanvasRenderingContext2dTest : public ::testing::Test {
     JS_FreeRuntime(rt_);
   }
 
-  JSValue Eval(const char *code) {
+  JSValue Eval(const char* code) {
     JSValue val =
         JS_Eval(ctx_, code, std::strlen(code), "<test>", JS_EVAL_TYPE_GLOBAL);
     return val;
   }
 
-  JSRuntime *rt_ = nullptr;
-  JSContext *ctx_ = nullptr;
+  JSRuntime* rt_ = nullptr;
+  JSContext* ctx_ = nullptr;
 };
 
 TEST_F(CanvasRenderingContext2dTest, Blend2dApi) {
-  qps_canvas_t *canvas = qps_canvas_create(600, 480);
+  qps_canvas_t* canvas = qps_canvas_create(600, 480);
   ASSERT_NE(canvas, nullptr);
-  qps_context_t *ctx = qps_context_create(canvas);
+  qps_context_t* ctx = qps_context_create(canvas);
   ASSERT_NE(ctx, nullptr);
   qps_context_destroy(ctx);
   qps_canvas_destroy(canvas);
 }
 
 TEST_F(CanvasRenderingContext2dTest, ClipShim) {
-  qps_canvas_t *canvas = qps_canvas_create(100, 100);
+  qps_canvas_t* canvas = qps_canvas_create(100, 100);
   ASSERT_NE(canvas, nullptr);
-  qps_context_t *ctx = qps_context_create(canvas);
+  qps_context_t* ctx = qps_context_create(canvas);
   ASSERT_NE(ctx, nullptr);
 
   ASSERT_TRUE(qps_context_save(ctx));
@@ -71,7 +71,7 @@ TEST_F(CanvasRenderingContext2dTest, ClipShim) {
 
   BLImageData data{};
   ASSERT_EQ(bl_image_get_data(qps_canvas_surface(canvas), &data), BL_SUCCESS);
-  const auto *pixels = static_cast<const uint32_t *>(data.pixel_data);
+  const auto* pixels = static_cast<const uint32_t*>(data.pixel_data);
   const auto stride = data.stride / sizeof(uint32_t);
 
   EXPECT_EQ(pixels[50 * stride + 50], 0xFFFF0000U);
@@ -81,7 +81,7 @@ TEST_F(CanvasRenderingContext2dTest, ClipShim) {
   qps_context_set_fill_color(ctx, green);
   qps_context_fill_rect(ctx, 0, 0, 20, 20);
   ASSERT_EQ(bl_image_get_data(qps_canvas_surface(canvas), &data), BL_SUCCESS);
-  pixels = static_cast<const uint32_t *>(data.pixel_data);
+  pixels = static_cast<const uint32_t*>(data.pixel_data);
   EXPECT_EQ(pixels[10 * stride + 10], 0xFF00FF00U);
 
   qps_context_destroy(ctx);
@@ -266,7 +266,7 @@ TEST_F(CanvasRenderingContext2dTest, ImageAndDrawImageAndToDataURL) {
 TEST_F(CanvasRenderingContext2dTest, SmileyImageFileLoadAndDraw) {
   std::filesystem::path smiley_path("examples/smiley.png");
   if (!std::filesystem::exists(smiley_path)) {
-    if (const char *src_root = std::getenv("MESON_SOURCE_ROOT")) {
+    if (const char* src_root = std::getenv("MESON_SOURCE_ROOT")) {
       smiley_path = std::filesystem::path(src_root) / "examples" / "smiley.png";
     } else {
       smiley_path = "../../examples/smiley.png";

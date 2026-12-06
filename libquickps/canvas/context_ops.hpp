@@ -8,9 +8,10 @@ namespace qps {
 
 static const int kMaxCanvasDim = 16384;
 
-QPS_NODISCARD qps_status_t context_get_image_data(
-    RenderCtxHandle& ctx, int sx, int sy, int sw, int sh,
-    OwnedBuf<uint8_t>& out_pixels, size_t& out_len);
+QPS_NODISCARD qps_status_t context_get_image_data(RenderCtxHandle& ctx, int sx,
+                                                  int sy, int sw, int sh,
+                                                  OwnedBuf<uint8_t>& out_pixels,
+                                                  size_t& out_len);
 void context_put_image_data(RenderCtxHandle& ctx, const PixelData& data, int dx,
                             int dy, const RectI& dirty_rect);
 void context_set_line_dash(RenderCtxHandle& ctx, const double* segments,

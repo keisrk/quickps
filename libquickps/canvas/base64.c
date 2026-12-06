@@ -14,7 +14,7 @@ size_t qps_base64_encoded_len(size_t input_len) {
   return ((input_len + 2u) / 3u) * 4u;
 }
 
-size_t qps_base64_encode_buf(const uint8_t *data, size_t len, char *out,
+size_t qps_base64_encode_buf(const uint8_t* data, size_t len, char* out,
                              size_t out_cap) {
   if (out == NULL || out_cap == 0) {
     return 0;
@@ -53,7 +53,7 @@ size_t qps_base64_encode_buf(const uint8_t *data, size_t len, char *out,
   return o;
 }
 
-char *qps_base64_encode(const uint8_t *data, size_t len) {
+char* qps_base64_encode(const uint8_t* data, size_t len) {
   size_t enc_len = qps_base64_encoded_len(len);
   if (len > 0 && enc_len == 0) {
     return NULL;
@@ -61,7 +61,7 @@ char *qps_base64_encode(const uint8_t *data, size_t len) {
   if (enc_len == SIZE_MAX) {
     return NULL;
   }
-  char *out = (char *)malloc(enc_len + 1u);
+  char* out = (char*)malloc(enc_len + 1u);
   if (out == NULL) {
     return NULL;
   }
@@ -88,7 +88,7 @@ static int base64_char_value(unsigned char c) {
   return -1;
 }
 
-size_t qps_base64_decode_buf(const char *in, size_t in_len, uint8_t *out,
+size_t qps_base64_decode_buf(const char* in, size_t in_len, uint8_t* out,
                              size_t out_cap) {
   if (in == NULL || out == NULL || in_len == 0 || out_cap == 0) {
     return 0;
@@ -120,7 +120,7 @@ size_t qps_base64_decode_buf(const char *in, size_t in_len, uint8_t *out,
   return o;
 }
 
-uint8_t *qps_base64_decode(const char *in, size_t in_len, size_t *out_len) {
+uint8_t* qps_base64_decode(const char* in, size_t in_len, size_t* out_len) {
   if (out_len != NULL) {
     *out_len = 0;
   }
@@ -128,7 +128,7 @@ uint8_t *qps_base64_decode(const char *in, size_t in_len, size_t *out_len) {
     return NULL;
   }
   size_t max_out = (in_len / 4u) * 3u + 3u;
-  uint8_t *out = (uint8_t *)malloc(max_out);
+  uint8_t* out = (uint8_t*)malloc(max_out);
   if (out == NULL) {
     return NULL;
   }

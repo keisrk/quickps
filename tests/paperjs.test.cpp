@@ -27,29 +27,29 @@ class PaperJsTest : public ::testing::Test {
     JS_FreeContext(ctx_);
     JS_FreeRuntime(rt_);
   }
-  JSRuntime *rt_ = nullptr;
-  JSContext *ctx_ = nullptr;
+  JSRuntime* rt_ = nullptr;
+  JSContext* ctx_ = nullptr;
 };
 
 TEST_F(PaperJsTest, PaperJsGetByteCode) {
   size_t len = 0;
-  const uint8_t *buf = paper_get_bytecode(&len);
+  const uint8_t* buf = paper_get_bytecode(&len);
   EXPECT_NE(buf, nullptr);
   EXPECT_GT(len, 0U);
 }
 
 TEST_F(PaperJsTest, LoadByteCode) {
   size_t len = 0;
-  const uint8_t *buf = paper_get_bytecode(&len);
+  const uint8_t* buf = paper_get_bytecode(&len);
   JSValue mod = JS_ReadObject(ctx_, buf, len, JS_READ_OBJ_BYTECODE);
   ASSERT_FALSE(JS_IsException(mod));
   EXPECT_EQ(JS_VALUE_GET_TAG(mod), JS_TAG_MODULE);
   ASSERT_EQ(JS_ResolveModule(ctx_, mod), 0);
 
-  auto *m = static_cast<JSModuleDef *>(JS_VALUE_GET_PTR(mod));
+  auto* m = static_cast<JSModuleDef*>(JS_VALUE_GET_PTR(mod));
   ASSERT_NE(m, nullptr);
   JSAtom name_atom = JS_GetModuleName(ctx_, m);
-  const char *name = JS_AtomToCString(ctx_, name_atom);
+  const char* name = JS_AtomToCString(ctx_, name_atom);
   EXPECT_STREQ(name, "paper-full.js");
   JS_FreeCString(ctx_, name);
   JS_FreeAtom(ctx_, name_atom);
@@ -62,10 +62,10 @@ TEST_F(PaperJsTest, LoadByteCode) {
 
 TEST_F(PaperJsTest, PaperScopeAndPaperScript) {
   size_t len = 0;
-  const uint8_t *buf = paper_get_bytecode(&len);
+  const uint8_t* buf = paper_get_bytecode(&len);
   JSValue mod = JS_ReadObject(ctx_, buf, len, JS_READ_OBJ_BYTECODE);
   ASSERT_EQ(JS_ResolveModule(ctx_, mod), 0);
-  auto *m = static_cast<JSModuleDef *>(JS_VALUE_GET_PTR(mod));
+  auto* m = static_cast<JSModuleDef*>(JS_VALUE_GET_PTR(mod));
   JSValue eval_ret = JS_EvalFunction(ctx_, mod);
   ASSERT_FALSE(JS_IsException(eval_ret));
   JS_FreeValue(ctx_, eval_ret);

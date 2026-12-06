@@ -19,7 +19,7 @@ static int hex_digit_value(char c) {
   return -1;
 }
 
-static bool parse_hex(qps_sv_t hex, qps_color_t *out) {
+static bool parse_hex(qps_sv_t hex, qps_color_t* out) {
   if (hex.len != 3 && hex.len != 4 && hex.len != 6 && hex.len != 8) {
     return false;
   }
@@ -62,7 +62,7 @@ typedef struct {
   qps_sv_t unit;
 } parsed_number_t;
 
-static bool parse_number_and_unit(qps_sv_t token, parsed_number_t *out) {
+static bool parse_number_and_unit(qps_sv_t token, parsed_number_t* out) {
   token = qps_sv_trim(token);
   if (token.len == 0) {
     return false;
@@ -92,7 +92,7 @@ typedef struct {
   size_t count;
 } arg_list_t;
 
-static bool split_function_args(qps_sv_t body, arg_list_t *out) {
+static bool split_function_args(qps_sv_t body, arg_list_t* out) {
   body = qps_sv_trim(body);
   if (body.len == 0) {
     return false;
@@ -164,7 +164,7 @@ static bool split_function_args(qps_sv_t body, arg_list_t *out) {
   return out->count == 3 || out->count == 4;
 }
 
-static bool parse_alpha(qps_sv_t token, float *out_alpha) {
+static bool parse_alpha(qps_sv_t token, float* out_alpha) {
   parsed_number_t p;
   if (!parse_number_and_unit(token, &p)) {
     return false;
@@ -180,7 +180,7 @@ static bool parse_alpha(qps_sv_t token, float *out_alpha) {
   return false;
 }
 
-static bool parse_rgb_args(qps_sv_t body, qps_color_t *out) {
+static bool parse_rgb_args(qps_sv_t body, qps_color_t* out) {
   arg_list_t args;
   if (!split_function_args(body, &args)) {
     return false;
@@ -223,7 +223,7 @@ static bool parse_rgb_args(qps_sv_t body, qps_color_t *out) {
   return true;
 }
 
-static bool parse_hue_degrees(qps_sv_t token, float *out_deg) {
+static bool parse_hue_degrees(qps_sv_t token, float* out_deg) {
   parsed_number_t p;
   if (!parse_number_and_unit(token, &p)) {
     return false;
@@ -247,7 +247,7 @@ static bool parse_hue_degrees(qps_sv_t token, float *out_deg) {
   return false;
 }
 
-static bool parse_percentage(qps_sv_t token, float *out_pct) {
+static bool parse_percentage(qps_sv_t token, float* out_pct) {
   parsed_number_t p;
   if (!parse_number_and_unit(token, &p) || p.unit.len != 1 ||
       p.unit.data[0] != '%') {
@@ -284,7 +284,7 @@ static qps_color_t color_from_hsla(float hue, float saturation, float lightness,
 }
 
 typedef struct {
-  const char *name;
+  const char* name;
   uint32_t rgba;
 } named_color_t;
 
@@ -440,7 +440,7 @@ static const named_color_t kNamedColors[149] = {
     {"yellowgreen", 0x9ACD32FFu},
 };
 
-static bool parse_named_color(qps_sv_t sv, qps_color_t *out) {
+static bool parse_named_color(qps_sv_t sv, qps_color_t* out) {
   enum { MAX_NAME_LEN = 20 };
   if (sv.len == 0 || sv.len > MAX_NAME_LEN) {
     return false;
@@ -484,7 +484,7 @@ bool qps_color_eq(qps_color_t lhs, qps_color_t rhs) {
          fabsf(lhs.a - rhs.a) < QPS_COLOR_EPSILON;
 }
 
-bool qps_color_try_parse(const char *str, size_t len, qps_color_t *out) {
+bool qps_color_try_parse(const char* str, size_t len, qps_color_t* out) {
   if (str == NULL || out == NULL) {
     return false;
   }
@@ -532,14 +532,14 @@ bool qps_color_try_parse(const char *str, size_t len, qps_color_t *out) {
   return parse_named_color(sv, out);
 }
 
-bool qps_color_try_parse_cstr(const char *str, qps_color_t *out) {
+bool qps_color_try_parse_cstr(const char* str, qps_color_t* out) {
   if (str == NULL) {
     return false;
   }
   return qps_color_try_parse(str, strlen(str), out);
 }
 
-qps_color_t qps_color_from_string(const char *str) {
+qps_color_t qps_color_from_string(const char* str) {
   qps_color_t c;
   if (qps_color_try_parse_cstr(str, &c)) {
     return c;

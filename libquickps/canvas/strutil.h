@@ -7,7 +7,7 @@
 #include <stdint.h>
 
 typedef struct {
-  const char *data;
+  const char* data;
   size_t len;
 } qps_sv_t;
 
@@ -35,7 +35,7 @@ static inline qps_sv_t qps_sv_trim(qps_sv_t sv) {
   return sv;
 }
 
-static inline bool qps_sv_eq_ci(qps_sv_t a, const char *lit) {
+static inline bool qps_sv_eq_ci(qps_sv_t a, const char* lit) {
   size_t i = 0;
   while (i < a.len && lit[i] != '\0') {
     if (qps_tolower_ascii(a.data[i]) != qps_tolower_ascii(lit[i])) {
@@ -59,8 +59,8 @@ static inline size_t qps_sv_find_char(qps_sv_t sv, char ch) {
  * Parses [+|-]digits[.digits][e|E[+|-]digits] (no leading whitespace).
  * Sets *out_val and *out_consumed. Returns true iff a finite number was parsed.
  */
-static inline bool qps_sv_parse_double_prefix(qps_sv_t sv, double *out_val,
-                                              size_t *out_consumed) {
+static inline bool qps_sv_parse_double_prefix(qps_sv_t sv, double* out_val,
+                                              size_t* out_consumed) {
   size_t i = 0;
   if (sv.len == 0) {
     return false;
@@ -157,7 +157,7 @@ static inline bool qps_sv_parse_double_prefix(qps_sv_t sv, double *out_val,
   return true;
 }
 
-static inline bool qps_sv_parse_u32_exact(qps_sv_t sv, uint32_t *out_val) {
+static inline bool qps_sv_parse_u32_exact(qps_sv_t sv, uint32_t* out_val) {
   if (sv.len == 0) {
     return false;
   }

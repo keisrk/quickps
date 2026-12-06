@@ -34,20 +34,20 @@ static uint32_t color_to_rgba32(qps_color_t c) {
 
 /* --- CanvasStyle --- */
 
-static void style_finalizer(JSRuntime *rt, JSValue val) {
+static void style_finalizer(JSRuntime* rt, JSValue val) {
   (void)rt;
-  qps_style_t *style = (qps_style_t *)JS_GetOpaque(val, g_style_class_id);
+  qps_style_t* style = (qps_style_t*)JS_GetOpaque(val, g_style_class_id);
   if (style != NULL) {
     qps_style_destroy(style);
     free(style);
   }
 }
 
-static void ensure_style_class(JSContext *ctx) {
+static void ensure_style_class(JSContext* ctx) {
   if (g_style_class_id == 0) {
     JS_NewClassID(&g_style_class_id);
   }
-  JSRuntime *rt = JS_GetRuntime(ctx);
+  JSRuntime* rt = JS_GetRuntime(ctx);
   if (!JS_IsRegisteredClass(rt, g_style_class_id)) {
     JSClassDef def = {};
     def.class_name = "CanvasStyle";
@@ -56,13 +56,13 @@ static void ensure_style_class(JSContext *ctx) {
   }
 }
 
-static JSValue js_style_add_color_stop(JSContext *ctx, JSValueConst this_val,
-                                       int argc, JSValueConst *argv) {
+static JSValue js_style_add_color_stop(JSContext* ctx, JSValueConst this_val,
+                                       int argc, JSValueConst* argv) {
   if (argc < 2) {
     return JS_ThrowTypeError(ctx, "addColorStop requires 2 arguments");
   }
-  qps_style_t *style =
-      (qps_style_t *)JS_GetOpaque2(ctx, this_val, g_style_class_id);
+  qps_style_t* style =
+      (qps_style_t*)JS_GetOpaque2(ctx, this_val, g_style_class_id);
   if (style == NULL) {
     return JS_EXCEPTION;
   }
@@ -86,9 +86,9 @@ static JSValue js_style_add_color_stop(JSContext *ctx, JSValueConst this_val,
   return JS_UNDEFINED;
 }
 
-static JSValue create_style_js_object(JSContext *ctx, const qps_style_t *src) {
+static JSValue create_style_js_object(JSContext* ctx, const qps_style_t* src) {
   ensure_style_class(ctx);
-  qps_style_t *style = (qps_style_t *)calloc(1, sizeof(qps_style_t));
+  qps_style_t* style = (qps_style_t*)calloc(1, sizeof(qps_style_t));
   if (style == NULL) {
     return JS_ThrowOutOfMemory(ctx);
   }
@@ -109,7 +109,7 @@ static JSValue create_style_js_object(JSContext *ctx, const qps_style_t *src) {
   return obj;
 }
 
-static JSValue style_to_js_value(JSContext *ctx, const qps_style_t *style) {
+static JSValue style_to_js_value(JSContext* ctx, const qps_style_t* style) {
   if (style->kind == QPS_STYLE_COLOR) {
     uint32_t rgba32 = color_to_rgba32(style->u.color);
     uint32_t a = (rgba32 >> 24) & 0xFFu;
@@ -130,16 +130,16 @@ static JSValue style_to_js_value(JSContext *ctx, const qps_style_t *style) {
 
 /* --- Image JS class --- */
 
-static void image_finalizer(JSRuntime *rt, JSValue val) {
+static void image_finalizer(JSRuntime* rt, JSValue val) {
   (void)rt;
-  qps_image_t *img = (qps_image_t *)JS_GetOpaque(val, g_image_class_id);
+  qps_image_t* img = (qps_image_t*)JS_GetOpaque(val, g_image_class_id);
   if (img != NULL) {
     qps_image_destroy(img);
   }
 }
 
-static JSValue js_image_ctor(JSContext *ctx, JSValueConst new_target, int argc,
-                             JSValueConst *argv) {
+static JSValue js_image_ctor(JSContext* ctx, JSValueConst new_target, int argc,
+                             JSValueConst* argv) {
   int32_t w = 0, h = 0;
   if (argc >= 1 && JS_ToInt32(ctx, &w, argv[0]) != 0) return JS_EXCEPTION;
   if (argc >= 2 && JS_ToInt32(ctx, &h, argv[1]) != 0) return JS_EXCEPTION;
@@ -150,7 +150,7 @@ static JSValue js_image_ctor(JSContext *ctx, JSValueConst new_target, int argc,
   JS_FreeValue(ctx, proto);
   if (JS_IsException(obj)) return JS_EXCEPTION;
 
-  qps_image_t *img = qps_image_create(w, h);
+  qps_image_t* img = qps_image_create(w, h);
   if (img == NULL) {
     JS_FreeValue(ctx, obj);
     return JS_ThrowOutOfMemory(ctx);
@@ -159,36 +159,36 @@ static JSValue js_image_ctor(JSContext *ctx, JSValueConst new_target, int argc,
   return obj;
 }
 
-static JSValue js_image_get_src(JSContext *ctx, JSValueConst this_val) {
-  qps_image_t *img =
-      (qps_image_t *)JS_GetOpaque2(ctx, this_val, g_image_class_id);
+static JSValue js_image_get_src(JSContext* ctx, JSValueConst this_val) {
+  qps_image_t* img =
+      (qps_image_t*)JS_GetOpaque2(ctx, this_val, g_image_class_id);
   if (!img) return JS_EXCEPTION;
   return JS_NewString(ctx, qps_image_get_src(img));
 }
 
-static JSValue js_image_set_src(JSContext *ctx, JSValueConst this_val,
+static JSValue js_image_set_src(JSContext* ctx, JSValueConst this_val,
                                 JSValueConst val) {
-  qps_image_t *img =
-      (qps_image_t *)JS_GetOpaque2(ctx, this_val, g_image_class_id);
+  qps_image_t* img =
+      (qps_image_t*)JS_GetOpaque2(ctx, this_val, g_image_class_id);
   if (!img) return JS_EXCEPTION;
-  const char *s = JS_ToCString(ctx, val);
+  const char* s = JS_ToCString(ctx, val);
   if (!s) return JS_EXCEPTION;
   qps_image_set_src(img, s);
   JS_FreeCString(ctx, s);
   return JS_UNDEFINED;
 }
 
-static JSValue js_image_get_width(JSContext *ctx, JSValueConst this_val) {
-  qps_image_t *img =
-      (qps_image_t *)JS_GetOpaque2(ctx, this_val, g_image_class_id);
+static JSValue js_image_get_width(JSContext* ctx, JSValueConst this_val) {
+  qps_image_t* img =
+      (qps_image_t*)JS_GetOpaque2(ctx, this_val, g_image_class_id);
   if (!img) return JS_EXCEPTION;
   return JS_NewInt32(ctx, qps_image_width(img));
 }
 
-static JSValue js_image_set_width(JSContext *ctx, JSValueConst this_val,
+static JSValue js_image_set_width(JSContext* ctx, JSValueConst this_val,
                                   JSValueConst val) {
-  qps_image_t *img =
-      (qps_image_t *)JS_GetOpaque2(ctx, this_val, g_image_class_id);
+  qps_image_t* img =
+      (qps_image_t*)JS_GetOpaque2(ctx, this_val, g_image_class_id);
   if (!img) return JS_EXCEPTION;
   int32_t w = 0;
   if (JS_ToInt32(ctx, &w, val) != 0) return JS_EXCEPTION;
@@ -196,17 +196,17 @@ static JSValue js_image_set_width(JSContext *ctx, JSValueConst this_val,
   return JS_UNDEFINED;
 }
 
-static JSValue js_image_get_height(JSContext *ctx, JSValueConst this_val) {
-  qps_image_t *img =
-      (qps_image_t *)JS_GetOpaque2(ctx, this_val, g_image_class_id);
+static JSValue js_image_get_height(JSContext* ctx, JSValueConst this_val) {
+  qps_image_t* img =
+      (qps_image_t*)JS_GetOpaque2(ctx, this_val, g_image_class_id);
   if (!img) return JS_EXCEPTION;
   return JS_NewInt32(ctx, qps_image_height(img));
 }
 
-static JSValue js_image_set_height(JSContext *ctx, JSValueConst this_val,
+static JSValue js_image_set_height(JSContext* ctx, JSValueConst this_val,
                                    JSValueConst val) {
-  qps_image_t *img =
-      (qps_image_t *)JS_GetOpaque2(ctx, this_val, g_image_class_id);
+  qps_image_t* img =
+      (qps_image_t*)JS_GetOpaque2(ctx, this_val, g_image_class_id);
   if (!img) return JS_EXCEPTION;
   int32_t h = 0;
   if (JS_ToInt32(ctx, &h, val) != 0) return JS_EXCEPTION;
@@ -214,52 +214,52 @@ static JSValue js_image_set_height(JSContext *ctx, JSValueConst this_val,
   return JS_UNDEFINED;
 }
 
-static JSValue js_image_get_natural_width(JSContext *ctx,
+static JSValue js_image_get_natural_width(JSContext* ctx,
                                           JSValueConst this_val) {
-  qps_image_t *img =
-      (qps_image_t *)JS_GetOpaque2(ctx, this_val, g_image_class_id);
+  qps_image_t* img =
+      (qps_image_t*)JS_GetOpaque2(ctx, this_val, g_image_class_id);
   if (!img) return JS_EXCEPTION;
   return JS_NewInt32(ctx, qps_image_natural_width(img));
 }
 
-static JSValue js_image_get_natural_height(JSContext *ctx,
+static JSValue js_image_get_natural_height(JSContext* ctx,
                                            JSValueConst this_val) {
-  qps_image_t *img =
-      (qps_image_t *)JS_GetOpaque2(ctx, this_val, g_image_class_id);
+  qps_image_t* img =
+      (qps_image_t*)JS_GetOpaque2(ctx, this_val, g_image_class_id);
   if (!img) return JS_EXCEPTION;
   return JS_NewInt32(ctx, qps_image_natural_height(img));
 }
 
-static JSValue js_image_get_complete(JSContext *ctx, JSValueConst this_val) {
-  qps_image_t *img =
-      (qps_image_t *)JS_GetOpaque2(ctx, this_val, g_image_class_id);
+static JSValue js_image_get_complete(JSContext* ctx, JSValueConst this_val) {
+  qps_image_t* img =
+      (qps_image_t*)JS_GetOpaque2(ctx, this_val, g_image_class_id);
   if (!img) return JS_EXCEPTION;
   return JS_NewBool(ctx, qps_image_complete(img));
 }
 
-static JSValue js_image_get_cross_origin(JSContext *ctx,
+static JSValue js_image_get_cross_origin(JSContext* ctx,
                                          JSValueConst this_val) {
-  qps_image_t *img =
-      (qps_image_t *)JS_GetOpaque2(ctx, this_val, g_image_class_id);
+  qps_image_t* img =
+      (qps_image_t*)JS_GetOpaque2(ctx, this_val, g_image_class_id);
   if (!img) return JS_EXCEPTION;
   return JS_NewString(ctx, qps_image_cross_origin(img));
 }
 
-static JSValue js_image_set_cross_origin(JSContext *ctx, JSValueConst this_val,
+static JSValue js_image_set_cross_origin(JSContext* ctx, JSValueConst this_val,
                                          JSValueConst val) {
-  qps_image_t *img =
-      (qps_image_t *)JS_GetOpaque2(ctx, this_val, g_image_class_id);
+  qps_image_t* img =
+      (qps_image_t*)JS_GetOpaque2(ctx, this_val, g_image_class_id);
   if (!img) return JS_EXCEPTION;
-  const char *s = JS_ToCString(ctx, val);
+  const char* s = JS_ToCString(ctx, val);
   if (!s) return JS_EXCEPTION;
   qps_image_set_cross_origin(img, s);
   JS_FreeCString(ctx, s);
   return JS_UNDEFINED;
 }
 
-static JSValue js_image_add_event_listener(JSContext *ctx,
+static JSValue js_image_add_event_listener(JSContext* ctx,
                                            JSValueConst this_val, int argc,
-                                           JSValueConst *argv) {
+                                           JSValueConst* argv) {
   (void)ctx;
   (void)this_val;
   (void)argc;
@@ -267,13 +267,13 @@ static JSValue js_image_add_event_listener(JSContext *ctx,
   return JS_UNDEFINED;
 }
 
-static JSValue js_image_load(JSContext *ctx, JSValueConst this_val, int argc,
-                             JSValueConst *argv) {
-  qps_image_t *img =
-      (qps_image_t *)JS_GetOpaque2(ctx, this_val, g_image_class_id);
+static JSValue js_image_load(JSContext* ctx, JSValueConst this_val, int argc,
+                             JSValueConst* argv) {
+  qps_image_t* img =
+      (qps_image_t*)JS_GetOpaque2(ctx, this_val, g_image_class_id);
   if (!img) return JS_EXCEPTION;
   if (argc < 1) return JS_NewBool(ctx, 0);
-  const char *path = JS_ToCString(ctx, argv[0]);
+  const char* path = JS_ToCString(ctx, argv[0]);
   if (!path) return JS_EXCEPTION;
   bool ok = qps_image_load_from_file(img, path);
   JS_FreeCString(ctx, path);
@@ -293,11 +293,11 @@ static const JSCFunctionListEntry kImageProtoFuncs[] = {
     JS_CFUNC_DEF("load", 1, js_image_load),
 };
 
-JSValue qps_register_image_class(JSContext *ctx) {
+JSValue qps_register_image_class(JSContext* ctx) {
   if (g_image_class_id == 0) {
     JS_NewClassID(&g_image_class_id);
   }
-  JSRuntime *rt = JS_GetRuntime(ctx);
+  JSRuntime* rt = JS_GetRuntime(ctx);
   if (!JS_IsRegisteredClass(rt, g_image_class_id)) {
     JSClassDef def = {};
     def.class_name = "Image";
@@ -322,21 +322,21 @@ JSValue qps_register_image_class(JSContext *ctx) {
 
 /* --- Context2D JS class --- */
 
-static void context2d_finalizer(JSRuntime *rt, JSValue val) {
+static void context2d_finalizer(JSRuntime* rt, JSValue val) {
   (void)rt;
-  qps_context_t *c2d = (qps_context_t *)JS_GetOpaque(val, g_context2d_class_id);
+  qps_context_t* c2d = (qps_context_t*)JS_GetOpaque(val, g_context2d_class_id);
   if (c2d != NULL) {
     qps_context_destroy(c2d);
   }
 }
 
-static JSValue js_c2d_ctor(JSContext *ctx, JSValueConst new_target, int argc,
-                           JSValueConst *argv) {
+static JSValue js_c2d_ctor(JSContext* ctx, JSValueConst new_target, int argc,
+                           JSValueConst* argv) {
   if (argc != 1) {
     return JS_ThrowTypeError(ctx,
                              "CanvasRenderingContext2D requires 1 argument");
   }
-  qps_canvas_t *canvas = qps_js_get_canvas(ctx, argv[0]);
+  qps_canvas_t* canvas = qps_js_get_canvas(ctx, argv[0]);
   if (canvas == NULL) {
     return JS_ThrowTypeError(ctx, "Expected HTMLCanvasElement");
   }
@@ -346,7 +346,7 @@ static JSValue js_c2d_ctor(JSContext *ctx, JSValueConst new_target, int argc,
   JS_FreeValue(ctx, proto);
   if (JS_IsException(obj)) return JS_EXCEPTION;
 
-  qps_context_t *c2d = qps_context_create(canvas);
+  qps_context_t* c2d = qps_context_create(canvas);
   if (c2d == NULL) {
     JS_FreeValue(ctx, obj);
     return JS_ThrowOutOfMemory(ctx);
@@ -355,12 +355,12 @@ static JSValue js_c2d_ctor(JSContext *ctx, JSValueConst new_target, int argc,
   return obj;
 }
 
-#define GET_C2D()                                                          \
-  qps_context_t *c2d =                                                     \
-      (qps_context_t *)JS_GetOpaque2(ctx, this_val, g_context2d_class_id); \
+#define GET_C2D()                                                         \
+  qps_context_t* c2d =                                                    \
+      (qps_context_t*)JS_GetOpaque2(ctx, this_val, g_context2d_class_id); \
   if (!c2d) return JS_EXCEPTION
 
-static JSValue js_c2d_get_fill_style(JSContext *ctx, JSValueConst this_val) {
+static JSValue js_c2d_get_fill_style(JSContext* ctx, JSValueConst this_val) {
   GET_C2D();
   qps_style_t style;
   qps_context_get_fill_style(c2d, &style);
@@ -369,11 +369,11 @@ static JSValue js_c2d_get_fill_style(JSContext *ctx, JSValueConst this_val) {
   return ret;
 }
 
-static JSValue js_c2d_set_fill_style(JSContext *ctx, JSValueConst this_val,
+static JSValue js_c2d_set_fill_style(JSContext* ctx, JSValueConst this_val,
                                      JSValueConst val) {
   GET_C2D();
   if (JS_IsString(val)) {
-    const char *s = JS_ToCString(ctx, val);
+    const char* s = JS_ToCString(ctx, val);
     if (s != NULL) {
       qps_color_t color;
       if (qps_color_try_parse_cstr(s, &color)) {
@@ -383,7 +383,7 @@ static JSValue js_c2d_set_fill_style(JSContext *ctx, JSValueConst this_val,
     }
   } else if (JS_IsObject(val)) {
     ensure_style_class(ctx);
-    qps_style_t *style = (qps_style_t *)JS_GetOpaque(val, g_style_class_id);
+    qps_style_t* style = (qps_style_t*)JS_GetOpaque(val, g_style_class_id);
     if (style != NULL) {
       qps_context_set_fill_style(c2d, style);
     }
@@ -391,7 +391,7 @@ static JSValue js_c2d_set_fill_style(JSContext *ctx, JSValueConst this_val,
   return JS_UNDEFINED;
 }
 
-static JSValue js_c2d_get_stroke_style(JSContext *ctx, JSValueConst this_val) {
+static JSValue js_c2d_get_stroke_style(JSContext* ctx, JSValueConst this_val) {
   GET_C2D();
   qps_style_t style;
   qps_context_get_stroke_style(c2d, &style);
@@ -400,11 +400,11 @@ static JSValue js_c2d_get_stroke_style(JSContext *ctx, JSValueConst this_val) {
   return ret;
 }
 
-static JSValue js_c2d_set_stroke_style(JSContext *ctx, JSValueConst this_val,
+static JSValue js_c2d_set_stroke_style(JSContext* ctx, JSValueConst this_val,
                                        JSValueConst val) {
   GET_C2D();
   if (JS_IsString(val)) {
-    const char *s = JS_ToCString(ctx, val);
+    const char* s = JS_ToCString(ctx, val);
     if (s != NULL) {
       qps_color_t color;
       if (qps_color_try_parse_cstr(s, &color)) {
@@ -414,7 +414,7 @@ static JSValue js_c2d_set_stroke_style(JSContext *ctx, JSValueConst this_val,
     }
   } else if (JS_IsObject(val)) {
     ensure_style_class(ctx);
-    qps_style_t *style = (qps_style_t *)JS_GetOpaque(val, g_style_class_id);
+    qps_style_t* style = (qps_style_t*)JS_GetOpaque(val, g_style_class_id);
     if (style != NULL) {
       qps_context_set_stroke_style(c2d, style);
     }
@@ -422,12 +422,12 @@ static JSValue js_c2d_set_stroke_style(JSContext *ctx, JSValueConst this_val,
   return JS_UNDEFINED;
 }
 
-static JSValue js_c2d_get_line_width(JSContext *ctx, JSValueConst this_val) {
+static JSValue js_c2d_get_line_width(JSContext* ctx, JSValueConst this_val) {
   GET_C2D();
   return JS_NewFloat64(ctx, qps_context_get_line_width(c2d));
 }
 
-static JSValue js_c2d_set_line_width(JSContext *ctx, JSValueConst this_val,
+static JSValue js_c2d_set_line_width(JSContext* ctx, JSValueConst this_val,
                                      JSValueConst val) {
   GET_C2D();
   double v = 0.0;
@@ -436,16 +436,16 @@ static JSValue js_c2d_set_line_width(JSContext *ctx, JSValueConst this_val,
   return JS_UNDEFINED;
 }
 
-static JSValue js_c2d_get_line_cap(JSContext *ctx, JSValueConst this_val) {
+static JSValue js_c2d_get_line_cap(JSContext* ctx, JSValueConst this_val) {
   GET_C2D();
   return JS_NewString(ctx, qps_context_get_line_cap(c2d));
 }
 
-static JSValue js_c2d_set_line_cap(JSContext *ctx, JSValueConst this_val,
+static JSValue js_c2d_set_line_cap(JSContext* ctx, JSValueConst this_val,
                                    JSValueConst val) {
   GET_C2D();
   if (JS_IsString(val)) {
-    const char *s = JS_ToCString(ctx, val);
+    const char* s = JS_ToCString(ctx, val);
     if (s) {
       qps_context_set_line_cap(c2d, s);
       JS_FreeCString(ctx, s);
@@ -454,16 +454,16 @@ static JSValue js_c2d_set_line_cap(JSContext *ctx, JSValueConst this_val,
   return JS_UNDEFINED;
 }
 
-static JSValue js_c2d_get_line_join(JSContext *ctx, JSValueConst this_val) {
+static JSValue js_c2d_get_line_join(JSContext* ctx, JSValueConst this_val) {
   GET_C2D();
   return JS_NewString(ctx, qps_context_get_line_join(c2d));
 }
 
-static JSValue js_c2d_set_line_join(JSContext *ctx, JSValueConst this_val,
+static JSValue js_c2d_set_line_join(JSContext* ctx, JSValueConst this_val,
                                     JSValueConst val) {
   GET_C2D();
   if (JS_IsString(val)) {
-    const char *s = JS_ToCString(ctx, val);
+    const char* s = JS_ToCString(ctx, val);
     if (s) {
       qps_context_set_line_join(c2d, s);
       JS_FreeCString(ctx, s);
@@ -472,12 +472,12 @@ static JSValue js_c2d_set_line_join(JSContext *ctx, JSValueConst this_val,
   return JS_UNDEFINED;
 }
 
-static JSValue js_c2d_get_miter_limit(JSContext *ctx, JSValueConst this_val) {
+static JSValue js_c2d_get_miter_limit(JSContext* ctx, JSValueConst this_val) {
   GET_C2D();
   return JS_NewFloat64(ctx, qps_context_get_miter_limit(c2d));
 }
 
-static JSValue js_c2d_set_miter_limit(JSContext *ctx, JSValueConst this_val,
+static JSValue js_c2d_set_miter_limit(JSContext* ctx, JSValueConst this_val,
                                       JSValueConst val) {
   GET_C2D();
   double v = 0.0;
@@ -486,13 +486,13 @@ static JSValue js_c2d_set_miter_limit(JSContext *ctx, JSValueConst this_val,
   return JS_UNDEFINED;
 }
 
-static JSValue js_c2d_get_line_dash_offset(JSContext *ctx,
+static JSValue js_c2d_get_line_dash_offset(JSContext* ctx,
                                            JSValueConst this_val) {
   GET_C2D();
   return JS_NewFloat64(ctx, qps_context_get_line_dash_offset(c2d));
 }
 
-static JSValue js_c2d_set_line_dash_offset(JSContext *ctx,
+static JSValue js_c2d_set_line_dash_offset(JSContext* ctx,
                                            JSValueConst this_val,
                                            JSValueConst val) {
   GET_C2D();
@@ -502,12 +502,12 @@ static JSValue js_c2d_set_line_dash_offset(JSContext *ctx,
   return JS_UNDEFINED;
 }
 
-static JSValue js_c2d_get_global_alpha(JSContext *ctx, JSValueConst this_val) {
+static JSValue js_c2d_get_global_alpha(JSContext* ctx, JSValueConst this_val) {
   GET_C2D();
   return JS_NewFloat64(ctx, qps_context_get_global_alpha(c2d));
 }
 
-static JSValue js_c2d_set_global_alpha(JSContext *ctx, JSValueConst this_val,
+static JSValue js_c2d_set_global_alpha(JSContext* ctx, JSValueConst this_val,
                                        JSValueConst val) {
   GET_C2D();
   double v = 0.0;
@@ -516,16 +516,16 @@ static JSValue js_c2d_set_global_alpha(JSContext *ctx, JSValueConst this_val,
   return JS_UNDEFINED;
 }
 
-static JSValue js_c2d_get_comp_op(JSContext *ctx, JSValueConst this_val) {
+static JSValue js_c2d_get_comp_op(JSContext* ctx, JSValueConst this_val) {
   GET_C2D();
   return JS_NewString(ctx, qps_context_get_global_composite_operation(c2d));
 }
 
-static JSValue js_c2d_set_comp_op(JSContext *ctx, JSValueConst this_val,
+static JSValue js_c2d_set_comp_op(JSContext* ctx, JSValueConst this_val,
                                   JSValueConst val) {
   GET_C2D();
   if (JS_IsString(val)) {
-    const char *s = JS_ToCString(ctx, val);
+    const char* s = JS_ToCString(ctx, val);
     if (s) {
       qps_context_set_global_composite_operation(c2d, s);
       JS_FreeCString(ctx, s);
@@ -534,16 +534,16 @@ static JSValue js_c2d_set_comp_op(JSContext *ctx, JSValueConst this_val,
   return JS_UNDEFINED;
 }
 
-static JSValue js_c2d_get_font(JSContext *ctx, JSValueConst this_val) {
+static JSValue js_c2d_get_font(JSContext* ctx, JSValueConst this_val) {
   GET_C2D();
   return JS_NewString(ctx, qps_context_get_font(c2d));
 }
 
-static JSValue js_c2d_set_font(JSContext *ctx, JSValueConst this_val,
+static JSValue js_c2d_set_font(JSContext* ctx, JSValueConst this_val,
                                JSValueConst val) {
   GET_C2D();
   if (JS_IsString(val)) {
-    const char *s = JS_ToCString(ctx, val);
+    const char* s = JS_ToCString(ctx, val);
     if (s) {
       qps_context_set_font(c2d, s);
       JS_FreeCString(ctx, s);
@@ -552,16 +552,16 @@ static JSValue js_c2d_set_font(JSContext *ctx, JSValueConst this_val,
   return JS_UNDEFINED;
 }
 
-static JSValue js_c2d_get_text_align(JSContext *ctx, JSValueConst this_val) {
+static JSValue js_c2d_get_text_align(JSContext* ctx, JSValueConst this_val) {
   GET_C2D();
   return JS_NewString(ctx, qps_context_get_text_align(c2d));
 }
 
-static JSValue js_c2d_set_text_align(JSContext *ctx, JSValueConst this_val,
+static JSValue js_c2d_set_text_align(JSContext* ctx, JSValueConst this_val,
                                      JSValueConst val) {
   GET_C2D();
   if (JS_IsString(val)) {
-    const char *s = JS_ToCString(ctx, val);
+    const char* s = JS_ToCString(ctx, val);
     if (s) {
       qps_context_set_text_align(c2d, s);
       JS_FreeCString(ctx, s);
@@ -570,16 +570,16 @@ static JSValue js_c2d_set_text_align(JSContext *ctx, JSValueConst this_val,
   return JS_UNDEFINED;
 }
 
-static JSValue js_c2d_get_text_baseline(JSContext *ctx, JSValueConst this_val) {
+static JSValue js_c2d_get_text_baseline(JSContext* ctx, JSValueConst this_val) {
   GET_C2D();
   return JS_NewString(ctx, qps_context_get_text_baseline(c2d));
 }
 
-static JSValue js_c2d_set_text_baseline(JSContext *ctx, JSValueConst this_val,
+static JSValue js_c2d_set_text_baseline(JSContext* ctx, JSValueConst this_val,
                                         JSValueConst val) {
   GET_C2D();
   if (JS_IsString(val)) {
-    const char *s = JS_ToCString(ctx, val);
+    const char* s = JS_ToCString(ctx, val);
     if (s) {
       qps_context_set_text_baseline(c2d, s);
       JS_FreeCString(ctx, s);
@@ -588,16 +588,16 @@ static JSValue js_c2d_set_text_baseline(JSContext *ctx, JSValueConst this_val,
   return JS_UNDEFINED;
 }
 
-static JSValue js_c2d_get_direction(JSContext *ctx, JSValueConst this_val) {
+static JSValue js_c2d_get_direction(JSContext* ctx, JSValueConst this_val) {
   GET_C2D();
   return JS_NewString(ctx, qps_context_get_direction(c2d));
 }
 
-static JSValue js_c2d_set_direction(JSContext *ctx, JSValueConst this_val,
+static JSValue js_c2d_set_direction(JSContext* ctx, JSValueConst this_val,
                                     JSValueConst val) {
   GET_C2D();
   if (JS_IsString(val)) {
-    const char *s = JS_ToCString(ctx, val);
+    const char* s = JS_ToCString(ctx, val);
     if (s) {
       qps_context_set_direction(c2d, s);
       JS_FreeCString(ctx, s);
@@ -606,17 +606,17 @@ static JSValue js_c2d_set_direction(JSContext *ctx, JSValueConst this_val,
   return JS_UNDEFINED;
 }
 
-static JSValue js_c2d_get_letter_spacing(JSContext *ctx,
+static JSValue js_c2d_get_letter_spacing(JSContext* ctx,
                                          JSValueConst this_val) {
   GET_C2D();
   return JS_NewString(ctx, qps_context_get_letter_spacing(c2d));
 }
 
-static JSValue js_c2d_set_letter_spacing(JSContext *ctx, JSValueConst this_val,
+static JSValue js_c2d_set_letter_spacing(JSContext* ctx, JSValueConst this_val,
                                          JSValueConst val) {
   GET_C2D();
   if (JS_IsString(val)) {
-    const char *s = JS_ToCString(ctx, val);
+    const char* s = JS_ToCString(ctx, val);
     if (s) {
       qps_context_set_letter_spacing(c2d, s);
       JS_FreeCString(ctx, s);
@@ -625,12 +625,12 @@ static JSValue js_c2d_set_letter_spacing(JSContext *ctx, JSValueConst this_val,
   return JS_UNDEFINED;
 }
 
-static JSValue js_c2d_get_img_smooth(JSContext *ctx, JSValueConst this_val) {
+static JSValue js_c2d_get_img_smooth(JSContext* ctx, JSValueConst this_val) {
   GET_C2D();
   return JS_NewBool(ctx, qps_context_get_image_smoothing_enabled(c2d) ? 1 : 0);
 }
 
-static JSValue js_c2d_set_img_smooth(JSContext *ctx, JSValueConst this_val,
+static JSValue js_c2d_set_img_smooth(JSContext* ctx, JSValueConst this_val,
                                      JSValueConst val) {
   GET_C2D();
   int b = JS_ToBool(ctx, val);
@@ -639,12 +639,12 @@ static JSValue js_c2d_set_img_smooth(JSContext *ctx, JSValueConst this_val,
   return JS_UNDEFINED;
 }
 
-static JSValue js_c2d_get_img_smooth_q(JSContext *ctx, JSValueConst this_val) {
+static JSValue js_c2d_get_img_smooth_q(JSContext* ctx, JSValueConst this_val) {
   (void)this_val;
   return JS_NewString(ctx, "low");
 }
 
-static JSValue js_c2d_set_img_smooth_q(JSContext *ctx, JSValueConst this_val,
+static JSValue js_c2d_set_img_smooth_q(JSContext* ctx, JSValueConst this_val,
                                        JSValueConst val) {
   (void)ctx;
   (void)this_val;
@@ -654,8 +654,8 @@ static JSValue js_c2d_set_img_smooth_q(JSContext *ctx, JSValueConst this_val,
 
 /* --- Context2D methods --- */
 
-static JSValue js_c2d_save(JSContext *ctx, JSValueConst this_val, int argc,
-                           JSValueConst *argv) {
+static JSValue js_c2d_save(JSContext* ctx, JSValueConst this_val, int argc,
+                           JSValueConst* argv) {
   (void)argv;
   GET_C2D();
   if (argc != 0) return JS_ThrowTypeError(ctx, "save takes 0 arguments");
@@ -665,8 +665,8 @@ static JSValue js_c2d_save(JSContext *ctx, JSValueConst this_val, int argc,
   return JS_UNDEFINED;
 }
 
-static JSValue js_c2d_restore(JSContext *ctx, JSValueConst this_val, int argc,
-                              JSValueConst *argv) {
+static JSValue js_c2d_restore(JSContext* ctx, JSValueConst this_val, int argc,
+                              JSValueConst* argv) {
   (void)argv;
   GET_C2D();
   if (argc != 0) return JS_ThrowTypeError(ctx, "restore takes 0 arguments");
@@ -674,8 +674,8 @@ static JSValue js_c2d_restore(JSContext *ctx, JSValueConst this_val, int argc,
   return JS_UNDEFINED;
 }
 
-static JSValue js_c2d_scale(JSContext *ctx, JSValueConst this_val, int argc,
-                            JSValueConst *argv) {
+static JSValue js_c2d_scale(JSContext* ctx, JSValueConst this_val, int argc,
+                            JSValueConst* argv) {
   GET_C2D();
   if (argc != 2) return JS_ThrowTypeError(ctx, "scale requires 2 arguments");
   double x, y;
@@ -687,8 +687,8 @@ static JSValue js_c2d_scale(JSContext *ctx, JSValueConst this_val, int argc,
   return JS_UNDEFINED;
 }
 
-static JSValue js_c2d_rotate(JSContext *ctx, JSValueConst this_val, int argc,
-                             JSValueConst *argv) {
+static JSValue js_c2d_rotate(JSContext* ctx, JSValueConst this_val, int argc,
+                             JSValueConst* argv) {
   GET_C2D();
   if (argc != 1) return JS_ThrowTypeError(ctx, "rotate requires 1 argument");
   double angle;
@@ -697,8 +697,8 @@ static JSValue js_c2d_rotate(JSContext *ctx, JSValueConst this_val, int argc,
   return JS_UNDEFINED;
 }
 
-static JSValue js_c2d_translate(JSContext *ctx, JSValueConst this_val, int argc,
-                                JSValueConst *argv) {
+static JSValue js_c2d_translate(JSContext* ctx, JSValueConst this_val, int argc,
+                                JSValueConst* argv) {
   GET_C2D();
   if (argc != 2)
     return JS_ThrowTypeError(ctx, "translate requires 2 arguments");
@@ -711,8 +711,8 @@ static JSValue js_c2d_translate(JSContext *ctx, JSValueConst this_val, int argc,
   return JS_UNDEFINED;
 }
 
-static JSValue js_c2d_transform(JSContext *ctx, JSValueConst this_val, int argc,
-                                JSValueConst *argv) {
+static JSValue js_c2d_transform(JSContext* ctx, JSValueConst this_val, int argc,
+                                JSValueConst* argv) {
   GET_C2D();
   if (argc != 6)
     return JS_ThrowTypeError(ctx, "transform requires 6 arguments");
@@ -724,8 +724,8 @@ static JSValue js_c2d_transform(JSContext *ctx, JSValueConst this_val, int argc,
   return JS_UNDEFINED;
 }
 
-static JSValue js_c2d_set_transform(JSContext *ctx, JSValueConst this_val,
-                                    int argc, JSValueConst *argv) {
+static JSValue js_c2d_set_transform(JSContext* ctx, JSValueConst this_val,
+                                    int argc, JSValueConst* argv) {
   GET_C2D();
   if (argc != 6)
     return JS_ThrowTypeError(ctx, "setTransform requires 6 arguments");
@@ -737,8 +737,8 @@ static JSValue js_c2d_set_transform(JSContext *ctx, JSValueConst this_val,
   return JS_UNDEFINED;
 }
 
-static JSValue js_c2d_create_linear_grad(JSContext *ctx, JSValueConst this_val,
-                                         int argc, JSValueConst *argv) {
+static JSValue js_c2d_create_linear_grad(JSContext* ctx, JSValueConst this_val,
+                                         int argc, JSValueConst* argv) {
   GET_C2D();
   if (argc != 4)
     return JS_ThrowTypeError(ctx, "createLinearGradient requires 4 arguments");
@@ -753,8 +753,8 @@ static JSValue js_c2d_create_linear_grad(JSContext *ctx, JSValueConst this_val,
   return obj;
 }
 
-static JSValue js_c2d_create_radial_grad(JSContext *ctx, JSValueConst this_val,
-                                         int argc, JSValueConst *argv) {
+static JSValue js_c2d_create_radial_grad(JSContext* ctx, JSValueConst this_val,
+                                         int argc, JSValueConst* argv) {
   GET_C2D();
   if (argc != 6)
     return JS_ThrowTypeError(ctx, "createRadialGradient requires 6 arguments");
@@ -770,17 +770,17 @@ static JSValue js_c2d_create_radial_grad(JSContext *ctx, JSValueConst this_val,
   return obj;
 }
 
-static JSValue js_c2d_create_pattern(JSContext *ctx, JSValueConst this_val,
-                                     int argc, JSValueConst *argv) {
+static JSValue js_c2d_create_pattern(JSContext* ctx, JSValueConst this_val,
+                                     int argc, JSValueConst* argv) {
   GET_C2D();
   if (argc < 1 || argc > 2)
     return JS_ThrowTypeError(ctx, "createPattern requires 1 or 2 arguments");
-  qps_canvas_t *img = qps_js_get_canvas(ctx, argv[0]);
+  qps_canvas_t* img = qps_js_get_canvas(ctx, argv[0]);
   if (img == NULL) {
     return JS_ThrowTypeError(ctx, "createPattern expects a Canvas");
   }
-  const char *rep = "repeat";
-  const char *rep_cstr = NULL;
+  const char* rep = "repeat";
+  const char* rep_cstr = NULL;
   if (argc >= 2 && !JS_IsUndefined(argv[1]) && !JS_IsNull(argv[1])) {
     rep_cstr = JS_ToCString(ctx, argv[1]);
     if (!rep_cstr) return JS_EXCEPTION;
@@ -796,8 +796,8 @@ static JSValue js_c2d_create_pattern(JSContext *ctx, JSValueConst this_val,
   return obj;
 }
 
-static JSValue js_c2d_clear_rect(JSContext *ctx, JSValueConst this_val,
-                                 int argc, JSValueConst *argv) {
+static JSValue js_c2d_clear_rect(JSContext* ctx, JSValueConst this_val,
+                                 int argc, JSValueConst* argv) {
   GET_C2D();
   if (argc != 4)
     return JS_ThrowTypeError(ctx, "clearRect requires 4 arguments");
@@ -809,8 +809,8 @@ static JSValue js_c2d_clear_rect(JSContext *ctx, JSValueConst this_val,
   return JS_UNDEFINED;
 }
 
-static JSValue js_c2d_fill_rect(JSContext *ctx, JSValueConst this_val, int argc,
-                                JSValueConst *argv) {
+static JSValue js_c2d_fill_rect(JSContext* ctx, JSValueConst this_val, int argc,
+                                JSValueConst* argv) {
   GET_C2D();
   if (argc != 4) return JS_ThrowTypeError(ctx, "fillRect requires 4 arguments");
   double v[4];
@@ -821,8 +821,8 @@ static JSValue js_c2d_fill_rect(JSContext *ctx, JSValueConst this_val, int argc,
   return JS_UNDEFINED;
 }
 
-static JSValue js_c2d_stroke_rect(JSContext *ctx, JSValueConst this_val,
-                                  int argc, JSValueConst *argv) {
+static JSValue js_c2d_stroke_rect(JSContext* ctx, JSValueConst this_val,
+                                  int argc, JSValueConst* argv) {
   GET_C2D();
   if (argc != 4)
     return JS_ThrowTypeError(ctx, "strokeRect requires 4 arguments");
@@ -834,8 +834,8 @@ static JSValue js_c2d_stroke_rect(JSContext *ctx, JSValueConst this_val,
   return JS_UNDEFINED;
 }
 
-static JSValue js_c2d_begin_path(JSContext *ctx, JSValueConst this_val,
-                                 int argc, JSValueConst *argv) {
+static JSValue js_c2d_begin_path(JSContext* ctx, JSValueConst this_val,
+                                 int argc, JSValueConst* argv) {
   (void)argv;
   GET_C2D();
   if (argc != 0) return JS_ThrowTypeError(ctx, "beginPath takes 0 arguments");
@@ -843,8 +843,8 @@ static JSValue js_c2d_begin_path(JSContext *ctx, JSValueConst this_val,
   return JS_UNDEFINED;
 }
 
-static JSValue js_c2d_close_path(JSContext *ctx, JSValueConst this_val,
-                                 int argc, JSValueConst *argv) {
+static JSValue js_c2d_close_path(JSContext* ctx, JSValueConst this_val,
+                                 int argc, JSValueConst* argv) {
   (void)argv;
   GET_C2D();
   if (argc != 0) return JS_ThrowTypeError(ctx, "closePath takes 0 arguments");
@@ -852,8 +852,8 @@ static JSValue js_c2d_close_path(JSContext *ctx, JSValueConst this_val,
   return JS_UNDEFINED;
 }
 
-static JSValue js_c2d_move_to(JSContext *ctx, JSValueConst this_val, int argc,
-                              JSValueConst *argv) {
+static JSValue js_c2d_move_to(JSContext* ctx, JSValueConst this_val, int argc,
+                              JSValueConst* argv) {
   GET_C2D();
   if (argc != 2) return JS_ThrowTypeError(ctx, "moveTo requires 2 arguments");
   double x, y;
@@ -865,8 +865,8 @@ static JSValue js_c2d_move_to(JSContext *ctx, JSValueConst this_val, int argc,
   return JS_UNDEFINED;
 }
 
-static JSValue js_c2d_line_to(JSContext *ctx, JSValueConst this_val, int argc,
-                              JSValueConst *argv) {
+static JSValue js_c2d_line_to(JSContext* ctx, JSValueConst this_val, int argc,
+                              JSValueConst* argv) {
   GET_C2D();
   if (argc != 2) return JS_ThrowTypeError(ctx, "lineTo requires 2 arguments");
   double x, y;
@@ -878,8 +878,8 @@ static JSValue js_c2d_line_to(JSContext *ctx, JSValueConst this_val, int argc,
   return JS_UNDEFINED;
 }
 
-static JSValue js_c2d_quad_to(JSContext *ctx, JSValueConst this_val, int argc,
-                              JSValueConst *argv) {
+static JSValue js_c2d_quad_to(JSContext* ctx, JSValueConst this_val, int argc,
+                              JSValueConst* argv) {
   GET_C2D();
   if (argc != 4)
     return JS_ThrowTypeError(ctx, "quadraticCurveTo requires 4 arguments");
@@ -891,8 +891,8 @@ static JSValue js_c2d_quad_to(JSContext *ctx, JSValueConst this_val, int argc,
   return JS_UNDEFINED;
 }
 
-static JSValue js_c2d_bezier_to(JSContext *ctx, JSValueConst this_val, int argc,
-                                JSValueConst *argv) {
+static JSValue js_c2d_bezier_to(JSContext* ctx, JSValueConst this_val, int argc,
+                                JSValueConst* argv) {
   GET_C2D();
   if (argc != 6)
     return JS_ThrowTypeError(ctx, "bezierCurveTo requires 6 arguments");
@@ -904,8 +904,8 @@ static JSValue js_c2d_bezier_to(JSContext *ctx, JSValueConst this_val, int argc,
   return JS_UNDEFINED;
 }
 
-static JSValue js_c2d_arc_to(JSContext *ctx, JSValueConst this_val, int argc,
-                             JSValueConst *argv) {
+static JSValue js_c2d_arc_to(JSContext* ctx, JSValueConst this_val, int argc,
+                             JSValueConst* argv) {
   GET_C2D();
   if (argc != 5) return JS_ThrowTypeError(ctx, "arcTo requires 5 arguments");
   double v[5];
@@ -918,8 +918,8 @@ static JSValue js_c2d_arc_to(JSContext *ctx, JSValueConst this_val, int argc,
   return JS_UNDEFINED;
 }
 
-static JSValue js_c2d_rect(JSContext *ctx, JSValueConst this_val, int argc,
-                           JSValueConst *argv) {
+static JSValue js_c2d_rect(JSContext* ctx, JSValueConst this_val, int argc,
+                           JSValueConst* argv) {
   GET_C2D();
   if (argc != 4) return JS_ThrowTypeError(ctx, "rect requires 4 arguments");
   double v[4];
@@ -930,8 +930,8 @@ static JSValue js_c2d_rect(JSContext *ctx, JSValueConst this_val, int argc,
   return JS_UNDEFINED;
 }
 
-static JSValue js_c2d_arc(JSContext *ctx, JSValueConst this_val, int argc,
-                          JSValueConst *argv) {
+static JSValue js_c2d_arc(JSContext* ctx, JSValueConst this_val, int argc,
+                          JSValueConst* argv) {
   GET_C2D();
   if (argc < 5 || argc > 6)
     return JS_ThrowTypeError(ctx, "arc requires 5 or 6 arguments");
@@ -951,12 +951,12 @@ static JSValue js_c2d_arc(JSContext *ctx, JSValueConst this_val, int argc,
   return JS_UNDEFINED;
 }
 
-static JSValue js_c2d_fill(JSContext *ctx, JSValueConst this_val, int argc,
-                           JSValueConst *argv) {
+static JSValue js_c2d_fill(JSContext* ctx, JSValueConst this_val, int argc,
+                           JSValueConst* argv) {
   GET_C2D();
   if (argc > 1) return JS_ThrowTypeError(ctx, "fill takes 0 or 1 arguments");
   if (argc == 1) {
-    const char *rule = JS_ToCString(ctx, argv[0]);
+    const char* rule = JS_ToCString(ctx, argv[0]);
     if (!rule) return JS_EXCEPTION;
     qps_context_fill(c2d, rule);
     JS_FreeCString(ctx, rule);
@@ -966,8 +966,8 @@ static JSValue js_c2d_fill(JSContext *ctx, JSValueConst this_val, int argc,
   return JS_UNDEFINED;
 }
 
-static JSValue js_c2d_stroke(JSContext *ctx, JSValueConst this_val, int argc,
-                             JSValueConst *argv) {
+static JSValue js_c2d_stroke(JSContext* ctx, JSValueConst this_val, int argc,
+                             JSValueConst* argv) {
   (void)argv;
   GET_C2D();
   if (argc != 0) return JS_ThrowTypeError(ctx, "stroke takes 0 arguments");
@@ -975,12 +975,12 @@ static JSValue js_c2d_stroke(JSContext *ctx, JSValueConst this_val, int argc,
   return JS_UNDEFINED;
 }
 
-static JSValue js_c2d_clip(JSContext *ctx, JSValueConst this_val, int argc,
-                           JSValueConst *argv) {
+static JSValue js_c2d_clip(JSContext* ctx, JSValueConst this_val, int argc,
+                           JSValueConst* argv) {
   GET_C2D();
   if (argc > 1) return JS_ThrowTypeError(ctx, "clip takes 0 or 1 arguments");
   if (argc == 1) {
-    const char *rule = JS_ToCString(ctx, argv[0]);
+    const char* rule = JS_ToCString(ctx, argv[0]);
     if (!rule) return JS_EXCEPTION;
     qps_context_clip(c2d, rule);
     JS_FreeCString(ctx, rule);
@@ -990,8 +990,8 @@ static JSValue js_c2d_clip(JSContext *ctx, JSValueConst this_val, int argc,
   return JS_UNDEFINED;
 }
 
-static JSValue js_c2d_is_point_in_path(JSContext *ctx, JSValueConst this_val,
-                                       int argc, JSValueConst *argv) {
+static JSValue js_c2d_is_point_in_path(JSContext* ctx, JSValueConst this_val,
+                                       int argc, JSValueConst* argv) {
   GET_C2D();
   if (argc < 2 || argc > 3)
     return JS_ThrowTypeError(ctx, "isPointInPath requires 2 or 3 arguments");
@@ -1002,7 +1002,7 @@ static JSValue js_c2d_is_point_in_path(JSContext *ctx, JSValueConst this_val,
   }
   bool res;
   if (argc == 3) {
-    const char *rule = JS_ToCString(ctx, argv[2]);
+    const char* rule = JS_ToCString(ctx, argv[2]);
     if (!rule) return JS_EXCEPTION;
     res = qps_context_is_point_in_path(c2d, x, y, rule);
     JS_FreeCString(ctx, rule);
@@ -1012,8 +1012,8 @@ static JSValue js_c2d_is_point_in_path(JSContext *ctx, JSValueConst this_val,
   return JS_NewBool(ctx, res ? 1 : 0);
 }
 
-static JSValue js_c2d_fill_text(JSContext *ctx, JSValueConst this_val, int argc,
-                                JSValueConst *argv) {
+static JSValue js_c2d_fill_text(JSContext* ctx, JSValueConst this_val, int argc,
+                                JSValueConst* argv) {
   GET_C2D();
   if (argc < 3 || argc > 4)
     return JS_ThrowTypeError(ctx, "fillText requires 3 or 4 arguments");
@@ -1035,8 +1035,8 @@ static JSValue js_c2d_fill_text(JSContext *ctx, JSValueConst this_val, int argc,
   return JS_UNDEFINED;
 }
 
-static JSValue js_c2d_stroke_text(JSContext *ctx, JSValueConst this_val,
-                                  int argc, JSValueConst *argv) {
+static JSValue js_c2d_stroke_text(JSContext* ctx, JSValueConst this_val,
+                                  int argc, JSValueConst* argv) {
   GET_C2D();
   if (argc < 3 || argc > 4)
     return JS_ThrowTypeError(ctx, "strokeText requires 3 or 4 arguments");
@@ -1058,8 +1058,8 @@ static JSValue js_c2d_stroke_text(JSContext *ctx, JSValueConst this_val,
   return JS_UNDEFINED;
 }
 
-static JSValue js_c2d_measure_text(JSContext *ctx, JSValueConst this_val,
-                                   int argc, JSValueConst *argv) {
+static JSValue js_c2d_measure_text(JSContext* ctx, JSValueConst this_val,
+                                   int argc, JSValueConst* argv) {
   GET_C2D();
   if (argc != 1)
     return JS_ThrowTypeError(ctx, "measureText requires 1 argument");
@@ -1088,17 +1088,17 @@ static JSValue js_c2d_measure_text(JSContext *ctx, JSValueConst this_val,
   return obj;
 }
 
-static JSValue js_c2d_draw_image(JSContext *ctx, JSValueConst this_val,
-                                 int argc, JSValueConst *argv) {
+static JSValue js_c2d_draw_image(JSContext* ctx, JSValueConst this_val,
+                                 int argc, JSValueConst* argv) {
   GET_C2D();
   if (argc < 1) return JS_ThrowTypeError(ctx, "drawImage requires arguments");
 
-  const BLImageCore *src_img = NULL;
-  qps_canvas_t *cvs = qps_js_get_canvas(ctx, argv[0]);
+  const BLImageCore* src_img = NULL;
+  qps_canvas_t* cvs = qps_js_get_canvas(ctx, argv[0]);
   if (cvs != NULL) {
     src_img = qps_canvas_surface_const(cvs);
   } else {
-    qps_image_t *img = qps_js_get_image(ctx, argv[0]);
+    qps_image_t* img = qps_js_get_image(ctx, argv[0]);
     if (img != NULL) {
       src_img = &img->surface;
     }
@@ -1135,8 +1135,8 @@ static JSValue js_c2d_draw_image(JSContext *ctx, JSValueConst this_val,
   return JS_UNDEFINED;
 }
 
-static qps::JsCtx &wrap_js_ctx(JSContext *ctx) {
-  return *reinterpret_cast<qps::JsCtx *>(ctx);
+static qps::JsCtx& wrap_js_ctx(JSContext* ctx) {
+  return *reinterpret_cast<qps::JsCtx*>(ctx);
 }
 
 static JSValue unwrap_js_val(qps::JsVal v) {
@@ -1145,21 +1145,21 @@ static JSValue unwrap_js_val(qps::JsVal v) {
   return out;
 }
 
-static const qps::JsVal *wrap_js_argv(JSValueConst *argv) {
+static const qps::JsVal* wrap_js_argv(JSValueConst* argv) {
   static_assert(sizeof(qps::JsVal) == sizeof(JSValueConst),
                 "JsVal layout must match JSValueConst");
-  return reinterpret_cast<const qps::JsVal *>(argv);
+  return reinterpret_cast<const qps::JsVal*>(argv);
 }
 
-static JSValue js_c2d_create_image_data(JSContext *ctx, JSValueConst this_val,
-                                        int argc, JSValueConst *argv) {
+static JSValue js_c2d_create_image_data(JSContext* ctx, JSValueConst this_val,
+                                        int argc, JSValueConst* argv) {
   (void)this_val;
-  return unwrap_js_val(qps::facade_c2d_create_image_data(
-      wrap_js_ctx(ctx), argc, wrap_js_argv(argv)));
+  return unwrap_js_val(qps::facade_c2d_create_image_data(wrap_js_ctx(ctx), argc,
+                                                         wrap_js_argv(argv)));
 }
 
-static JSValue js_c2d_get_image_data(JSContext *ctx, JSValueConst this_val,
-                                     int argc, JSValueConst *argv) {
+static JSValue js_c2d_get_image_data(JSContext* ctx, JSValueConst this_val,
+                                     int argc, JSValueConst* argv) {
   GET_C2D();
   if (argc < 4)
     return JS_ThrowTypeError(ctx, "getImageData requires 4 arguments");
@@ -1191,10 +1191,10 @@ static JSValue js_c2d_get_image_data(JSContext *ctx, JSValueConst this_val,
 
   size_t byte_offset = 0, byte_length = 0, bpe = 0;
   qps::JsValGuard ab(*ctx, JS_GetTypedArrayBuffer(ctx, ta.get(), &byte_offset,
-                                                 &byte_length, &bpe));
+                                                  &byte_length, &bpe));
   if (!ab.is_exception()) {
     size_t ab_size = 0;
-    uint8_t *raw = JS_GetArrayBuffer(ctx, &ab_size, ab.get());
+    uint8_t* raw = JS_GetArrayBuffer(ctx, &ab_size, ab.get());
     if (raw != NULL && buf.data != NULL) {
       size_t copy_len = buf.data_len < byte_length ? buf.data_len : byte_length;
       memcpy(raw + byte_offset, buf.data, copy_len);
@@ -1208,8 +1208,8 @@ static JSValue js_c2d_get_image_data(JSContext *ctx, JSValueConst this_val,
   return img_data;
 }
 
-static JSValue js_c2d_put_image_data(JSContext *ctx, JSValueConst this_val,
-                                     int argc, JSValueConst *argv) {
+static JSValue js_c2d_put_image_data(JSContext* ctx, JSValueConst this_val,
+                                     int argc, JSValueConst* argv) {
   GET_C2D();
   if (argc < 3)
     return JS_ThrowTypeError(ctx, "putImageData requires at least 3 arguments");
@@ -1254,7 +1254,7 @@ static JSValue js_c2d_put_image_data(JSContext *ctx, JSValueConst this_val,
                                             &byte_length, &bpe));
   if (!ab.is_exception()) {
     size_t ab_size = 0;
-    uint8_t *raw = JS_GetArrayBuffer(ctx, &ab_size, ab.get());
+    uint8_t* raw = JS_GetArrayBuffer(ctx, &ab_size, ab.get());
     if (raw != NULL) {
       qps_image_data_t buf;
       buf.width = w;
@@ -1267,20 +1267,20 @@ static JSValue js_c2d_put_image_data(JSContext *ctx, JSValueConst this_val,
   return JS_UNDEFINED;
 }
 
-static JSValue js_c2d_set_line_dash(JSContext *ctx, JSValueConst this_val,
-                                    int argc, JSValueConst *argv) {
+static JSValue js_c2d_set_line_dash(JSContext* ctx, JSValueConst this_val,
+                                    int argc, JSValueConst* argv) {
   GET_C2D();
   return unwrap_js_val(qps::facade_c2d_set_line_dash(
-      wrap_js_ctx(ctx), *reinterpret_cast<qps::Context2dHandle *>(c2d), argc,
+      wrap_js_ctx(ctx), *reinterpret_cast<qps::Context2dHandle*>(c2d), argc,
       wrap_js_argv(argv)));
 }
 
-static JSValue js_c2d_get_line_dash(JSContext *ctx, JSValueConst this_val,
-                                    int argc, JSValueConst *argv) {
+static JSValue js_c2d_get_line_dash(JSContext* ctx, JSValueConst this_val,
+                                    int argc, JSValueConst* argv) {
   (void)argv;
   GET_C2D();
   return unwrap_js_val(qps::facade_c2d_get_line_dash(
-      wrap_js_ctx(ctx), *reinterpret_cast<const qps::Context2dHandle *>(c2d),
+      wrap_js_ctx(ctx), *reinterpret_cast<const qps::Context2dHandle*>(c2d),
       argc));
 }
 
@@ -1347,11 +1347,11 @@ static const JSCFunctionListEntry kContext2dProtoFuncs[] = {
     JS_CFUNC_DEF("putImageData", 7, js_c2d_put_image_data),
 };
 
-JSValue qps_register_context2d_class(JSContext *ctx) {
+JSValue qps_register_context2d_class(JSContext* ctx) {
   if (g_context2d_class_id == 0) {
     JS_NewClassID(&g_context2d_class_id);
   }
-  JSRuntime *rt = JS_GetRuntime(ctx);
+  JSRuntime* rt = JS_GetRuntime(ctx);
   if (!JS_IsRegisteredClass(rt, g_context2d_class_id)) {
     JSClassDef def = {};
     def.class_name = "CanvasRenderingContext2D";
@@ -1376,21 +1376,21 @@ JSValue qps_register_context2d_class(JSContext *ctx) {
 
 /* --- Canvas JS class --- */
 
-static void canvas_finalizer(JSRuntime *rt, JSValue val) {
+static void canvas_finalizer(JSRuntime* rt, JSValue val) {
   (void)rt;
-  qps_canvas_t *cvs = (qps_canvas_t *)JS_GetOpaque(val, g_canvas_class_id);
+  qps_canvas_t* cvs = (qps_canvas_t*)JS_GetOpaque(val, g_canvas_class_id);
   if (cvs != NULL) {
     qps_canvas_destroy(cvs);
   }
 }
 
-static JSValue js_canvas_ctor(JSContext *ctx, JSValueConst new_target, int argc,
-                              JSValueConst *argv) {
+static JSValue js_canvas_ctor(JSContext* ctx, JSValueConst new_target, int argc,
+                              JSValueConst* argv) {
   int32_t width = 0, height = 0;
   if (argc >= 1 && JS_ToInt32(ctx, &width, argv[0]) != 0) return JS_EXCEPTION;
   if (argc >= 2 && JS_ToInt32(ctx, &height, argv[1]) != 0) return JS_EXCEPTION;
 
-  qps_canvas_t *cvs = qps_canvas_create(width, height);
+  qps_canvas_t* cvs = qps_canvas_create(width, height);
   if (cvs == NULL) {
     return JS_ThrowRangeError(ctx, "Invalid canvas dimensions");
   }
@@ -1410,8 +1410,8 @@ static JSValue js_canvas_ctor(JSContext *ctx, JSValueConst new_target, int argc,
   return obj;
 }
 
-static JSValue js_create_canvas(JSContext *ctx, JSValueConst this_val, int argc,
-                                JSValueConst *argv) {
+static JSValue js_create_canvas(JSContext* ctx, JSValueConst this_val, int argc,
+                                JSValueConst* argv) {
   (void)this_val;
   qps_log_debug("createCanvas");
   int32_t width = 300, height = 150;
@@ -1421,7 +1421,7 @@ static JSValue js_create_canvas(JSContext *ctx, JSValueConst this_val, int argc,
   if (argc >= 2 && !JS_IsUndefined(argv[1])) {
     if (JS_ToInt32(ctx, &height, argv[1]) != 0) return JS_EXCEPTION;
   }
-  qps_canvas_t *cvs = qps_canvas_create(width, height);
+  qps_canvas_t* cvs = qps_canvas_create(width, height);
   if (cvs == NULL) {
     return JS_ThrowRangeError(ctx, "Invalid canvas dimensions");
   }
@@ -1434,13 +1434,13 @@ static JSValue js_create_canvas(JSContext *ctx, JSValueConst this_val, int argc,
   return obj;
 }
 
-#define GET_CVS()                                                      \
-  qps_canvas_t *cvs =                                                  \
-      (qps_canvas_t *)JS_GetOpaque2(ctx, this_val, g_canvas_class_id); \
+#define GET_CVS()                                                     \
+  qps_canvas_t* cvs =                                                 \
+      (qps_canvas_t*)JS_GetOpaque2(ctx, this_val, g_canvas_class_id); \
   if (!cvs) return JS_EXCEPTION
 
-static JSValue js_canvas_get_context(JSContext *ctx, JSValueConst this_val,
-                                     int argc, JSValueConst *argv) {
+static JSValue js_canvas_get_context(JSContext* ctx, JSValueConst this_val,
+                                     int argc, JSValueConst* argv) {
   GET_CVS();
   qps_log_debug("getContext");
   if (argc < 1) return JS_NULL;
@@ -1455,7 +1455,7 @@ static JSValue js_canvas_get_context(JSContext *ctx, JSValueConst this_val,
     return cached.release();
   }
 
-  qps_context_t *c2d = qps_context_create(cvs);
+  qps_context_t* c2d = qps_context_create(cvs);
   if (c2d == NULL) return JS_ThrowOutOfMemory(ctx);
   JSValue obj = JS_NewObjectClass(ctx, g_context2d_class_id);
   if (JS_IsException(obj)) {
@@ -1470,12 +1470,12 @@ static JSValue js_canvas_get_context(JSContext *ctx, JSValueConst this_val,
   return obj;
 }
 
-static JSValue js_canvas_get_width(JSContext *ctx, JSValueConst this_val) {
+static JSValue js_canvas_get_width(JSContext* ctx, JSValueConst this_val) {
   GET_CVS();
   return JS_NewInt32(ctx, qps_canvas_width(cvs));
 }
 
-static JSValue js_canvas_set_width(JSContext *ctx, JSValueConst this_val,
+static JSValue js_canvas_set_width(JSContext* ctx, JSValueConst this_val,
                                    JSValueConst val) {
   GET_CVS();
   int32_t w = 0;
@@ -1484,12 +1484,12 @@ static JSValue js_canvas_set_width(JSContext *ctx, JSValueConst this_val,
   return JS_UNDEFINED;
 }
 
-static JSValue js_canvas_get_height(JSContext *ctx, JSValueConst this_val) {
+static JSValue js_canvas_get_height(JSContext* ctx, JSValueConst this_val) {
   GET_CVS();
   return JS_NewInt32(ctx, qps_canvas_height(cvs));
 }
 
-static JSValue js_canvas_set_height(JSContext *ctx, JSValueConst this_val,
+static JSValue js_canvas_set_height(JSContext* ctx, JSValueConst this_val,
                                     JSValueConst val) {
   GET_CVS();
   int32_t h = 0;
@@ -1498,12 +1498,12 @@ static JSValue js_canvas_set_height(JSContext *ctx, JSValueConst this_val,
   return JS_UNDEFINED;
 }
 
-static JSValue js_canvas_get_type(JSContext *ctx, JSValueConst this_val) {
+static JSValue js_canvas_get_type(JSContext* ctx, JSValueConst this_val) {
   (void)this_val;
   return JS_NewString(ctx, "image");
 }
 
-static JSValue js_canvas_set_type(JSContext *ctx, JSValueConst this_val,
+static JSValue js_canvas_set_type(JSContext* ctx, JSValueConst this_val,
                                   JSValueConst val) {
   (void)ctx;
   (void)this_val;
@@ -1511,35 +1511,35 @@ static JSValue js_canvas_set_type(JSContext *ctx, JSValueConst this_val,
   return JS_UNDEFINED;
 }
 
-static JSValue js_canvas_to_data_url(JSContext *ctx, JSValueConst this_val,
-                                     int argc, JSValueConst *argv) {
+static JSValue js_canvas_to_data_url(JSContext* ctx, JSValueConst this_val,
+                                     int argc, JSValueConst* argv) {
   GET_CVS();
   return unwrap_js_val(qps::facade_canvas_to_data_url(
-      wrap_js_ctx(ctx), *reinterpret_cast<const qps::CanvasHandle *>(cvs), argc,
+      wrap_js_ctx(ctx), *reinterpret_cast<const qps::CanvasHandle*>(cvs), argc,
       wrap_js_argv(argv)));
 }
 
-static JSValue js_canvas_write(JSContext *ctx, JSValueConst this_val, int argc,
-                               JSValueConst *argv) {
+static JSValue js_canvas_write(JSContext* ctx, JSValueConst this_val, int argc,
+                               JSValueConst* argv) {
   GET_CVS();
   return unwrap_js_val(qps::facade_canvas_write(
-      wrap_js_ctx(ctx), *reinterpret_cast<const qps::CanvasHandle *>(cvs), argc,
+      wrap_js_ctx(ctx), *reinterpret_cast<const qps::CanvasHandle*>(cvs), argc,
       wrap_js_argv(argv)));
 }
 
-static JSValue js_canvas_get_attr(JSContext *ctx, JSValueConst this_val,
-                                  int argc, JSValueConst *argv) {
+static JSValue js_canvas_get_attr(JSContext* ctx, JSValueConst this_val,
+                                  int argc, JSValueConst* argv) {
   GET_CVS();
   if (argc != 1)
     return JS_ThrowTypeError(ctx, "getAttribute requires 1 argument");
   qps::JsStrGuard attr(*ctx, argv[0]);
   if (!attr.ok()) return JS_EXCEPTION;
-  const char *v = qps_canvas_get_attribute(cvs, attr.c_str());
+  const char* v = qps_canvas_get_attribute(cvs, attr.c_str());
   return JS_NewString(ctx, v);
 }
 
-static JSValue js_canvas_has_attr(JSContext *ctx, JSValueConst this_val,
-                                  int argc, JSValueConst *argv) {
+static JSValue js_canvas_has_attr(JSContext* ctx, JSValueConst this_val,
+                                  int argc, JSValueConst* argv) {
   GET_CVS();
   if (argc != 1)
     return JS_ThrowTypeError(ctx, "hasAttribute requires 1 argument");
@@ -1549,9 +1549,9 @@ static JSValue js_canvas_has_attr(JSContext *ctx, JSValueConst this_val,
   return JS_NewBool(ctx, v ? 1 : 0);
 }
 
-static JSValue js_canvas_add_event_listener(JSContext *ctx,
+static JSValue js_canvas_add_event_listener(JSContext* ctx,
                                             JSValueConst this_val, int argc,
-                                            JSValueConst *argv) {
+                                            JSValueConst* argv) {
   (void)ctx;
   (void)this_val;
   (void)argc;
@@ -1559,26 +1559,26 @@ static JSValue js_canvas_add_event_listener(JSContext *ctx,
   return JS_UNDEFINED;
 }
 
-static JSValue js_canvas_get_style(JSContext *ctx, JSValueConst this_val) {
+static JSValue js_canvas_get_style(JSContext* ctx, JSValueConst this_val) {
   (void)this_val;
   return JS_NewObject(ctx);
 }
 
-static JSValue js_canvas_set_style(JSContext *ctx, JSValueConst this_val,
+static JSValue js_canvas_set_style(JSContext* ctx, JSValueConst this_val,
                                    JSValueConst val) {
   (void)this_val;
   (void)val;
   return JS_ThrowInternalError(ctx, "Unimplemented");
 }
 
-static JSValue js_canvas_get_owner_doc(JSContext *ctx, JSValueConst this_val) {
+static JSValue js_canvas_get_owner_doc(JSContext* ctx, JSValueConst this_val) {
   (void)this_val;
   qps::JsValGuard global(*ctx, JS_GetGlobalObject(ctx));
   qps::JsValGuard self(*ctx, JS_GetPropertyStr(ctx, global.get(), "self"));
   return JS_GetPropertyStr(ctx, self.get(), "document");
 }
 
-static JSValue js_canvas_set_owner_doc(JSContext *ctx, JSValueConst this_val,
+static JSValue js_canvas_set_owner_doc(JSContext* ctx, JSValueConst this_val,
                                        JSValueConst val) {
   (void)this_val;
   (void)val;
@@ -1600,11 +1600,11 @@ static const JSCFunctionListEntry kCanvasProtoFuncs[] = {
                    js_canvas_set_owner_doc),
 };
 
-JSValue qps_register_canvas_class(JSContext *ctx) {
+JSValue qps_register_canvas_class(JSContext* ctx) {
   if (g_canvas_class_id == 0) {
     JS_NewClassID(&g_canvas_class_id);
   }
-  JSRuntime *rt = JS_GetRuntime(ctx);
+  JSRuntime* rt = JS_GetRuntime(ctx);
   if (!JS_IsRegisteredClass(rt, g_canvas_class_id)) {
     JSClassDef def = {};
     def.class_name = "HTMLCanvasElement";
@@ -1627,13 +1627,13 @@ JSValue qps_register_canvas_class(JSContext *ctx) {
   return ctor;
 }
 
-JSValue qps_new_create_canvas_fn(JSContext *ctx) {
+JSValue qps_new_create_canvas_fn(JSContext* ctx) {
   return JS_NewCFunction(ctx, js_create_canvas, "createCanvas", 3);
 }
 
 /* --- Native 'canvas' ES module --- */
 
-static int canvas_module_init(JSContext *ctx, JSModuleDef *m) {
+static int canvas_module_init(JSContext* ctx, JSModuleDef* m) {
   JSValue canvas_ctor = qps_register_canvas_class(ctx);
   JS_SetModuleExport(ctx, m, "Canvas", canvas_ctor);
 
@@ -1648,8 +1648,8 @@ static int canvas_module_init(JSContext *ctx, JSModuleDef *m) {
   return 0;
 }
 
-void qps_register_canvas_module(JSContext *ctx) {
-  JSModuleDef *m = JS_NewCModule(ctx, "canvas", canvas_module_init);
+void qps_register_canvas_module(JSContext* ctx) {
+  JSModuleDef* m = JS_NewCModule(ctx, "canvas", canvas_module_init);
   if (m != NULL) {
     JS_AddModuleExport(ctx, m, "Canvas");
     JS_AddModuleExport(ctx, m, "CanvasRenderingContext2D");
@@ -1658,20 +1658,20 @@ void qps_register_canvas_module(JSContext *ctx) {
   }
 }
 
-qps_canvas_t *qps_js_get_canvas(JSContext *ctx, JSValueConst val) {
+qps_canvas_t* qps_js_get_canvas(JSContext* ctx, JSValueConst val) {
   (void)ctx;
   if (g_canvas_class_id == 0) return NULL;
-  return (qps_canvas_t *)JS_GetOpaque(val, g_canvas_class_id);
+  return (qps_canvas_t*)JS_GetOpaque(val, g_canvas_class_id);
 }
 
-qps_context_t *qps_js_get_context2d(JSContext *ctx, JSValueConst val) {
+qps_context_t* qps_js_get_context2d(JSContext* ctx, JSValueConst val) {
   (void)ctx;
   if (g_context2d_class_id == 0) return NULL;
-  return (qps_context_t *)JS_GetOpaque(val, g_context2d_class_id);
+  return (qps_context_t*)JS_GetOpaque(val, g_context2d_class_id);
 }
 
-qps_image_t *qps_js_get_image(JSContext *ctx, JSValueConst val) {
+qps_image_t* qps_js_get_image(JSContext* ctx, JSValueConst val) {
   (void)ctx;
   if (g_image_class_id == 0) return NULL;
-  return (qps_image_t *)JS_GetOpaque(val, g_image_class_id);
+  return (qps_image_t*)JS_GetOpaque(val, g_image_class_id);
 }

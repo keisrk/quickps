@@ -1,21 +1,21 @@
 #include <libquickps/canvas/style.h>
 
-void qps_style_init_color(qps_style_t *style, qps_color_t color) {
+void qps_style_init_color(qps_style_t* style, qps_color_t color) {
   style->kind = QPS_STYLE_COLOR;
   style->u.color = color;
 }
 
-void qps_style_init_gradient(qps_style_t *style, const BLGradientCore *grad) {
+void qps_style_init_gradient(qps_style_t* style, const BLGradientCore* grad) {
   style->kind = QPS_STYLE_GRADIENT;
   bl_gradient_init_weak(&style->u.gradient, grad);
 }
 
-void qps_style_init_pattern(qps_style_t *style, const BLPatternCore *pat) {
+void qps_style_init_pattern(qps_style_t* style, const BLPatternCore* pat) {
   style->kind = QPS_STYLE_PATTERN;
   bl_pattern_init_weak(&style->u.pattern, pat);
 }
 
-void qps_style_init_copy(qps_style_t *dst, const qps_style_t *src) {
+void qps_style_init_copy(qps_style_t* dst, const qps_style_t* src) {
   dst->kind = src->kind;
   switch (src->kind) {
     case QPS_STYLE_COLOR:
@@ -30,7 +30,7 @@ void qps_style_init_copy(qps_style_t *dst, const qps_style_t *src) {
   }
 }
 
-void qps_style_destroy(qps_style_t *style) {
+void qps_style_destroy(qps_style_t* style) {
   if (style == NULL) {
     return;
   }

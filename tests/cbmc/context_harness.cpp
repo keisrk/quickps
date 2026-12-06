@@ -47,7 +47,8 @@ static void verify_get_image_data() {
   int sy = nondet_int();
   qps::OwnedBuf<uint8_t> pixels;
   size_t len = 0;
-  qps_status_t err = qps::context_get_image_data(ctx, sx, sy, 1, 1, pixels, len);
+  qps_status_t err =
+      qps::context_get_image_data(ctx, sx, sy, 1, 1, pixels, len);
   if (err == QPS_OK) {
     VERIFY_ASSERT(pixels.ok() && len == 4u, "QPS_OK yields valid 4-byte buf");
   } else {
@@ -55,7 +56,8 @@ static void verify_get_image_data() {
                   "OOM leaves out_pixels empty");
   }
 
-  qps_status_t bad = qps::context_get_image_data(ctx, sx, sy, 0, 1, pixels, len);
+  qps_status_t bad =
+      qps::context_get_image_data(ctx, sx, sy, 0, 1, pixels, len);
   VERIFY_ASSERT(bad == QPS_CANVAS_ERR_INVALID_DIM && !pixels.ok() && len == 0u,
                 "zero width returns QPS_CANVAS_ERR_INVALID_DIM");
 }

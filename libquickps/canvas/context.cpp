@@ -1,12 +1,12 @@
 #include <libquickps/canvas/base64.h>
 #include <libquickps/canvas/context.h>
-#include <libquickps/canvas/context_ops_c.h>
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
 #include <libquickps/canvas/bl.hpp>
+#include <libquickps/canvas/context_ops.hpp>
 #include <libquickps/owned.hpp>
 
 #define QPS_PI 3.14159265358979323846
@@ -1213,17 +1213,35 @@ void qps_context_draw_image_xy(qps_context_t *ctx, const BLImageCore *image,
 
 qps_image_data_t qps_context_get_image_data(qps_context_t *ctx, int sx, int sy,
                                             int sw, int sh) {
-  qps_bl_ctx_ref_t ref = {&ctx->context,
-                          ctx->canvas != NULL ? &ctx->canvas->surface : NULL};
-  return qps_context_op_get_image_data(&ref, sx, sy, sw, sh);
+  qps_image_data_t out = {sw, sh, nullptr, 0};
+  if (ctx == nullptr) {
+    return out;
+  }
+  qps::RenderCtxHandle ref = {
+      &ctx->context, ctx->canvas != nullptr ? &ctx->canvas->surface : nullptr};
+  qps::OwnedBuf<uint8_t> pixels;
+  size_t len = 0;
+  qps_status_t err =
+      qps::context_get_image_data(ref, sx, sy, sw, sh, pixels, len);
+  if (err == QPS_OK) {
+    out.data = pixels.release();
+    out.data_len = len;
+  }
+  return out;
 }
 
 void qps_context_put_image_data(qps_context_t *ctx,
                                 const qps_image_data_t *data, int dx, int dy,
                                 const BLRectI *dirty_rect) {
-  qps_bl_ctx_ref_t ref = {&ctx->context,
-                          ctx->canvas != NULL ? &ctx->canvas->surface : NULL};
-  qps_context_op_put_image_data(&ref, data, dx, dy, dirty_rect);
+  if (ctx == nullptr || data == nullptr || dirty_rect == nullptr) {
+    return;
+  }
+  qps::RenderCtxHandle ref = {
+      &ctx->context, ctx->canvas != nullptr ? &ctx->canvas->surface : nullptr};
+  qps::PixelData pd = {data->width, data->height, data->data, data->data_len};
+  qps::RectI rect = {dirty_rect->x, dirty_rect->y, dirty_rect->w,
+                     dirty_rect->h};
+  qps::context_put_image_data(ref, pd, dx, dy, rect);
 }
 
 /* --- Properties --- */
@@ -1241,14 +1259,33 @@ void qps_context_set_image_smoothing_enabled(qps_context_t *ctx, bool enabled) {
 
 void qps_context_set_line_dash(qps_context_t *ctx, const double *segments,
                                size_t count) {
-  qps_bl_ctx_ref_t ref = {&ctx->context,
-                          ctx->canvas != NULL ? &ctx->canvas->surface : NULL};
-  qps_context_op_set_line_dash(&ref, segments, count);
+  if (ctx == nullptr) {
+    return;
+  }
+  qps::RenderCtxHandle ref = {
+      &ctx->context, ctx->canvas != nullptr ? &ctx->canvas->surface : nullptr};
+  qps::context_set_line_dash(ref, segments, count);
 }
 
 double *qps_context_get_line_dash(const qps_context_t *ctx, size_t *out_count) {
-  qps_bl_ctx_ref_t ref = {(BLContextCore *)&ctx->context, NULL};
-  return qps_context_op_get_line_dash(&ref, out_count);
+  if (out_count != nullptr) {
+    *out_count = 0;
+  }
+  if (ctx == nullptr) {
+    return nullptr;
+  }
+  qps::RenderCtxHandle ref = {const_cast<BLContextCore *>(&ctx->context),
+                              nullptr};
+  qps::OwnedBuf<double> segs;
+  size_t count = 0;
+  qps_status_t err = qps::context_get_line_dash(ref, segs, count);
+  if (err != QPS_OK) {
+    return nullptr;
+  }
+  if (out_count != nullptr) {
+    *out_count = count;
+  }
+  return segs.release();
 }
 
 double qps_context_get_line_dash_offset(const qps_context_t *ctx) {

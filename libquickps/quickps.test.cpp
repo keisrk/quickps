@@ -1,36 +1,32 @@
 #include <gtest/gtest.h>
-#include <libquickps/quickps.h>
 
 #include <cstdlib>
 #include <filesystem>
+#include <libquickps/quickps.hpp>
 
 namespace {
 
 class QuickPsTest : public ::testing::Test {
  protected:
-  void SetUp() override { ASSERT_EQ(qps_init(&qps_), QPS_OK); }
-  void TearDown() override { qps_terminate(&qps_); }
+  void SetUp() override { ASSERT_EQ(qps_.init(), QPS_OK); }
 
-  qps_t qps_{};
+  qps::QuickPs qps_;
 };
 
 TEST_F(QuickPsTest, Init) {
-  JSValue canvas = JS_UNDEFINED;
-  ASSERT_EQ(qps_create_canvas(&qps_, 640, 480, &canvas), QPS_OK);
+  qps::JsValGuard canvas(qps_.ctx());
+  ASSERT_EQ(qps_.create_canvas(640, 480, canvas), QPS_OK);
 
-  JSValue global = JS_GetGlobalObject(qps_.ctx);
-  JSValue self = JS_GetPropertyStr(qps_.ctx, global, "self");
-  JSValue window = JS_GetPropertyStr(qps_.ctx, self, "window");
-  JSValue ctor = JS_GetPropertyStr(qps_.ctx, window, "HTMLCanvasElement");
-  EXPECT_TRUE(JS_IsInstanceOf(qps_.ctx, canvas, ctor));
-  JS_FreeValue(qps_.ctx, ctor);
-  JS_FreeValue(qps_.ctx, window);
-  JS_FreeValue(qps_.ctx, self);
-  JS_FreeValue(qps_.ctx, global);
+  JSContext &ctx = qps_.ctx();
+  qps::JsValGuard global(ctx, JS_GetGlobalObject(&ctx));
+  qps::JsValGuard self(ctx, JS_GetPropertyStr(&ctx, global.get(), "self"));
+  qps::JsValGuard window(ctx, JS_GetPropertyStr(&ctx, self.get(), "window"));
+  qps::JsValGuard ctor(
+      ctx, JS_GetPropertyStr(&ctx, window.get(), "HTMLCanvasElement"));
+  EXPECT_TRUE(JS_IsInstanceOf(&ctx, canvas.get(), ctor.get()));
 
-  JSValue scope = JS_UNDEFINED;
-  ASSERT_EQ(qps_setup(&qps_, canvas, &scope), QPS_OK);
-  JS_FreeValue(qps_.ctx, scope);
+  qps::JsValGuard scope(qps_.ctx());
+  ASSERT_EQ(qps_.setup(canvas, scope), QPS_OK);
 }
 
 struct DrawnState {
@@ -46,30 +42,27 @@ static void OnDrawRecord(qps_canvas_t *cvs, void *ud) {
 
 TEST_F(QuickPsTest, DefineScope) {
   DrawnState state;
-  qps_scope_config_t cfg = {};
+  qps::ScopeConfig cfg;
   cfg.width = 800;
   cfg.height = 600;
   cfg.on_draw = OnDrawRecord;
   cfg.on_draw_user_data = &state;
 
-  JSValue canvas = JS_UNDEFINED;
-  ASSERT_EQ(qps_define_scope(&qps_, &cfg, &canvas), QPS_OK);
+  qps::JsValGuard canvas(qps_.ctx());
+  ASSERT_EQ(qps_.define_scope(cfg, canvas), QPS_OK);
 
-  JSValue scope = JS_UNDEFINED;
-  ASSERT_EQ(qps_setup(&qps_, canvas, &scope), QPS_OK);
+  qps::JsValGuard scope(qps_.ctx());
+  ASSERT_EQ(qps_.setup(canvas, scope), QPS_OK);
 
-  JSValue code = JS_UNDEFINED;
-  ASSERT_EQ(qps_compile(
-                &qps_,
-                "var p = new Path.Circle([100, 100], 50); p.fillColor = 'red';",
-                &code),
-            QPS_OK);
-  ASSERT_EQ(qps_execute(&qps_, scope, code), QPS_OK);
+  qps::JsValGuard code(qps_.ctx());
+  ASSERT_EQ(
+      qps_.compile(
+          "var p = new Path.Circle([100, 100], 50); p.fillColor = 'red';",
+          code),
+      QPS_OK);
+  ASSERT_EQ(qps_.execute(scope, code), QPS_OK);
   EXPECT_EQ(state.width, 800);
   EXPECT_EQ(state.height, 600);
-
-  JS_FreeValue(qps_.ctx, code);
-  JS_FreeValue(qps_.ctx, scope);
 }
 
 TEST_F(QuickPsTest, RegisterImageAndResolveViaRaster) {
@@ -83,12 +76,12 @@ TEST_F(QuickPsTest, RegisterImageAndResolveViaRaster) {
   }
   ASSERT_TRUE(std::filesystem::exists(smiley_path));
 
-  ASSERT_EQ(qps_register_image(&qps_, "smiley", smiley_path.c_str()), QPS_OK);
+  ASSERT_EQ(qps_.register_image("smiley", smiley_path.c_str()), QPS_OK);
 
-  JSValue canvas = JS_UNDEFINED;
-  ASSERT_EQ(qps_create_canvas(&qps_, 400, 400, &canvas), QPS_OK);
-  JSValue scope = JS_UNDEFINED;
-  ASSERT_EQ(qps_setup(&qps_, canvas, &scope), QPS_OK);
+  qps::JsValGuard canvas(qps_.ctx());
+  ASSERT_EQ(qps_.create_canvas(400, 400, canvas), QPS_OK);
+  qps::JsValGuard scope(qps_.ctx());
+  ASSERT_EQ(qps_.setup(canvas, scope), QPS_OK);
 
   const char *kScript = R"(
     var img = document.getElementById('smiley');
@@ -105,16 +98,13 @@ TEST_F(QuickPsTest, RegisterImageAndResolveViaRaster) {
     }
   )";
 
-  JSValue code = JS_UNDEFINED;
-  ASSERT_EQ(qps_compile(&qps_, kScript, &code), QPS_OK);
-  qps_status_t err = qps_execute(&qps_, scope, code);
+  qps::JsValGuard code(qps_.ctx());
+  ASSERT_EQ(qps_.compile(kScript, code), QPS_OK);
+  qps_status_t err = qps_.execute(scope, code);
   if (err != QPS_OK) {
-    qps_dump_error(qps_.ctx, stderr);
+    qps_.dump_error(stderr);
     FAIL() << "QuickJS exception thrown: " << qps_status_name(err);
   }
-
-  JS_FreeValue(qps_.ctx, code);
-  JS_FreeValue(qps_.ctx, scope);
 }
 
 }  // namespace

@@ -5,6 +5,12 @@
 
 namespace qps {
 
+/* Production definition of the opaque RenderCtxHandle used by context_ops. */
+struct RenderCtxHandle {
+  BLContextCore* bl_ctx;
+  BLImageCore* bl_surface;
+};
+
 /* Zero-overhead stack-allocated RAII wrappers for Blend2D C handles. */
 
 class BlImage {

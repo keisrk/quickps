@@ -1,11 +1,11 @@
 #include <libquickps/canvas/facade.h>
-#include <libquickps/canvas/facade_ops_c.h>
 #include <libquickps/logger.h>
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
+#include <libquickps/canvas/facade_ops.hpp>
 #include <libquickps/owned.hpp>
 #include <libquickps/qjs.hpp>
 
@@ -1135,10 +1135,27 @@ static JSValue js_c2d_draw_image(JSContext *ctx, JSValueConst this_val,
   return JS_UNDEFINED;
 }
 
+static qps::JsCtx &wrap_js_ctx(JSContext *ctx) {
+  return *reinterpret_cast<qps::JsCtx *>(ctx);
+}
+
+static JSValue unwrap_js_val(qps::JsVal v) {
+  JSValue out;
+  memcpy(&out, &v, sizeof(out));
+  return out;
+}
+
+static const qps::JsVal *wrap_js_argv(JSValueConst *argv) {
+  static_assert(sizeof(qps::JsVal) == sizeof(JSValueConst),
+                "JsVal layout must match JSValueConst");
+  return reinterpret_cast<const qps::JsVal *>(argv);
+}
+
 static JSValue js_c2d_create_image_data(JSContext *ctx, JSValueConst this_val,
                                         int argc, JSValueConst *argv) {
   (void)this_val;
-  return qps_facade_op_c2d_create_image_data(ctx, argc, argv);
+  return unwrap_js_val(qps::facade_c2d_create_image_data(
+      wrap_js_ctx(ctx), argc, wrap_js_argv(argv)));
 }
 
 static JSValue js_c2d_get_image_data(JSContext *ctx, JSValueConst this_val,
@@ -1253,14 +1270,18 @@ static JSValue js_c2d_put_image_data(JSContext *ctx, JSValueConst this_val,
 static JSValue js_c2d_set_line_dash(JSContext *ctx, JSValueConst this_val,
                                     int argc, JSValueConst *argv) {
   GET_C2D();
-  return qps_facade_op_c2d_set_line_dash(ctx, c2d, argc, argv);
+  return unwrap_js_val(qps::facade_c2d_set_line_dash(
+      wrap_js_ctx(ctx), *reinterpret_cast<qps::Context2dHandle *>(c2d), argc,
+      wrap_js_argv(argv)));
 }
 
 static JSValue js_c2d_get_line_dash(JSContext *ctx, JSValueConst this_val,
                                     int argc, JSValueConst *argv) {
   (void)argv;
   GET_C2D();
-  return qps_facade_op_c2d_get_line_dash(ctx, c2d, argc);
+  return unwrap_js_val(qps::facade_c2d_get_line_dash(
+      wrap_js_ctx(ctx), *reinterpret_cast<const qps::Context2dHandle *>(c2d),
+      argc));
 }
 
 static const JSCFunctionListEntry kContext2dProtoFuncs[] = {
@@ -1493,13 +1514,17 @@ static JSValue js_canvas_set_type(JSContext *ctx, JSValueConst this_val,
 static JSValue js_canvas_to_data_url(JSContext *ctx, JSValueConst this_val,
                                      int argc, JSValueConst *argv) {
   GET_CVS();
-  return qps_facade_op_canvas_to_data_url(ctx, cvs, argc, argv);
+  return unwrap_js_val(qps::facade_canvas_to_data_url(
+      wrap_js_ctx(ctx), *reinterpret_cast<const qps::CanvasHandle *>(cvs), argc,
+      wrap_js_argv(argv)));
 }
 
 static JSValue js_canvas_write(JSContext *ctx, JSValueConst this_val, int argc,
                                JSValueConst *argv) {
   GET_CVS();
-  return qps_facade_op_canvas_write(ctx, cvs, argc, argv);
+  return unwrap_js_val(qps::facade_canvas_write(
+      wrap_js_ctx(ctx), *reinterpret_cast<const qps::CanvasHandle *>(cvs), argc,
+      wrap_js_argv(argv)));
 }
 
 static JSValue js_canvas_get_attr(JSContext *ctx, JSValueConst this_val,

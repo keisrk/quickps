@@ -1,5 +1,4 @@
 #include <libquickps/logger.h>
-#include <libquickps/quickps.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -7,6 +6,7 @@
 
 #include <libquickps/owned.hpp>
 #include <libquickps/qjs.hpp>
+#include <libquickps/quickps.hpp>
 
 static const char* kUsage =
     "qpsc PaperScript compiler\n"
@@ -118,30 +118,6 @@ class ImageList {
   }
 };
 
-class QpsGuard {
-  qps_t qps_;
-  qps_status_t status_;
-
- public:
-  QpsGuard() : qps_(), status_(QPS_ERR_INTERNAL) {
-    memset(&qps_, 0, sizeof(qps_));
-    status_ = qps_init(&qps_);
-  }
-  ~QpsGuard() {
-    if (status_ == QPS_OK) {
-      qps_terminate(&qps_);
-    }
-  }
-  QpsGuard(const QpsGuard&) = delete;
-  QpsGuard& operator=(const QpsGuard&) = delete;
-
-  qps_status_t status() const { return status_; }
-  bool ok() const { return status_ == QPS_OK; }
-  qps_t* raw() { return &qps_; }
-  JSRuntime* rt() const { return qps_.rt; }
-  JSContext* ctx() const { return qps_.ctx; }
-};
-
 static bool has_svg_extension(const char* path) {
   size_t len = strlen(path);
   return len >= 4 && strcmp(path + len - 4, ".svg") == 0;
@@ -209,17 +185,17 @@ static bool run_compiler(FILE* input, const char* output_path, int width,
     return false;
   }
 
-  QpsGuard qps;
-  if (!qps.ok()) {
-    qps_log_error("[%s] Failed to initialize QuickPS",
-                  qps_status_name(qps.status()));
+  qps::QuickPs qps;
+  err = qps.init();
+  if (err != QPS_OK) {
+    qps_log_error("[%s] Failed to initialize QuickPS", qps_status_name(err));
     return false;
   }
 
-  qps::OwnedBuf<qps_image_spec_t> specs;
+  qps::OwnedBuf<qps::ImageSpec> specs;
   if (images.size() > 0) {
-    specs.reset(static_cast<qps_image_spec_t*>(
-        malloc(images.size() * sizeof(qps_image_spec_t))));
+    specs.reset(static_cast<qps::ImageSpec*>(
+        malloc(images.size() * sizeof(qps::ImageSpec))));
     if (!specs.ok()) {
       qps_log_error("Out of memory");
       return false;
@@ -234,8 +210,7 @@ static bool run_compiler(FILE* input, const char* output_path, int width,
   dc.output_path = output_path;
   dc.write_failed = false;
 
-  qps_scope_config_t cfg;
-  memset(&cfg, 0, sizeof(cfg));
+  qps::ScopeConfig cfg;
   cfg.width = width;
   cfg.height = height;
   cfg.images = specs.get();
@@ -243,35 +218,35 @@ static bool run_compiler(FILE* input, const char* output_path, int width,
   cfg.on_draw = on_draw_callback;
   cfg.on_draw_user_data = &dc;
 
-  JSValue canvas = qps::js_undef();
-  qps::JsValGuard scope(*qps.ctx());
-  qps::JsValGuard code(*qps.ctx());
+  qps::JsValGuard canvas(qps.ctx());
+  qps::JsValGuard scope(qps.ctx());
+  qps::JsValGuard code(qps.ctx());
 
-  err = qps_define_scope(qps.raw(), &cfg, &canvas);
+  err = qps.define_scope(cfg, canvas);
   if (err != QPS_OK) {
     qps_log_error("[%s] define_scope failed", qps_status_name(err));
-    qps_dump_error(qps.ctx(), stderr);
+    qps.dump_error(stderr);
     return false;
   }
 
-  err = qps_setup(qps.raw(), canvas, scope.slot());
+  err = qps.setup(canvas, scope);
   if (err != QPS_OK) {
     qps_log_error("[%s] setup failed", qps_status_name(err));
-    qps_dump_error(qps.ctx(), stderr);
+    qps.dump_error(stderr);
     return false;
   }
 
-  err = qps_compile(qps.raw(), source.get(), code.slot());
+  err = qps.compile(source.get(), code);
   if (err != QPS_OK) {
     qps_log_error("[%s] compile failed", qps_status_name(err));
-    qps_dump_error(qps.ctx(), stderr);
+    qps.dump_error(stderr);
     return false;
   }
 
-  err = qps_execute(qps.raw(), scope.get(), code.get());
+  err = qps.execute(scope, code);
   if (err != QPS_OK) {
     qps_log_error("[%s] execute failed", qps_status_name(err));
-    qps_dump_error(qps.ctx(), stderr);
+    qps.dump_error(stderr);
     return false;
   }
 
@@ -280,14 +255,13 @@ static bool run_compiler(FILE* input, const char* output_path, int width,
   }
 
   if (has_svg_extension(output_path)) {
-    char* raw_svg = nullptr;
-    err = qps_export_svg(qps.raw(), scope.get(), &raw_svg);
+    qps::OwnedBuf<char> svg;
+    err = qps.export_svg(scope, svg);
     if (err != QPS_OK) {
       qps_log_error("[%s] export_svg failed", qps_status_name(err));
-      qps_dump_error(qps.ctx(), stderr);
+      qps.dump_error(stderr);
       return false;
     }
-    qps::OwnedBuf<char> svg(raw_svg);
     qps::OwnedFile out(fopen(output_path, "wb"));
     if (!out.ok()) {
       qps_log_error("Failed to open output file: %s", output_path);

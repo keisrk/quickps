@@ -1,9 +1,7 @@
 #include <libquickps/canvas/context.h>
-#include <libquickps/canvas/facade_ops_c.h>
 #include <quickjs.h>
 #include <string.h>
 
-#include <libquickps/canvas/facade_ops.hpp>
 #include <libquickps/canvas/js_backend.hpp>
 
 namespace qps {
@@ -163,73 +161,3 @@ qps_status_t CanvasBackend::write_file(const CanvasHandle& cvs,
 }
 
 }  // namespace qps
-
-extern "C" {
-
-static qps::JsCtx& wrap_ctx(JSContext* ctx) {
-  return *reinterpret_cast<qps::JsCtx*>(ctx);
-}
-
-static JSValue unwrap_val(qps::JsVal v) {
-  JSValue out;
-  memcpy(&out, &v, sizeof(out));
-  return out;
-}
-
-static const qps::JsVal* wrap_argv(JSValueConst* argv) {
-  static_assert(sizeof(qps::JsVal) == sizeof(JSValueConst),
-                "JsVal layout must match JSValueConst");
-  return reinterpret_cast<const qps::JsVal*>(argv);
-}
-
-JSValue qps_facade_op_c2d_create_image_data(JSContext* ctx, int argc,
-                                            JSValueConst* argv) {
-  if (ctx == nullptr) {
-    return unwrap_val(qps::JsBackend::exception_val());
-  }
-  return unwrap_val(
-      qps::facade_c2d_create_image_data(wrap_ctx(ctx), argc, wrap_argv(argv)));
-}
-
-JSValue qps_facade_op_c2d_set_line_dash(JSContext* ctx, qps_context_t* c2d,
-                                        int argc, JSValueConst* argv) {
-  if (ctx == nullptr || c2d == nullptr) {
-    return unwrap_val(qps::JsBackend::exception_val());
-  }
-  return unwrap_val(qps::facade_c2d_set_line_dash(
-      wrap_ctx(ctx), *reinterpret_cast<qps::Context2dHandle*>(c2d), argc,
-      wrap_argv(argv)));
-}
-
-JSValue qps_facade_op_c2d_get_line_dash(JSContext* ctx,
-                                        const qps_context_t* c2d, int argc) {
-  if (ctx == nullptr || c2d == nullptr) {
-    return unwrap_val(qps::JsBackend::exception_val());
-  }
-  return unwrap_val(qps::facade_c2d_get_line_dash(
-      wrap_ctx(ctx), *reinterpret_cast<const qps::Context2dHandle*>(c2d),
-      argc));
-}
-
-JSValue qps_facade_op_canvas_to_data_url(JSContext* ctx,
-                                         const qps_canvas_t* cvs, int argc,
-                                         JSValueConst* argv) {
-  if (ctx == nullptr || cvs == nullptr) {
-    return unwrap_val(qps::JsBackend::exception_val());
-  }
-  return unwrap_val(qps::facade_canvas_to_data_url(
-      wrap_ctx(ctx), *reinterpret_cast<const qps::CanvasHandle*>(cvs), argc,
-      wrap_argv(argv)));
-}
-
-JSValue qps_facade_op_canvas_write(JSContext* ctx, const qps_canvas_t* cvs,
-                                   int argc, JSValueConst* argv) {
-  if (ctx == nullptr || cvs == nullptr) {
-    return unwrap_val(qps::JsBackend::exception_val());
-  }
-  return unwrap_val(qps::facade_canvas_write(
-      wrap_ctx(ctx), *reinterpret_cast<const qps::CanvasHandle*>(cvs), argc,
-      wrap_argv(argv)));
-}
-
-}  // extern "C"

@@ -1,6 +1,7 @@
 #ifndef QUICKPS_CANVAS_JS_BACKEND_HPP_
 #define QUICKPS_CANVAS_JS_BACKEND_HPP_
 
+#include <libquickps/raii.hpp>
 #include <stddef.h>
 #include <stdint.h>
 #include <stdlib.h>
@@ -18,23 +19,6 @@ struct JsVal {
 struct JsCtx;
 struct CanvasHandle;
 struct Context2dHandle;
-
-/* RAII wrapper for malloc-owned buffers (CBMC + ESBMC safe). */
-template <typename T>
-class OwnedBuf {
-  T* ptr_;
-
- public:
-  OwnedBuf() : ptr_(nullptr) {}
-  explicit OwnedBuf(T* p) : ptr_(p) {}
-  ~OwnedBuf() { free(ptr_); }
-  OwnedBuf(const OwnedBuf&) = delete;
-  OwnedBuf& operator=(const OwnedBuf&) = delete;
-
-  T* get() const { return ptr_; }
-  bool ok() const { return ptr_ != nullptr; }
-  T& operator[](size_t i) const { return ptr_[i]; }
-};
 
 /* Narrow JS runtime backend operations (implemented by js_backend_qjs.cpp in
  * production and verify/js_backend_stub.cpp in formal verification). */

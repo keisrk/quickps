@@ -5,7 +5,7 @@ endif
 
 qpsc_exe = executable(
     'qpsc',
-    'qpsc.c',
+    'qpsc.cpp',
     dependencies: [quickps_dep],
     link_args: qpsc_link_args,
     install: true,

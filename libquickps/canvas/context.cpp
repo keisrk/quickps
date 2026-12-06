@@ -1,6 +1,8 @@
 #include <libquickps/canvas/base64.h>
+#include <libquickps/canvas/bl_raii.hpp>
 #include <libquickps/canvas/context.h>
 #include <libquickps/canvas/context_ops_c.h>
+#include <libquickps/raii.hpp>
 
 #include <math.h>
 #include <stdio.h>
@@ -163,62 +165,61 @@ static void draw_with_clip_mask(qps_context_t *ctx, draw_op_fn fn,
     return;
   }
 
-  BLImageCore layer;
-  bl_image_init_as(&layer, w, h, BL_FORMAT_PRGB32);
+  qps::BlImage layer(w, h, BL_FORMAT_PRGB32);
 
-  BLContextCore layer_ctx;
-  bl_context_init_as(&layer_ctx, &layer, NULL);
-  bl_context_clear_all(&layer_ctx);
+  {
+    qps::BlContext layer_ctx(layer.raw(), NULL);
+    bl_context_clear_all(layer_ctx.raw());
 
-  BLContextHints hints;
-  bl_context_get_hints(&ctx->context, &hints);
-  bl_context_set_hints(&layer_ctx, &hints);
-  bl_context_set_global_alpha(&layer_ctx,
-                              bl_context_get_global_alpha(&ctx->context));
-  bl_context_set_fill_rule(&layer_ctx, bl_context_get_fill_rule(&ctx->context));
+    BLContextHints hints;
+    bl_context_get_hints(&ctx->context, &hints);
+    bl_context_set_hints(layer_ctx.raw(), &hints);
+    bl_context_set_global_alpha(layer_ctx.raw(),
+                                bl_context_get_global_alpha(&ctx->context));
+    bl_context_set_fill_rule(layer_ctx.raw(),
+                             bl_context_get_fill_rule(&ctx->context));
 
-  BLStrokeOptionsCore stroke_opts;
-  bl_stroke_options_init(&stroke_opts);
-  bl_context_get_stroke_options(&ctx->context, &stroke_opts);
-  bl_context_set_stroke_options(&layer_ctx, &stroke_opts);
-  bl_stroke_options_destroy(&stroke_opts);
+    {
+      qps::BlStrokeOptions stroke_opts;
+      bl_context_get_stroke_options(&ctx->context, stroke_opts.raw());
+      bl_context_set_stroke_options(layer_ctx.raw(), stroke_opts.raw());
+    }
 
-  BLVarCore fill_style;
-  bl_var_init_null(&fill_style);
-  bl_context_get_fill_style(&ctx->context, &fill_style);
-  bl_context_set_fill_style(&layer_ctx, &fill_style);
-  bl_var_destroy(&fill_style);
-  bl_context_set_fill_alpha(&layer_ctx,
-                            bl_context_get_fill_alpha(&ctx->context));
+    {
+      qps::BlVar fill_style;
+      bl_context_get_fill_style(&ctx->context, fill_style.raw());
+      bl_context_set_fill_style(layer_ctx.raw(), fill_style.raw());
+    }
+    bl_context_set_fill_alpha(layer_ctx.raw(),
+                              bl_context_get_fill_alpha(&ctx->context));
 
-  BLVarCore stroke_style;
-  bl_var_init_null(&stroke_style);
-  bl_context_get_stroke_style(&ctx->context, &stroke_style);
-  bl_context_set_stroke_style(&layer_ctx, &stroke_style);
-  bl_var_destroy(&stroke_style);
-  bl_context_set_stroke_alpha(&layer_ctx,
-                              bl_context_get_stroke_alpha(&ctx->context));
+    {
+      qps::BlVar stroke_style;
+      bl_context_get_stroke_style(&ctx->context, stroke_style.raw());
+      bl_context_set_stroke_style(layer_ctx.raw(), stroke_style.raw());
+    }
+    bl_context_set_stroke_alpha(layer_ctx.raw(),
+                                bl_context_get_stroke_alpha(&ctx->context));
 
-  BLMatrix2D user_tx;
-  bl_context_get_user_transform(&ctx->context, &user_tx);
-  bl_context_apply_transform_op(&layer_ctx, BL_TRANSFORM_OP_ASSIGN, &user_tx);
+    BLMatrix2D user_tx;
+    bl_context_get_user_transform(&ctx->context, &user_tx);
+    bl_context_apply_transform_op(layer_ctx.raw(), BL_TRANSFORM_OP_ASSIGN,
+                                  &user_tx);
 
-  fn(&layer_ctx, user_data);
+    fn(layer_ctx.raw(), user_data);
 
-  bl_context_apply_transform_op(&layer_ctx, BL_TRANSFORM_OP_RESET, NULL);
-  bl_context_set_comp_op(&layer_ctx, BL_COMP_OP_DST_IN);
+    bl_context_apply_transform_op(layer_ctx.raw(), BL_TRANSFORM_OP_RESET, NULL);
+    bl_context_set_comp_op(layer_ctx.raw(), BL_COMP_OP_DST_IN);
+    BLPointI zero = {0, 0};
+    bl_context_blit_image_i(layer_ctx.raw(), &zero, &ctx->clip_mask, NULL);
+  }
+
   BLPointI zero = {0, 0};
-  bl_context_blit_image_i(&layer_ctx, &zero, &ctx->clip_mask, NULL);
-  bl_context_end(&layer_ctx);
-  bl_context_destroy(&layer_ctx);
-
   bl_context_save(&ctx->context, NULL);
   bl_context_apply_transform_op(&ctx->context, BL_TRANSFORM_OP_RESET, NULL);
   bl_context_set_global_alpha(&ctx->context, 1.0);
-  bl_context_blit_image_i(&ctx->context, &zero, &layer, NULL);
+  bl_context_blit_image_i(&ctx->context, &zero, layer.raw(), NULL);
   bl_context_restore(&ctx->context, NULL);
-
-  bl_image_destroy(&layer);
 }
 
 /* --- Canvas implementation --- */
@@ -241,11 +242,8 @@ qps_canvas_t *qps_canvas_create(int width, int height) {
       free(canvas);
       return NULL;
     }
-    BLContextCore tmp;
-    bl_context_init_as(&tmp, &canvas->surface, NULL);
-    bl_context_clear_all(&tmp);
-    bl_context_end(&tmp);
-    bl_context_destroy(&tmp);
+    qps::BlContext tmp(&canvas->surface, NULL);
+    bl_context_clear_all(tmp.raw());
   }
   return canvas;
 }
@@ -278,11 +276,8 @@ static void canvas_resize(qps_canvas_t *canvas) {
   if (canvas->width > 0 && canvas->height > 0) {
     bl_image_create(&canvas->surface, canvas->width, canvas->height,
                     BL_FORMAT_PRGB32);
-    BLContextCore tmp;
-    bl_context_init_as(&tmp, &canvas->surface, NULL);
-    bl_context_clear_all(&tmp);
-    bl_context_end(&tmp);
-    bl_context_destroy(&tmp);
+    qps::BlContext tmp(&canvas->surface, NULL);
+    bl_context_clear_all(tmp.raw());
   } else {
     bl_image_reset(&canvas->surface);
   }
@@ -343,40 +338,32 @@ char *qps_canvas_to_data_url(const qps_canvas_t *canvas, const char *type) {
     }
   }
 
-  BLImageCodecCore codec;
-  bl_image_codec_init(&codec);
-  if (bl_image_codec_find_by_name(&codec, codec_name, strlen(codec_name),
+  qps::BlImageCodec codec;
+  if (bl_image_codec_find_by_name(codec.raw(), codec_name, strlen(codec_name),
                                   NULL) != BL_SUCCESS) {
-    bl_image_codec_find_by_name(&codec, "PNG", 3, NULL);
+    bl_image_codec_find_by_name(codec.raw(), "PNG", 3, NULL);
     mime = "image/png";
   }
 
-  BLArrayCore buffer;
-  bl_array_init(&buffer, BL_OBJECT_TYPE_ARRAY_UINT8);
-  if (bl_image_write_to_data(&canvas->surface, &buffer, &codec) != BL_SUCCESS) {
-    bl_array_destroy(&buffer);
-    bl_image_codec_destroy(&codec);
+  qps::BlArray buffer(BL_OBJECT_TYPE_ARRAY_UINT8);
+  if (bl_image_write_to_data(&canvas->surface, buffer.raw(), codec.raw()) !=
+      BL_SUCCESS) {
     return strdup("");
   }
 
-  const uint8_t *raw = (const uint8_t *)bl_array_get_data(&buffer);
-  size_t raw_size = bl_array_get_size(&buffer);
-  char *b64 = qps_base64_encode(raw, raw_size);
-
-  bl_array_destroy(&buffer);
-  bl_image_codec_destroy(&codec);
-
-  if (b64 == NULL) {
+  const uint8_t *raw = (const uint8_t *)bl_array_get_data(buffer.raw());
+  size_t raw_size = bl_array_get_size(buffer.raw());
+  qps::OwnedBuf<char> b64(qps_base64_encode(raw, raw_size));
+  if (!b64.ok()) {
     return strdup("");
   }
 
   size_t total = strlen("data:") + strlen(mime) + strlen(";base64,") +
-                 strlen(b64) + 1u;
+                 strlen(b64.get()) + 1u;
   char *out = (char *)malloc(total);
   if (out != NULL) {
-    snprintf(out, total, "data:%s;base64,%s", mime, b64);
+    snprintf(out, total, "data:%s;base64,%s", mime, b64.get());
   }
-  free(b64);
   return out;
 }
 
@@ -550,13 +537,13 @@ void qps_context_translate(qps_context_t *ctx, double x, double y) {
 
 void qps_context_transform(qps_context_t *ctx, double a, double b, double c,
                            double d, double e, double f) {
-  BLMatrix2D m = {{{a, b, c, d, e, f}}};
+  BLMatrix2D m(a, b, c, d, e, f);
   bl_context_apply_transform_op(&ctx->context, BL_TRANSFORM_OP_TRANSFORM, &m);
 }
 
 void qps_context_set_transform(qps_context_t *ctx, double a, double b, double c,
                                double d, double e, double f) {
-  BLMatrix2D m = {{{a, b, c, d, e, f}}};
+  BLMatrix2D m(a, b, c, d, e, f);
   bl_context_apply_transform_op(&ctx->context, BL_TRANSFORM_OP_ASSIGN, &m);
 }
 

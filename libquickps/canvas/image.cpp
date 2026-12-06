@@ -1,5 +1,6 @@
 #include <libquickps/canvas/base64.h>
 #include <libquickps/canvas/image.h>
+#include <libquickps/raii.hpp>
 
 #include <stdlib.h>
 #include <string.h>
@@ -53,12 +54,11 @@ void qps_image_set_src(qps_image_t *img, const char *src) {
     if (comma != NULL) {
       const char *payload = comma + 1;
       size_t dec_len = 0;
-      uint8_t *decoded =
-          qps_base64_decode(payload, strlen(payload), &dec_len);
-      if (decoded != NULL && dec_len > 0) {
-        bl_image_read_from_data(&img->surface, decoded, dec_len, NULL);
+      qps::OwnedBuf<uint8_t> decoded(
+          qps_base64_decode(payload, strlen(payload), &dec_len));
+      if (decoded.ok() && dec_len > 0) {
+        bl_image_read_from_data(&img->surface, decoded.get(), dec_len, NULL);
       }
-      free(decoded);
     }
     img->complete = true;
   } else {

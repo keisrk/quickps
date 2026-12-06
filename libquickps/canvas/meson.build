@@ -6,11 +6,11 @@ quickjs_headers_dep = quickjs_dep.partial_dependency(
 src = files(
     'base64.c',
     'color.c',
-    'context.c',
+    'context.cpp',
     'context_ops.cpp',
-    'font.c',
+    'font.cpp',
     'font_parse.c',
-    'image.c',
+    'image.cpp',
     'facade.cpp',
     'facade_ops.cpp',
     'js_backend_qjs.cpp',
@@ -22,6 +22,7 @@ canvas = library(
     'canvas',
     src,
     c_args: ['--embed-dir=' + meson.project_source_root()],
+    cpp_args: ['--embed-dir=' + meson.project_source_root()],
     include_directories: inc,
     dependencies: [blend2d_dep, quickjs_headers_dep, m_dep],
 )

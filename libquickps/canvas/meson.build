@@ -11,7 +11,7 @@ src = files(
     'font.c',
     'font_parse.c',
     'image.c',
-    'facade.c',
+    'facade.cpp',
     'facade_ops.cpp',
     'js_backend_qjs.cpp',
     'render_backend_bl.cpp',

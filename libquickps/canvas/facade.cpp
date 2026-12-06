@@ -1,11 +1,17 @@
 #include <libquickps/canvas/facade.h>
 #include <libquickps/canvas/facade_ops_c.h>
 #include <libquickps/logger.h>
+#include <libquickps/qjs_raii.hpp>
+#include <libquickps/raii.hpp>
 
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+
+#ifdef __clang__
+#pragma clang diagnostic ignored "-Wc99-extensions"
+#endif
 
 static JSClassID g_canvas_class_id = 0;
 static JSClassID g_context2d_class_id = 0;
@@ -43,7 +49,7 @@ static void ensure_style_class(JSContext *ctx) {
   }
   JSRuntime *rt = JS_GetRuntime(ctx);
   if (!JS_IsRegisteredClass(rt, g_style_class_id)) {
-    JSClassDef def = {0};
+    JSClassDef def = {};
     def.class_name = "CanvasStyle";
     def.finalizer = style_finalizer;
     JS_NewClass(rt, g_style_class_id, &def);
@@ -64,13 +70,12 @@ static JSValue js_style_add_color_stop(JSContext *ctx, JSValueConst this_val,
   if (JS_ToFloat64(ctx, &offset, argv[0]) != 0) {
     return JS_EXCEPTION;
   }
-  const char *color_str = JS_ToCString(ctx, argv[1]);
-  if (color_str == NULL) {
+  qps::JsStrGuard color_str(ctx, argv[1]);
+  if (!color_str.ok()) {
     return JS_EXCEPTION;
   }
   qps_color_t color;
-  bool ok = qps_color_try_parse_cstr(color_str, &color);
-  JS_FreeCString(ctx, color_str);
+  bool ok = qps_color_try_parse_cstr(color_str.c_str(), &color);
   if (!ok) {
     return JS_ThrowSyntaxError(ctx, "Invalid color string in addColorStop");
   }
@@ -294,7 +299,7 @@ JSValue qps_register_image_class(JSContext *ctx) {
   }
   JSRuntime *rt = JS_GetRuntime(ctx);
   if (!JS_IsRegisteredClass(rt, g_image_class_id)) {
-    JSClassDef def = {0};
+    JSClassDef def = {};
     def.class_name = "Image";
     def.finalizer = image_finalizer;
     JS_NewClass(rt, g_image_class_id, &def);
@@ -1013,24 +1018,21 @@ static JSValue js_c2d_fill_text(JSContext *ctx, JSValueConst this_val, int argc,
   GET_C2D();
   if (argc < 3 || argc > 4)
     return JS_ThrowTypeError(ctx, "fillText requires 3 or 4 arguments");
-  const char *text = JS_ToCString(ctx, argv[0]);
-  if (!text) return JS_EXCEPTION;
+  qps::JsStrGuard text(ctx, argv[0]);
+  if (!text.ok()) return JS_EXCEPTION;
   double x, y, mw = 0.0;
   bool has_mw = false;
   if (JS_ToFloat64(ctx, &x, argv[1]) != 0 ||
       JS_ToFloat64(ctx, &y, argv[2]) != 0) {
-    JS_FreeCString(ctx, text);
     return JS_EXCEPTION;
   }
   if (argc == 4 && !JS_IsUndefined(argv[3])) {
     if (JS_ToFloat64(ctx, &mw, argv[3]) != 0) {
-      JS_FreeCString(ctx, text);
       return JS_EXCEPTION;
     }
     has_mw = true;
   }
-  qps_context_fill_text(c2d, text, x, y, has_mw, mw);
-  JS_FreeCString(ctx, text);
+  qps_context_fill_text(c2d, text.c_str(), x, y, has_mw, mw);
   return JS_UNDEFINED;
 }
 
@@ -1039,24 +1041,21 @@ static JSValue js_c2d_stroke_text(JSContext *ctx, JSValueConst this_val,
   GET_C2D();
   if (argc < 3 || argc > 4)
     return JS_ThrowTypeError(ctx, "strokeText requires 3 or 4 arguments");
-  const char *text = JS_ToCString(ctx, argv[0]);
-  if (!text) return JS_EXCEPTION;
+  qps::JsStrGuard text(ctx, argv[0]);
+  if (!text.ok()) return JS_EXCEPTION;
   double x, y, mw = 0.0;
   bool has_mw = false;
   if (JS_ToFloat64(ctx, &x, argv[1]) != 0 ||
       JS_ToFloat64(ctx, &y, argv[2]) != 0) {
-    JS_FreeCString(ctx, text);
     return JS_EXCEPTION;
   }
   if (argc == 4 && !JS_IsUndefined(argv[3])) {
     if (JS_ToFloat64(ctx, &mw, argv[3]) != 0) {
-      JS_FreeCString(ctx, text);
       return JS_EXCEPTION;
     }
     has_mw = true;
   }
-  qps_context_stroke_text(c2d, text, x, y, has_mw, mw);
-  JS_FreeCString(ctx, text);
+  qps_context_stroke_text(c2d, text.c_str(), x, y, has_mw, mw);
   return JS_UNDEFINED;
 }
 
@@ -1065,10 +1064,9 @@ static JSValue js_c2d_measure_text(JSContext *ctx, JSValueConst this_val,
   GET_C2D();
   if (argc != 1)
     return JS_ThrowTypeError(ctx, "measureText requires 1 argument");
-  const char *text = JS_ToCString(ctx, argv[0]);
-  if (!text) return JS_EXCEPTION;
-  qps_text_metrics_t m = qps_context_measure_text(c2d, text);
-  JS_FreeCString(ctx, text);
+  qps::JsStrGuard text(ctx, argv[0]);
+  if (!text.ok()) return JS_EXCEPTION;
+  qps_text_metrics_t m = qps_context_measure_text(c2d, text.c_str());
 
   JSValue obj = JS_NewObject(ctx);
   JS_SetPropertyStr(ctx, obj, "width", JS_NewFloat64(ctx, m.width));
@@ -1165,32 +1163,31 @@ static JSValue js_c2d_get_image_data(JSContext *ctx, JSValueConst this_val,
   }
 
   qps_image_data_t buf = qps_context_get_image_data(c2d, sx, sy, sw, sh);
+  qps::OwnedBuf<uint8_t> buf_guard(buf.data);
   size_t length = (size_t)sw * (size_t)sh * 4u;
-  JSValue len_val = JS_NewInt32(ctx, (int32_t)length);
-  JSValue ta = JS_NewTypedArray(ctx, 1, &len_val, JS_TYPED_ARRAY_UINT8C);
-  JS_FreeValue(ctx, len_val);
-  if (JS_IsException(ta)) {
-    free(buf.data);
+  qps::JsValGuard len_val(ctx, JS_NewInt32(ctx, (int32_t)length));
+  JSValue len_arg = len_val.get();
+  qps::JsValGuard ta(ctx, JS_NewTypedArray(ctx, 1, &len_arg, JS_TYPED_ARRAY_UINT8C));
+  if (ta.is_exception()) {
     return JS_EXCEPTION;
   }
 
   size_t byte_offset = 0, byte_length = 0, bpe = 0;
-  JSValue ab = JS_GetTypedArrayBuffer(ctx, ta, &byte_offset, &byte_length, &bpe);
-  if (!JS_IsException(ab)) {
+  qps::JsValGuard ab(
+      ctx, JS_GetTypedArrayBuffer(ctx, ta.get(), &byte_offset, &byte_length, &bpe));
+  if (!ab.is_exception()) {
     size_t ab_size = 0;
-    uint8_t *raw = JS_GetArrayBuffer(ctx, &ab_size, ab);
+    uint8_t *raw = JS_GetArrayBuffer(ctx, &ab_size, ab.get());
     if (raw != NULL && buf.data != NULL) {
       size_t copy_len = buf.data_len < byte_length ? buf.data_len : byte_length;
       memcpy(raw + byte_offset, buf.data, copy_len);
     }
-    JS_FreeValue(ctx, ab);
   }
-  free(buf.data);
 
   JSValue img_data = JS_NewObject(ctx);
   JS_SetPropertyStr(ctx, img_data, "width", JS_NewInt32(ctx, sw));
   JS_SetPropertyStr(ctx, img_data, "height", JS_NewInt32(ctx, sh));
-  JS_SetPropertyStr(ctx, img_data, "data", ta);
+  JS_SetPropertyStr(ctx, img_data, "data", ta.release());
   return img_data;
 }
 
@@ -1207,17 +1204,16 @@ static JSValue js_c2d_put_image_data(JSContext *ctx, JSValueConst this_val,
   int dx = (int)ddx;
   int dy = (int)ddy;
 
-  JSValue wv = JS_GetPropertyStr(ctx, argv[0], "width");
-  JSValue hv = JS_GetPropertyStr(ctx, argv[0], "height");
-  JSValue data_arr = JS_GetPropertyStr(ctx, argv[0], "data");
   int32_t w = 0, h = 0;
-  JS_ToInt32(ctx, &w, wv);
-  JS_ToInt32(ctx, &h, hv);
-  JS_FreeValue(ctx, wv);
-  JS_FreeValue(ctx, hv);
+  {
+    qps::JsValGuard wv(ctx, JS_GetPropertyStr(ctx, argv[0], "width"));
+    qps::JsValGuard hv(ctx, JS_GetPropertyStr(ctx, argv[0], "height"));
+    JS_ToInt32(ctx, &w, wv.get());
+    JS_ToInt32(ctx, &h, hv.get());
+  }
+  qps::JsValGuard data_arr(ctx, JS_GetPropertyStr(ctx, argv[0], "data"));
 
   if (w <= 0 || h <= 0) {
-    JS_FreeValue(ctx, data_arr);
     return JS_UNDEFINED;
   }
 
@@ -1226,7 +1222,6 @@ static JSValue js_c2d_put_image_data(JSContext *ctx, JSValueConst this_val,
     double v[4];
     for (int i = 0; i < 4; i++) {
       if (JS_ToFloat64(ctx, &v[i], argv[3 + i]) != 0) {
-        JS_FreeValue(ctx, data_arr);
         return JS_EXCEPTION;
       }
     }
@@ -1237,11 +1232,12 @@ static JSValue js_c2d_put_image_data(JSContext *ctx, JSValueConst this_val,
   }
 
   size_t byte_offset = 0, byte_length = 0, bpe = 0;
-  JSValue ab =
-      JS_GetTypedArrayBuffer(ctx, data_arr, &byte_offset, &byte_length, &bpe);
-  if (!JS_IsException(ab)) {
+  qps::JsValGuard ab(ctx, JS_GetTypedArrayBuffer(ctx, data_arr.get(),
+                                                 &byte_offset, &byte_length,
+                                                 &bpe));
+  if (!ab.is_exception()) {
     size_t ab_size = 0;
-    uint8_t *raw = JS_GetArrayBuffer(ctx, &ab_size, ab);
+    uint8_t *raw = JS_GetArrayBuffer(ctx, &ab_size, ab.get());
     if (raw != NULL) {
       qps_image_data_t buf;
       buf.width = w;
@@ -1250,9 +1246,7 @@ static JSValue js_c2d_put_image_data(JSContext *ctx, JSValueConst this_val,
       buf.data_len = byte_length;
       qps_context_put_image_data(c2d, &buf, dx, dy, &dirty);
     }
-    JS_FreeValue(ctx, ab);
   }
-  JS_FreeValue(ctx, data_arr);
   return JS_UNDEFINED;
 }
 
@@ -1338,7 +1332,7 @@ JSValue qps_register_context2d_class(JSContext *ctx) {
   }
   JSRuntime *rt = JS_GetRuntime(ctx);
   if (!JS_IsRegisteredClass(rt, g_context2d_class_id)) {
-    JSClassDef def = {0};
+    JSClassDef def = {};
     def.class_name = "CanvasRenderingContext2D";
     def.finalizer = context2d_finalizer;
     JS_NewClass(rt, g_context2d_class_id, &def);
@@ -1429,17 +1423,16 @@ static JSValue js_canvas_get_context(JSContext *ctx, JSValueConst this_val,
   GET_CVS();
   qps_log_debug("getContext");
   if (argc < 1) return JS_NULL;
-  const char *kind = JS_ToCString(ctx, argv[0]);
-  if (!kind) return JS_EXCEPTION;
-  bool is_2d = (strcmp(kind, "2d") == 0);
-  JS_FreeCString(ctx, kind);
-  if (!is_2d) return JS_NULL;
-
-  JSValue cached = JS_GetPropertyStr(ctx, this_val, "_context2d");
-  if (!JS_IsUndefined(cached) && !JS_IsNull(cached)) {
-    return cached;
+  {
+    qps::JsStrGuard kind(ctx, argv[0]);
+    if (!kind.ok()) return JS_EXCEPTION;
+    if (strcmp(kind.c_str(), "2d") != 0) return JS_NULL;
   }
-  JS_FreeValue(ctx, cached);
+
+  qps::JsValGuard cached(ctx, JS_GetPropertyStr(ctx, this_val, "_context2d"));
+  if (!cached.is_undefined() && !cached.is_null()) {
+    return cached.release();
+  }
 
   qps_context_t *c2d = qps_context_create(cvs);
   if (c2d == NULL) return JS_ThrowOutOfMemory(ctx);
@@ -1514,10 +1507,9 @@ static JSValue js_canvas_get_attr(JSContext *ctx, JSValueConst this_val,
   GET_CVS();
   if (argc != 1)
     return JS_ThrowTypeError(ctx, "getAttribute requires 1 argument");
-  const char *attr = JS_ToCString(ctx, argv[0]);
-  if (!attr) return JS_EXCEPTION;
-  const char *v = qps_canvas_get_attribute(cvs, attr);
-  JS_FreeCString(ctx, attr);
+  qps::JsStrGuard attr(ctx, argv[0]);
+  if (!attr.ok()) return JS_EXCEPTION;
+  const char *v = qps_canvas_get_attribute(cvs, attr.c_str());
   return JS_NewString(ctx, v);
 }
 
@@ -1526,10 +1518,9 @@ static JSValue js_canvas_has_attr(JSContext *ctx, JSValueConst this_val,
   GET_CVS();
   if (argc != 1)
     return JS_ThrowTypeError(ctx, "hasAttribute requires 1 argument");
-  const char *attr = JS_ToCString(ctx, argv[0]);
-  if (!attr) return JS_EXCEPTION;
-  bool v = qps_canvas_has_attribute(cvs, attr);
-  JS_FreeCString(ctx, attr);
+  qps::JsStrGuard attr(ctx, argv[0]);
+  if (!attr.ok()) return JS_EXCEPTION;
+  bool v = qps_canvas_has_attribute(cvs, attr.c_str());
   return JS_NewBool(ctx, v ? 1 : 0);
 }
 
@@ -1557,12 +1548,9 @@ static JSValue js_canvas_set_style(JSContext *ctx, JSValueConst this_val,
 
 static JSValue js_canvas_get_owner_doc(JSContext *ctx, JSValueConst this_val) {
   (void)this_val;
-  JSValue global = JS_GetGlobalObject(ctx);
-  JSValue self = JS_GetPropertyStr(ctx, global, "self");
-  JSValue doc = JS_GetPropertyStr(ctx, self, "document");
-  JS_FreeValue(ctx, self);
-  JS_FreeValue(ctx, global);
-  return doc;
+  qps::JsValGuard global(ctx, JS_GetGlobalObject(ctx));
+  qps::JsValGuard self(ctx, JS_GetPropertyStr(ctx, global.get(), "self"));
+  return JS_GetPropertyStr(ctx, self.get(), "document");
 }
 
 static JSValue js_canvas_set_owner_doc(JSContext *ctx, JSValueConst this_val,
@@ -1593,7 +1581,7 @@ JSValue qps_register_canvas_class(JSContext *ctx) {
   }
   JSRuntime *rt = JS_GetRuntime(ctx);
   if (!JS_IsRegisteredClass(rt, g_canvas_class_id)) {
-    JSClassDef def = {0};
+    JSClassDef def = {};
     def.class_name = "HTMLCanvasElement";
     def.finalizer = canvas_finalizer;
     JS_NewClass(rt, g_canvas_class_id, &def);

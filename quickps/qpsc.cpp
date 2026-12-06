@@ -1,4 +1,5 @@
 #include <libquickps/logger.h>
+#include <libquickps/qjs_raii.hpp>
 #include <libquickps/quickps.h>
 #include <libquickps/raii.hpp>
 
@@ -140,27 +141,6 @@ class QpsGuard {
   JSContext* ctx() const { return qps_.ctx; }
 };
 
-class JsValGuard {
-  JSContext* ctx_;
-  JSValue val_;
-
- public:
-  explicit JsValGuard(JSContext* ctx) : ctx_(ctx), val_() {
-    val_.u.uint64 = 0;
-    val_.tag = JS_TAG_UNDEFINED;
-  }
-  ~JsValGuard() {
-    if (ctx_ != nullptr) {
-      JS_FreeValue(ctx_, val_);
-    }
-  }
-  JsValGuard(const JsValGuard&) = delete;
-  JsValGuard& operator=(const JsValGuard&) = delete;
-
-  JSValue* slot() { return &val_; }
-  JSValue get() const { return val_; }
-};
-
 static bool has_svg_extension(const char* path) {
   size_t len = strlen(path);
   return len >= 4 && strcmp(path + len - 4, ".svg") == 0;
@@ -259,11 +239,9 @@ static bool run_compiler(FILE* input, const char* output_path, int width,
   cfg.on_draw = on_draw_callback;
   cfg.on_draw_user_data = &dc;
 
-  JSValue canvas;
-  canvas.u.uint64 = 0;
-  canvas.tag = JS_TAG_UNDEFINED;
-  JsValGuard scope(qps.ctx());
-  JsValGuard code(qps.ctx());
+  JSValue canvas = qps::js_undef();
+  qps::JsValGuard scope(qps.ctx());
+  qps::JsValGuard code(qps.ctx());
 
   if (!qps_define_scope(qps.raw(), &cfg, &canvas) ||
       !qps_setup(qps.raw(), canvas, scope.slot()) ||

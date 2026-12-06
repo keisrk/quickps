@@ -37,8 +37,8 @@ struct DrawnState {
 
 void OnDrawRecord(qps::Canvas* cvs, void* ud) {
   auto* st = static_cast<DrawnState*>(ud);
-  st->width = qps::CanvasWidth(cvs);
-  st->height = qps::CanvasHeight(cvs);
+  st->width = qps::CanvasWidth(*cvs);
+  st->height = qps::CanvasHeight(*cvs);
 }
 
 TEST_F(QuickPsTest, DefineScope) {

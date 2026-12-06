@@ -41,108 +41,83 @@ void ImageDestroy(Image* img) {
   free(img);
 }
 
-bool ImageLoadFromFile(Image* img, const char* path) {
-  if (img == nullptr || path == nullptr) {
+bool ImageLoadFromFile(Image& img, const char* path) {
+  if (path == nullptr) {
     return false;
   }
-  img->src = replace_str(img->src, path);
-  BLResult res = bl_image_read_from_file(&img->surface, path, nullptr);
-  img->complete = (res == BL_SUCCESS);
-  return img->complete;
+  img.src = replace_str(img.src, path);
+  BLResult res = bl_image_read_from_file(&img.surface, path, nullptr);
+  img.complete = (res == BL_SUCCESS);
+  return img.complete;
 }
 
-void ImageSetSrc(Image* img, const char* src) {
-  if (img == nullptr) {
-    return;
-  }
-  img->src = replace_str(img->src, src);
-  if (strncmp(img->src, "data:", 5) == 0) {
-    const char* comma = strchr(img->src, ',');
+void ImageSetSrc(Image& img, const char* src) {
+  img.src = replace_str(img.src, src);
+  if (strncmp(img.src, "data:", 5) == 0) {
+    const char* comma = strchr(img.src, ',');
     if (comma != nullptr) {
       const char* payload = comma + 1;
       size_t dec_len = 0;
       qps::OwnedBuf<uint8_t> decoded(
           qps::Base64Decode(payload, strlen(payload), dec_len));
       if (decoded.ok() && dec_len > 0) {
-        bl_image_read_from_data(&img->surface, decoded.get(), dec_len, nullptr);
+        bl_image_read_from_data(&img.surface, decoded.get(), dec_len, nullptr);
       }
     }
-    img->complete = true;
+    img.complete = true;
   } else {
-    /* Direct filesystem access via src assignment is disallowed from JS. */
-    bl_image_reset(&img->surface);
-    img->complete = false;
+    // Direct filesystem access via src assignment is disallowed from JS.
+    bl_image_reset(&img.surface);
+    img.complete = false;
   }
 }
 
-const char* ImageGetSrc(const Image* img) {
-  return (img && img->src) ? img->src : "";
+const char* ImageGetSrc(const Image& img) {
+  return img.src != nullptr ? img.src : "";
 }
 
-int ImageNaturalWidth(const Image* img) {
-  if (img == nullptr) {
-    return 0;
-  }
+int ImageNaturalWidth(const Image& img) {
   BLImageData data;
-  if (bl_image_get_data(&img->surface, &data) != BL_SUCCESS) {
+  if (bl_image_get_data(&img.surface, &data) != BL_SUCCESS) {
     return 0;
   }
   return data.size.w;
 }
 
-int ImageNaturalHeight(const Image* img) {
-  if (img == nullptr) {
-    return 0;
-  }
+int ImageNaturalHeight(const Image& img) {
   BLImageData data;
-  if (bl_image_get_data(&img->surface, &data) != BL_SUCCESS) {
+  if (bl_image_get_data(&img.surface, &data) != BL_SUCCESS) {
     return 0;
   }
   return data.size.h;
 }
 
-int ImageWidth(const Image* img) {
-  if (img == nullptr) {
-    return 0;
-  }
-  if (img->width > 0) {
-    return img->width;
+int ImageWidth(const Image& img) {
+  if (img.width > 0) {
+    return img.width;
   }
   return ImageNaturalWidth(img);
 }
 
-void ImageSetWidth(Image* img, int w) {
-  if (img != nullptr) {
-    img->width = w;
-  }
-}
+void ImageSetWidth(Image& img, int w) { img.width = w; }
 
-int ImageHeight(const Image* img) {
-  if (img == nullptr) {
-    return 0;
-  }
-  if (img->height > 0) {
-    return img->height;
+int ImageHeight(const Image& img) {
+  if (img.height > 0) {
+    return img.height;
   }
   return ImageNaturalHeight(img);
 }
 
-void ImageSetHeight(Image* img, int h) {
-  if (img != nullptr) {
-    img->height = h;
-  }
+void ImageSetHeight(Image& img, int h) { img.height = h; }
+
+bool ImageComplete(const Image& img) { return img.complete; }
+
+const char* ImageCrossOrigin(const Image& img) {
+  return img.cross_origin != nullptr ? img.cross_origin : "";
 }
 
-bool ImageComplete(const Image* img) { return img ? img->complete : false; }
-
-const char* ImageCrossOrigin(const Image* img) {
-  return (img && img->cross_origin) ? img->cross_origin : "";
-}
-
-void ImageSetCrossOrigin(Image* img, const char* co) {
-  if (img != nullptr) {
-    img->cross_origin = replace_str(img->cross_origin, co);
-  }
+void ImageSetCrossOrigin(Image& img, const char* co) {
+  img.cross_origin = replace_str(img.cross_origin, co);
 }
 
 }  // namespace qps

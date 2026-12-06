@@ -16,14 +16,14 @@ size_t qps_base64_encoded_len(size_t input_len) {
 
 size_t qps_base64_encode_buf(const uint8_t* data, size_t len, char* out,
                              size_t out_cap) {
-  if (out == NULL || out_cap == 0) {
+  if (out == nullptr || out_cap == 0) {
     return 0;
   }
   if (len == 0) {
     out[0] = '\0';
     return 0;
   }
-  if (data == NULL) {
+  if (data == nullptr) {
     out[0] = '\0';
     return 0;
   }
@@ -56,14 +56,14 @@ size_t qps_base64_encode_buf(const uint8_t* data, size_t len, char* out,
 char* qps_base64_encode(const uint8_t* data, size_t len) {
   size_t enc_len = qps_base64_encoded_len(len);
   if (len > 0 && enc_len == 0) {
-    return NULL;
+    return nullptr;
   }
   if (enc_len == SIZE_MAX) {
-    return NULL;
+    return nullptr;
   }
   char* out = (char*)malloc(enc_len + 1u);
-  if (out == NULL) {
-    return NULL;
+  if (out == nullptr) {
+    return nullptr;
   }
   qps_base64_encode_buf(data, len, out, enc_len + 1u);
   return out;
@@ -90,7 +90,7 @@ static int base64_char_value(unsigned char c) {
 
 size_t qps_base64_decode_buf(const char* in, size_t in_len, uint8_t* out,
                              size_t out_cap) {
-  if (in == NULL || out == NULL || in_len == 0 || out_cap == 0) {
+  if (in == nullptr || out == nullptr || in_len == 0 || out_cap == 0) {
     return 0;
   }
 
@@ -121,19 +121,19 @@ size_t qps_base64_decode_buf(const char* in, size_t in_len, uint8_t* out,
 }
 
 uint8_t* qps_base64_decode(const char* in, size_t in_len, size_t* out_len) {
-  if (out_len != NULL) {
+  if (out_len != nullptr) {
     *out_len = 0;
   }
-  if (in == NULL || in_len == 0) {
-    return NULL;
+  if (in == nullptr || in_len == 0) {
+    return nullptr;
   }
   size_t max_out = (in_len / 4u) * 3u + 3u;
   uint8_t* out = (uint8_t*)malloc(max_out);
-  if (out == NULL) {
-    return NULL;
+  if (out == nullptr) {
+    return nullptr;
   }
   size_t n = qps_base64_decode_buf(in, in_len, out, max_out);
-  if (out_len != NULL) {
+  if (out_len != nullptr) {
     *out_len = n;
   }
   return out;

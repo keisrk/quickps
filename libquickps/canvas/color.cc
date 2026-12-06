@@ -1,6 +1,10 @@
 #include <libquickps/canvas/color.h>
 #include <libquickps/canvas/strutil.h>
+#ifdef __CPROVER__
+extern "C" float fmodf(float, float);
+#else
 #include <math.h>
+#endif
 #include <string.h>
 
 #define QPS_COLOR_EPSILON 0.00197f
@@ -73,7 +77,7 @@ static bool parse_number_and_unit(qps_sv_t token, parsed_number_t* out) {
     return false;
   }
   float fval = (float)val;
-  if (!isfinite(fval)) {
+  if (!qps_is_finite_float(fval)) {
     return false;
   }
   qps_sv_t unit = {token.data + consumed, token.len - consumed};
@@ -116,7 +120,7 @@ static bool split_function_args(qps_sv_t body, arg_list_t* out) {
         out->tokens[out->count++] = tok;
         break;
       }
-      qps_sv_t tok = qps_sv_trim((qps_sv_t){body.data, comma});
+      qps_sv_t tok = qps_sv_trim(qps_sv_make(body.data, comma));
       if (tok.len == 0) {
         return false;
       }
@@ -126,7 +130,7 @@ static bool split_function_args(qps_sv_t body, arg_list_t* out) {
     }
   } else {
     bool has_alpha = false;
-    qps_sv_t alpha_part = {NULL, 0};
+    qps_sv_t alpha_part = {nullptr, 0};
     size_t slash = qps_sv_find_char(body, '/');
     if (slash != (size_t)-1) {
       qps_sv_t rest = {body.data + slash + 1, body.len - slash - 1};
@@ -138,7 +142,7 @@ static bool split_function_args(qps_sv_t body, arg_list_t* out) {
         return false;
       }
       has_alpha = true;
-      body = qps_sv_trim((qps_sv_t){body.data, slash});
+      body = qps_sv_trim(qps_sv_make(body.data, slash));
     }
 
     while (body.len > 0) {
@@ -149,8 +153,8 @@ static bool split_function_args(qps_sv_t body, arg_list_t* out) {
       while (i < body.len && !qps_is_css_space(body.data[i])) {
         i++;
       }
-      out->tokens[out->count++] = (qps_sv_t){body.data, i};
-      body = qps_sv_trim((qps_sv_t){body.data + i, body.len - i});
+      out->tokens[out->count++] = qps_sv_make(body.data, i);
+      body = qps_sv_trim(qps_sv_make(body.data + i, body.len - i));
     }
 
     if (out->count != 3) {
@@ -477,24 +481,26 @@ qps_color_t qps_color_create(uint32_t rgba) {
   return c;
 }
 
+static inline float abs_float(float v) { return v < 0.0f ? -v : v; }
+
 bool qps_color_eq(qps_color_t lhs, qps_color_t rhs) {
-  return fabsf(lhs.r - rhs.r) < QPS_COLOR_EPSILON &&
-         fabsf(lhs.g - rhs.g) < QPS_COLOR_EPSILON &&
-         fabsf(lhs.b - rhs.b) < QPS_COLOR_EPSILON &&
-         fabsf(lhs.a - rhs.a) < QPS_COLOR_EPSILON;
+  return abs_float(lhs.r - rhs.r) < QPS_COLOR_EPSILON &&
+         abs_float(lhs.g - rhs.g) < QPS_COLOR_EPSILON &&
+         abs_float(lhs.b - rhs.b) < QPS_COLOR_EPSILON &&
+         abs_float(lhs.a - rhs.a) < QPS_COLOR_EPSILON;
 }
 
 bool qps_color_try_parse(const char* str, size_t len, qps_color_t* out) {
-  if (str == NULL || out == NULL) {
+  if (str == nullptr || out == nullptr) {
     return false;
   }
-  qps_sv_t sv = qps_sv_trim((qps_sv_t){str, len});
+  qps_sv_t sv = qps_sv_trim(qps_sv_make(str, len));
   if (sv.len == 0) {
     return false;
   }
 
   if (sv.data[0] == '#') {
-    return parse_hex((qps_sv_t){sv.data + 1, sv.len - 1}, out);
+    return parse_hex(qps_sv_make(sv.data + 1, sv.len - 1), out);
   }
 
   size_t open_paren = qps_sv_find_char(sv, '(');
@@ -533,7 +539,7 @@ bool qps_color_try_parse(const char* str, size_t len, qps_color_t* out) {
 }
 
 bool qps_color_try_parse_cstr(const char* str, qps_color_t* out) {
-  if (str == NULL) {
+  if (str == nullptr) {
     return false;
   }
   return qps_color_try_parse(str, strlen(str), out);

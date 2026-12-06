@@ -4,12 +4,12 @@ quickjs_headers_dep = quickjs_dep.partial_dependency(
 )
 
 src = files(
-    'base64.c',
-    'color.c',
+    'base64.cc',
+    'color.cc',
     'context.cc',
     'context_ops.cc',
     'font.cc',
-    'font_parse.c',
+    'font_parse.cc',
     'image.cc',
     'facade.cc',
     'facade_ops.cc',

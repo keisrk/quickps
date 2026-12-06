@@ -3,8 +3,8 @@
 #include <stdint.h>
 
 #ifdef __CPROVER__
-extern char nondet_char(void);
-extern size_t nondet_size_t(void);
+extern "C" char nondet_char(void);
+extern "C" size_t nondet_size_t(void);
 #else
 static char nondet_char(void) { return 'a'; }
 static size_t nondet_size_t(void) { return 7; }
@@ -13,16 +13,16 @@ static size_t nondet_size_t(void) { return 7; }
 int main(void) {
   /* Verify hex color parsing (#rgb, #rgba, #rrggbb, #rrggbbaa) for all
    * arbitrary byte payloads and lengths up to 9. */
-  enum { MAX_LEN = 9 };
-  char buf[MAX_LEN];
+  static const size_t kMaxLen = 9;
+  char buf[kMaxLen];
   size_t len = nondet_size_t();
 #ifdef __CPROVER__
-  __CPROVER_assume(len >= 1 && len <= MAX_LEN);
+  __CPROVER_assume(len >= 1 && len <= kMaxLen);
 #else
-  if (len < 1 || len > MAX_LEN) len = 7;
+  if (len < 1 || len > kMaxLen) len = 7;
 #endif
   buf[0] = '#';
-  for (size_t i = 1; i < MAX_LEN; i++) {
+  for (size_t i = 1; i < kMaxLen; i++) {
     buf[i] = nondet_char();
   }
 

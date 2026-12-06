@@ -4,12 +4,6 @@ src_root = meson.project_source_root()
 
 if cbmc.found() and goto_cc.found()
     cxx = meson.get_compiler('cpp')
-    goto_cc_common_args = [
-        '--native-compiler', cc.cmd_array()[-1],
-        '-std=c23',
-        '-D__CPROVER__',
-        '-I' + src_root,
-    ]
     goto_cc_cpp_args = [
         '--native-compiler', cxx.cmd_array()[-1],
         '-std=c++11',
@@ -30,12 +24,15 @@ if cbmc.found() and goto_cc.found()
     base64_gb = custom_target(
         'cbmc_base64_gb',
         input: [
-            files('base64_harness.c'),
-            files('../../libquickps/canvas/base64.c'),
+            files('base64_harness.cc'),
+            files('../../libquickps/canvas/base64.cc'),
         ],
-        depend_files: files('../../libquickps/canvas/base64.h'),
+        depend_files: files(
+            '../../libquickps/canvas/base64.h',
+            '../../libquickps/owned.h',
+        ),
         output: 'cbmc_base64.gb',
-        command: [goto_cc] + goto_cc_common_args + ['@INPUT@', '-o', '@OUTPUT@'],
+        command: [goto_cc] + goto_cc_cpp_args + ['@INPUT@', '-o', '@OUTPUT@'],
     )
 
     test(
@@ -49,15 +46,15 @@ if cbmc.found() and goto_cc.found()
     color_gb = custom_target(
         'cbmc_color_gb',
         input: [
-            files('color_harness.c'),
-            files('../../libquickps/canvas/color.c'),
+            files('color_harness.cc'),
+            files('../../libquickps/canvas/color.cc'),
         ],
         depend_files: files(
             '../../libquickps/canvas/color.h',
             '../../libquickps/canvas/strutil.h',
         ),
         output: 'cbmc_color.gb',
-        command: [goto_cc] + goto_cc_common_args + ['@INPUT@', '-o', '@OUTPUT@'],
+        command: [goto_cc] + goto_cc_cpp_args + ['@INPUT@', '-o', '@OUTPUT@'],
     )
 
     test(
@@ -71,15 +68,15 @@ if cbmc.found() and goto_cc.found()
     font_parse_gb = custom_target(
         'cbmc_font_parse_gb',
         input: [
-            files('font_parse_harness.c'),
-            files('../../libquickps/canvas/font_parse.c'),
+            files('font_parse_harness.cc'),
+            files('../../libquickps/canvas/font_parse.cc'),
         ],
         depend_files: files(
             '../../libquickps/canvas/font_parse.h',
             '../../libquickps/canvas/strutil.h',
         ),
         output: 'cbmc_font_parse.gb',
-        command: [goto_cc] + goto_cc_common_args + [
+        command: [goto_cc] + goto_cc_cpp_args + [
             '-DQPS_MAX_FONT_FAMILIES=2',
             '-DQPS_MAX_FONT_NAME_LEN=8',
             '@INPUT@',

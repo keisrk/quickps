@@ -1,6 +1,5 @@
 #include <libquickps/canvas/font_parse.h>
 #include <libquickps/canvas/strutil.h>
-#include <math.h>
 #include <string.h>
 
 void qps_parsed_font_spec_init_default(qps_parsed_font_spec_t* spec) {
@@ -126,7 +125,7 @@ static bool try_parse_font_size_token(qps_sv_t token, float* out_px) {
     return false;
   }
   float val = (float)dval;
-  if (!isfinite(val) || val < 0.0f) {
+  if (!qps_is_finite_float(val) || val < 0.0f) {
     return false;
   }
 
@@ -161,7 +160,7 @@ static bool try_parse_font_size_token(qps_sv_t token, float* out_px) {
   }
 
   float px = val * factor;
-  if (!isfinite(px) || px <= 0.0f) {
+  if (!qps_is_finite_float(px) || px <= 0.0f) {
     return false;
   }
   *out_px = px;
@@ -227,7 +226,7 @@ static bool parse_font_family_list(qps_sv_t input,
       if (!closed) {
         return false;
       }
-      qps_sv_t trimmed = qps_sv_trim((qps_sv_t){name_buf, name_len});
+      qps_sv_t trimmed = qps_sv_trim(qps_sv_make(name_buf, name_len));
       if (trimmed.len == 0) {
         return false;
       }
@@ -258,7 +257,7 @@ static bool parse_font_family_list(qps_sv_t input,
         }
         pos++;
       }
-      qps_sv_t raw = qps_sv_trim((qps_sv_t){input.data + start, pos - start});
+      qps_sv_t raw = qps_sv_trim(qps_sv_make(input.data + start, pos - start));
       if (raw.len == 0 || is_css_wide_keyword(raw)) {
         return false;
       }
@@ -299,10 +298,10 @@ static bool parse_font_family_list(qps_sv_t input,
 
 bool qps_try_parse_css_font(const char* input, size_t len,
                             qps_parsed_font_spec_t* out) {
-  if (input == NULL || out == NULL) {
+  if (input == nullptr || out == nullptr) {
     return false;
   }
-  qps_sv_t rest = qps_sv_trim((qps_sv_t){input, len});
+  qps_sv_t rest = qps_sv_trim(qps_sv_make(input, len));
   if (rest.len == 0) {
     return false;
   }
@@ -328,11 +327,11 @@ bool qps_try_parse_css_font(const char* input, size_t len,
     }
 
     qps_sv_t size_part = tok;
-    qps_sv_t slash_part = {NULL, 0};
+    qps_sv_t slash_part = {nullptr, 0};
     size_t slash = qps_sv_find_char(tok, '/');
     if (slash != (size_t)-1) {
-      size_part = (qps_sv_t){tok.data, slash};
-      slash_part = (qps_sv_t){tok.data + slash, tok.len - slash};
+      size_part = qps_sv_make(tok.data, slash);
+      slash_part = qps_sv_make(tok.data + slash, tok.len - slash);
     }
 
     float size_px = 0.0f;
@@ -414,7 +413,7 @@ bool qps_try_parse_css_font(const char* input, size_t len,
 
 bool qps_try_parse_css_font_cstr(const char* input,
                                  qps_parsed_font_spec_t* out) {
-  if (input == NULL) {
+  if (input == nullptr) {
     return false;
   }
   return qps_try_parse_css_font(input, strlen(input), out);
@@ -422,10 +421,10 @@ bool qps_try_parse_css_font_cstr(const char* input,
 
 bool qps_try_parse_css_letter_spacing(const char* input, size_t len,
                                       double font_size_px, double* out_px) {
-  if (input == NULL || out_px == NULL) {
+  if (input == nullptr || out_px == nullptr) {
     return false;
   }
-  qps_sv_t sv = qps_sv_trim((qps_sv_t){input, len});
+  qps_sv_t sv = qps_sv_trim(qps_sv_make(input, len));
   if (sv.len == 0) {
     return false;
   }
@@ -459,7 +458,7 @@ bool qps_try_parse_css_letter_spacing(const char* input, size_t len,
 bool qps_try_parse_css_letter_spacing_cstr(const char* input,
                                            double font_size_px,
                                            double* out_px) {
-  if (input == NULL) {
+  if (input == nullptr) {
     return false;
   }
   return qps_try_parse_css_letter_spacing(input, strlen(input), font_size_px,

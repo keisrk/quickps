@@ -1,15 +1,38 @@
 #ifndef QUICKPS_CANVAS_STRUTIL_H_
 #define QUICKPS_CANVAS_STRUTIL_H_
 
+#ifndef __CPROVER__
 #include <math.h>
+#endif
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
+
+static inline bool qps_is_finite_double(double v) {
+#ifdef __CPROVER__
+  return __CPROVER_isfinited(v);
+#else
+  return isfinite(v);
+#endif
+}
+
+static inline bool qps_is_finite_float(float v) {
+#ifdef __CPROVER__
+  return __CPROVER_isfinitef(v);
+#else
+  return isfinite(v);
+#endif
+}
 
 typedef struct {
   const char* data;
   size_t len;
 } qps_sv_t;
+
+static inline qps_sv_t qps_sv_make(const char* data, size_t len) {
+  qps_sv_t sv = {data, len};
+  return sv;
+}
 
 static inline bool qps_is_css_space(char c) {
   return c == ' ' || c == '\t' || c == '\n' || c == '\r' || c == '\f';
@@ -149,7 +172,7 @@ static inline bool qps_sv_parse_double_prefix(qps_sv_t sv, double* out_val,
   if (neg) {
     val = -val;
   }
-  if (!isfinite(val)) {
+  if (!qps_is_finite_double(val)) {
     return false;
   }
   *out_val = val;

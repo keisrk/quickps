@@ -1,12 +1,12 @@
 qps_so_link_args = ['-Wl,--exclude-libs,ALL']
-if get_option('b_sanitize') == 'none' and cc.has_link_argument('-static-libgcc')
+if get_option('b_sanitize') == 'none' and cxx.has_link_argument('-static-libgcc')
     qps_so_link_args += ['-static-libgcc']
 endif
 
 # Native QuickJS C-Module (qps.so) for stock qjs interpreter
 qps_so = shared_module(
     'qps',
-    ['module.c', '../libquickps/logger.cc'],
+    ['module.cc', '../libquickps/logger.cc'],
     name_prefix: '',
     gnu_symbol_visibility: 'hidden',
     include_directories: inc,

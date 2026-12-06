@@ -1,4 +1,5 @@
 #include <libquickps/canvas/facade.h>
+#include <libquickps/qjs.h>
 #include <paperjs/paper.h>
 #include <quickjs.h>
 #include <stdio.h>
@@ -8,6 +9,8 @@
 #else
 #define QPS_EXPORT
 #endif
+
+extern "C" {
 
 QPS_EXPORT JSModuleDef* js_init_module_qps(JSContext* ctx,
                                            const char* module_name);
@@ -23,18 +26,18 @@ QPS_EXPORT JSModuleDef* js_init_module_qps(JSContext* ctx,
 
   size_t src_len = 0;
   const char* src = paper_get_source(&src_len);
-  JSValue mod_val = JS_Eval(ctx, src, src_len, module_name,
-                            JS_EVAL_TYPE_MODULE | JS_EVAL_FLAG_COMPILE_ONLY);
-  if (JS_IsException(mod_val)) {
-    JSValue exc = JS_GetException(ctx);
-    const char* str = JS_ToCString(ctx, exc);
-    fprintf(stderr, "JS_Eval exception: %s\n", str ? str : "unknown");
-    JS_FreeCString(ctx, str);
-    JS_FreeValue(ctx, exc);
-    return NULL;
+  qps::JsValGuard mod_val(
+      *ctx, JS_Eval(ctx, src, src_len, module_name,
+                    JS_EVAL_TYPE_MODULE | JS_EVAL_FLAG_COMPILE_ONLY));
+  if (mod_val.is_exception()) {
+    qps::JsValGuard exc(*ctx, JS_GetException(ctx));
+    qps::JsStrGuard str(*ctx, exc.get());
+    fprintf(stderr, "JS_Eval exception: %s\n",
+            str.ok() ? str.c_str() : "unknown");
+    return nullptr;
   }
 
-  JSModuleDef* m = (JSModuleDef*)JS_VALUE_GET_PTR(mod_val);
-  JS_FreeValue(ctx, mod_val);
-  return m;
+  return static_cast<JSModuleDef*>(JS_VALUE_GET_PTR(mod_val.get()));
 }
+
+}  // extern "C"

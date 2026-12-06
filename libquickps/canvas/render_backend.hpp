@@ -1,6 +1,7 @@
 #ifndef QUICKPS_CANVAS_RENDER_BACKEND_HPP_
 #define QUICKPS_CANVAS_RENDER_BACKEND_HPP_
 
+#include <libquickps/canvas/status.h>
 #include <stddef.h>
 #include <stdint.h>
 
@@ -95,16 +96,16 @@ class RenderSurface {
   RenderSurface(const RenderSurface&) = delete;
   RenderSurface& operator=(const RenderSurface&) = delete;
 
-  bool create(int w, int h) {
-    if (impl_ == nullptr || w <= 0 || h <= 0) {
-      return false;
+  QPS_NODISCARD qps_status_t create(int w, int h) {
+    if (w <= 0 || h <= 0) {
+      return QPS_CANVAS_ERR_INVALID_DIM;
     }
-    if (!RenderBackend::surface_alloc(impl_, w, h)) {
-      return false;
+    if (impl_ == nullptr || !RenderBackend::surface_alloc(impl_, w, h)) {
+      return QPS_CANVAS_ERR_SURFACE_ALLOC;
     }
     width_ = w;
     height_ = h;
-    return true;
+    return QPS_OK;
   }
   void reset() {
     RenderBackend::surface_reset(impl_);

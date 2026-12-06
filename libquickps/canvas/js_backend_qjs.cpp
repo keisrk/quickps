@@ -134,9 +134,9 @@ void CanvasBackend::set_line_dash(Context2dHandle& c2d, const double* segments,
                             count);
 }
 
-bool CanvasBackend::get_line_dash(const Context2dHandle& c2d,
-                                  OwnedBuf<double>& out_segs,
-                                  size_t& out_count) {
+qps_status_t CanvasBackend::get_line_dash(const Context2dHandle& c2d,
+                                          OwnedBuf<double>& out_segs,
+                                          size_t& out_count) {
   out_segs.reset();
   out_count = 0;
   size_t count = 0;
@@ -144,18 +144,22 @@ bool CanvasBackend::get_line_dash(const Context2dHandle& c2d,
       reinterpret_cast<const qps_context_t*>(&c2d), &count);
   out_segs.reset(raw);
   out_count = count;
-  return true;
+  return QPS_OK;
 }
 
-bool CanvasBackend::to_data_url(const CanvasHandle& cvs, const char* type,
-                                OwnedBuf<char>& out_url) {
+qps_status_t CanvasBackend::to_data_url(const CanvasHandle& cvs,
+                                        const char* type,
+                                        OwnedBuf<char>& out_url) {
   out_url.reset(qps_canvas_to_data_url(
       reinterpret_cast<const qps_canvas_t*>(&cvs), type));
-  return out_url.ok();
+  return out_url.ok() ? QPS_OK : QPS_ERR_OOM;
 }
 
-bool CanvasBackend::write_file(const CanvasHandle& cvs, const char* path) {
-  return qps_canvas_write(reinterpret_cast<const qps_canvas_t*>(&cvs), path);
+qps_status_t CanvasBackend::write_file(const CanvasHandle& cvs,
+                                       const char* path) {
+  return qps_canvas_write(reinterpret_cast<const qps_canvas_t*>(&cvs), path)
+             ? QPS_OK
+             : QPS_ERR_IO;
 }
 
 }  // namespace qps

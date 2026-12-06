@@ -88,7 +88,8 @@ JsVal facade_c2d_get_line_dash(JsCtx& ctx, const Context2dHandle& c2d,
   }
   OwnedBuf<double> segs;
   size_t count = 0;
-  if (!CanvasBackend::get_line_dash(c2d, segs, count)) {
+  qps_status_t err = CanvasBackend::get_line_dash(c2d, segs, count);
+  if (err != QPS_OK) {
     return JsBackend::throw_oom(ctx);
   }
   JsOwnedVal arr(ctx, JsBackend::new_array(ctx));
@@ -108,14 +109,16 @@ JsVal facade_canvas_to_data_url(JsCtx& ctx, const CanvasHandle& cvs, int argc,
       type = type_str.c_str();
     }
     OwnedBuf<char> url;
-    if (!CanvasBackend::to_data_url(cvs, type, url) || !url.ok()) {
+    qps_status_t err = CanvasBackend::to_data_url(cvs, type, url);
+    if (err != QPS_OK || !url.ok()) {
       return JsBackend::throw_oom(ctx);
     }
     return JsBackend::new_string(ctx, url.get());
   }
 
   OwnedBuf<char> url;
-  if (!CanvasBackend::to_data_url(cvs, type, url) || !url.ok()) {
+  qps_status_t err = CanvasBackend::to_data_url(cvs, type, url);
+  if (err != QPS_OK || !url.ok()) {
     return JsBackend::throw_oom(ctx);
   }
   return JsBackend::new_string(ctx, url.get());
@@ -130,7 +133,8 @@ JsVal facade_canvas_write(JsCtx& ctx, const CanvasHandle& cvs, int argc,
   if (!path.ok()) {
     return JsBackend::exception_val();
   }
-  if (!CanvasBackend::write_file(cvs, path.c_str())) {
+  qps_status_t err = CanvasBackend::write_file(cvs, path.c_str());
+  if (err != QPS_OK) {
     return JsBackend::throw_internal_error(
         ctx, "Failed to write image file: %s", path.c_str());
   }

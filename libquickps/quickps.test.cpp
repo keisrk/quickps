@@ -8,7 +8,7 @@ namespace {
 
 class QuickPsTest : public ::testing::Test {
  protected:
-  void SetUp() override { ASSERT_TRUE(qps_init(&qps_)); }
+  void SetUp() override { ASSERT_EQ(qps_init(&qps_), QPS_OK); }
   void TearDown() override { qps_terminate(&qps_); }
 
   qps_t qps_{};
@@ -16,7 +16,7 @@ class QuickPsTest : public ::testing::Test {
 
 TEST_F(QuickPsTest, Init) {
   JSValue canvas = JS_UNDEFINED;
-  ASSERT_TRUE(qps_create_canvas(&qps_, 640, 480, &canvas));
+  ASSERT_EQ(qps_create_canvas(&qps_, 640, 480, &canvas), QPS_OK);
 
   JSValue global = JS_GetGlobalObject(qps_.ctx);
   JSValue self = JS_GetPropertyStr(qps_.ctx, global, "self");
@@ -29,7 +29,7 @@ TEST_F(QuickPsTest, Init) {
   JS_FreeValue(qps_.ctx, global);
 
   JSValue scope = JS_UNDEFINED;
-  ASSERT_TRUE(qps_setup(&qps_, canvas, &scope));
+  ASSERT_EQ(qps_setup(&qps_, canvas, &scope), QPS_OK);
   JS_FreeValue(qps_.ctx, scope);
 }
 
@@ -53,16 +53,18 @@ TEST_F(QuickPsTest, DefineScope) {
   cfg.on_draw_user_data = &state;
 
   JSValue canvas = JS_UNDEFINED;
-  ASSERT_TRUE(qps_define_scope(&qps_, &cfg, &canvas));
+  ASSERT_EQ(qps_define_scope(&qps_, &cfg, &canvas), QPS_OK);
 
   JSValue scope = JS_UNDEFINED;
-  ASSERT_TRUE(qps_setup(&qps_, canvas, &scope));
+  ASSERT_EQ(qps_setup(&qps_, canvas, &scope), QPS_OK);
 
   JSValue code = JS_UNDEFINED;
-  ASSERT_TRUE(qps_compile(
-      &qps_, "var p = new Path.Circle([100, 100], 50); p.fillColor = 'red';",
-      &code));
-  ASSERT_TRUE(qps_execute(&qps_, scope, code));
+  ASSERT_EQ(qps_compile(
+                &qps_,
+                "var p = new Path.Circle([100, 100], 50); p.fillColor = 'red';",
+                &code),
+            QPS_OK);
+  ASSERT_EQ(qps_execute(&qps_, scope, code), QPS_OK);
   EXPECT_EQ(state.width, 800);
   EXPECT_EQ(state.height, 600);
 
@@ -81,12 +83,12 @@ TEST_F(QuickPsTest, RegisterImageAndResolveViaRaster) {
   }
   ASSERT_TRUE(std::filesystem::exists(smiley_path));
 
-  ASSERT_TRUE(qps_register_image(&qps_, "smiley", smiley_path.c_str()));
+  ASSERT_EQ(qps_register_image(&qps_, "smiley", smiley_path.c_str()), QPS_OK);
 
   JSValue canvas = JS_UNDEFINED;
-  ASSERT_TRUE(qps_create_canvas(&qps_, 400, 400, &canvas));
+  ASSERT_EQ(qps_create_canvas(&qps_, 400, 400, &canvas), QPS_OK);
   JSValue scope = JS_UNDEFINED;
-  ASSERT_TRUE(qps_setup(&qps_, canvas, &scope));
+  ASSERT_EQ(qps_setup(&qps_, canvas, &scope), QPS_OK);
 
   const char *kScript = R"(
     var img = document.getElementById('smiley');
@@ -104,10 +106,11 @@ TEST_F(QuickPsTest, RegisterImageAndResolveViaRaster) {
   )";
 
   JSValue code = JS_UNDEFINED;
-  ASSERT_TRUE(qps_compile(&qps_, kScript, &code));
-  if (!qps_execute(&qps_, scope, code)) {
+  ASSERT_EQ(qps_compile(&qps_, kScript, &code), QPS_OK);
+  qps_status_t err = qps_execute(&qps_, scope, code);
+  if (err != QPS_OK) {
     qps_dump_error(qps_.ctx, stderr);
-    FAIL() << "QuickJS exception thrown";
+    FAIL() << "QuickJS exception thrown: " << qps_status_name(err);
   }
 
   JS_FreeValue(qps_.ctx, code);

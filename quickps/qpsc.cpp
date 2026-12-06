@@ -120,22 +120,23 @@ class ImageList {
 
 class QpsGuard {
   qps_t qps_;
-  bool ok_;
+  qps_status_t status_;
 
  public:
-  QpsGuard() : qps_(), ok_(false) {
+  QpsGuard() : qps_(), status_(QPS_ERR_INTERNAL) {
     memset(&qps_, 0, sizeof(qps_));
-    ok_ = qps_init(&qps_);
+    status_ = qps_init(&qps_);
   }
   ~QpsGuard() {
-    if (ok_) {
+    if (status_ == QPS_OK) {
       qps_terminate(&qps_);
     }
   }
   QpsGuard(const QpsGuard&) = delete;
   QpsGuard& operator=(const QpsGuard&) = delete;
 
-  bool ok() const { return ok_; }
+  qps_status_t status() const { return status_; }
+  bool ok() const { return status_ == QPS_OK; }
   qps_t* raw() { return &qps_; }
   JSRuntime* rt() const { return qps_.rt; }
   JSContext* ctx() const { return qps_.ctx; }
@@ -151,13 +152,13 @@ static bool file_exists(const char* path) {
   return stat(path, &st) == 0;
 }
 
-static bool read_all_stream(FILE* fp, qps::OwnedBuf<char>& out) {
+static qps_status_t read_all_stream(FILE* fp, qps::OwnedBuf<char>& out) {
   out.reset();
   size_t cap = 4096u;
   size_t len = 0;
   qps::OwnedBuf<char> buf(static_cast<char*>(malloc(cap)));
   if (!buf.ok()) {
-    return false;
+    return QPS_ERR_OOM;
   }
   size_t n;
   while ((n = fread(buf.get() + len, 1u, cap - len - 1u, fp)) > 0) {
@@ -165,13 +166,16 @@ static bool read_all_stream(FILE* fp, qps::OwnedBuf<char>& out) {
     if (cap - len - 1u == 0) {
       cap *= 2u;
       if (!buf.reallocate(cap)) {
-        return false;
+        return QPS_ERR_OOM;
       }
     }
   }
+  if (ferror(fp)) {
+    return QPS_CLI_ERR_INPUT_READ;
+  }
   buf[len] = '\0';
   out.swap(buf);
-  return true;
+  return QPS_OK;
 }
 
 struct DrawCtx {
@@ -199,14 +203,16 @@ static bool run_compiler(FILE* input, const char* output_path, int width,
   }
 
   qps::OwnedBuf<char> source;
-  if (!read_all_stream(input, source)) {
-    qps_log_error("Failed to read input");
+  qps_status_t err = read_all_stream(input, source);
+  if (err != QPS_OK) {
+    qps_log_error("[%s] Failed to read input", qps_status_name(err));
     return false;
   }
 
   QpsGuard qps;
   if (!qps.ok()) {
-    qps_log_error("Failed to initialize QuickPS");
+    qps_log_error("[%s] Failed to initialize QuickPS",
+                  qps_status_name(qps.status()));
     return false;
   }
 
@@ -241,10 +247,30 @@ static bool run_compiler(FILE* input, const char* output_path, int width,
   qps::JsValGuard scope(*qps.ctx());
   qps::JsValGuard code(*qps.ctx());
 
-  if (!qps_define_scope(qps.raw(), &cfg, &canvas) ||
-      !qps_setup(qps.raw(), canvas, scope.slot()) ||
-      !qps_compile(qps.raw(), source.get(), code.slot()) ||
-      !qps_execute(qps.raw(), scope.get(), code.get())) {
+  err = qps_define_scope(qps.raw(), &cfg, &canvas);
+  if (err != QPS_OK) {
+    qps_log_error("[%s] define_scope failed", qps_status_name(err));
+    qps_dump_error(qps.ctx(), stderr);
+    return false;
+  }
+
+  err = qps_setup(qps.raw(), canvas, scope.slot());
+  if (err != QPS_OK) {
+    qps_log_error("[%s] setup failed", qps_status_name(err));
+    qps_dump_error(qps.ctx(), stderr);
+    return false;
+  }
+
+  err = qps_compile(qps.raw(), source.get(), code.slot());
+  if (err != QPS_OK) {
+    qps_log_error("[%s] compile failed", qps_status_name(err));
+    qps_dump_error(qps.ctx(), stderr);
+    return false;
+  }
+
+  err = qps_execute(qps.raw(), scope.get(), code.get());
+  if (err != QPS_OK) {
+    qps_log_error("[%s] execute failed", qps_status_name(err));
     qps_dump_error(qps.ctx(), stderr);
     return false;
   }
@@ -255,7 +281,9 @@ static bool run_compiler(FILE* input, const char* output_path, int width,
 
   if (has_svg_extension(output_path)) {
     char* raw_svg = nullptr;
-    if (!qps_export_svg(qps.raw(), scope.get(), &raw_svg)) {
+    err = qps_export_svg(qps.raw(), scope.get(), &raw_svg);
+    if (err != QPS_OK) {
+      qps_log_error("[%s] export_svg failed", qps_status_name(err));
       qps_dump_error(qps.ctx(), stderr);
       return false;
     }

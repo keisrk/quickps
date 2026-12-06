@@ -190,9 +190,10 @@ qps_image_data_t qps_context_op_get_image_data(qps_bl_ctx_ref_t* ref, int sx,
   }
   qps::OwnedBuf<uint8_t> pixels;
   size_t len = 0;
-  if (qps::context_get_image_data(
-          *reinterpret_cast<qps::RenderCtxHandle*>(ref), sx, sy, sw, sh, pixels,
-          len)) {
+  qps_status_t err = qps::context_get_image_data(
+      *reinterpret_cast<qps::RenderCtxHandle*>(ref), sx, sy, sw, sh, pixels,
+      len);
+  if (err == QPS_OK) {
     out.data = pixels.release();
     out.data_len = len;
   }
@@ -238,8 +239,9 @@ double* qps_context_op_get_line_dash(const qps_bl_ctx_ref_t* ref,
   }
   qps::OwnedBuf<double> segs;
   size_t count = 0;
-  if (!qps::context_get_line_dash(
-          *reinterpret_cast<const qps::RenderCtxHandle*>(ref), segs, count)) {
+  qps_status_t err = qps::context_get_line_dash(
+      *reinterpret_cast<const qps::RenderCtxHandle*>(ref), segs, count);
+  if (err != QPS_OK) {
     return nullptr;
   }
   if (out_count != nullptr) {

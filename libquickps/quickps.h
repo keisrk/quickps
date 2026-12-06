@@ -3,6 +3,7 @@
 
 #include <libquickps/canvas/context.h>
 #include <libquickps/canvas/facade.h>
+#include <libquickps/status.h>
 #include <quickjs.h>
 #include <stdbool.h>
 #include <stddef.h>
@@ -35,35 +36,42 @@ typedef struct {
   JSValue create_canvas_fn;
 } qps_t;
 
-bool qps_init(qps_t *qps);
+QPS_NODISCARD qps_status_t qps_init(qps_t *qps);
 void qps_terminate(qps_t *qps);
 
 /* Dump pending JS exception and stack trace to `out`. */
 void qps_dump_error(JSContext *ctx, FILE *out);
 
-bool qps_register_image(qps_t *qps, const char *id, const char *path);
+QPS_NODISCARD qps_status_t qps_register_image(qps_t *qps, const char *id,
+                                              const char *path);
 
 /* Injects PaperScope and returns a new JSValue for HTMLCanvasElement
  * (caller must pass to qps_setup or JS_FreeValue). */
-bool qps_create_canvas(qps_t *qps, int width, int height, JSValue *out_canvas);
+QPS_NODISCARD qps_status_t qps_create_canvas(qps_t *qps, int width, int height,
+                                             JSValue *out_canvas);
 
 /* Pre-registers images, creates canvas, attaches optional on_draw callback. */
-bool qps_define_scope(qps_t *qps, const qps_scope_config_t *config,
-                      JSValue *out_canvas);
+QPS_NODISCARD qps_status_t qps_define_scope(qps_t *qps,
+                                            const qps_scope_config_t *config,
+                                            JSValue *out_canvas);
 
 /* Consumes `canvas` (frees it), creates and sets up PaperScope in `out_scope`
  * (caller frees `out_scope` with JS_FreeValue). */
-bool qps_setup(qps_t *qps, JSValue canvas, JSValue *out_scope);
+QPS_NODISCARD qps_status_t qps_setup(qps_t *qps, JSValue canvas,
+                                     JSValue *out_scope);
 
 /* Compiles PaperScript source into `out_code` (caller frees with JS_FreeValue).
  */
-bool qps_compile(qps_t *qps, const char *source, JSValue *out_code);
+QPS_NODISCARD qps_status_t qps_compile(qps_t *qps, const char *source,
+                                       JSValue *out_code);
 
 /* Executes compiled PaperScript `code` in `scope` and calls `view.draw()`. */
-bool qps_execute(qps_t *qps, JSValueConst scope, JSValueConst code);
+QPS_NODISCARD qps_status_t qps_execute(qps_t *qps, JSValueConst scope,
+                                       JSValueConst code);
 
 /* Exports SVG string (caller frees `*out_svg` with free()). */
-bool qps_export_svg(qps_t *qps, JSValueConst scope, char **out_svg);
+QPS_NODISCARD qps_status_t qps_export_svg(qps_t *qps, JSValueConst scope,
+                                          char **out_svg);
 
 #ifdef __cplusplus
 }

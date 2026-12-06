@@ -197,49 +197,51 @@ void CanvasBackend::set_line_dash(Context2dHandle& c2d, const double* segments,
   (void)count;
 }
 
-bool CanvasBackend::get_line_dash(const Context2dHandle& c2d,
-                                  OwnedBuf<double>& out_segs,
-                                  size_t& out_count) {
+qps_status_t CanvasBackend::get_line_dash(const Context2dHandle& c2d,
+                                          OwnedBuf<double>& out_segs,
+                                          size_t& out_count) {
   (void)c2d;
   out_segs.reset();
   out_count = 0;
   uint32_t n = nondet_uint32();
   verify_assume(n <= 4u);
   if (n == 0) {
-    return true;
+    return QPS_OK;
   }
   OwnedBuf<double> tmp(
       static_cast<double*>(malloc(static_cast<size_t>(n) * sizeof(double))));
   if (!tmp.ok()) {
-    return false;
+    return QPS_ERR_OOM;
   }
   for (uint32_t i = 0; i < n; i++) {
     tmp[i] = 1.0;
   }
   out_segs.swap(tmp);
   out_count = n;
-  return true;
+  return QPS_OK;
 }
 
-bool CanvasBackend::to_data_url(const CanvasHandle& cvs, const char* type,
-                                OwnedBuf<char>& out_url) {
+qps_status_t CanvasBackend::to_data_url(const CanvasHandle& cvs,
+                                        const char* type,
+                                        OwnedBuf<char>& out_url) {
   (void)cvs;
   (void)type;
   out_url.reset();
   OwnedBuf<char> tmp(static_cast<char*>(malloc(8u)));
   if (!tmp.ok()) {
-    return false;
+    return QPS_ERR_OOM;
   }
   tmp[0] = 'd';
   tmp[1] = '\0';
   out_url.swap(tmp);
-  return true;
+  return QPS_OK;
 }
 
-bool CanvasBackend::write_file(const CanvasHandle& cvs, const char* path) {
+qps_status_t CanvasBackend::write_file(const CanvasHandle& cvs,
+                                       const char* path) {
   (void)cvs;
   (void)path;
-  return nondet_bool();
+  return nondet_bool() ? QPS_OK : QPS_ERR_IO;
 }
 
 }  // namespace qps

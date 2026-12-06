@@ -3,6 +3,7 @@ subdir('canvas')
 src = files(
     'logger.c',
     'quickps.cpp',
+    'status.c',
 )
 
 quickps = library(

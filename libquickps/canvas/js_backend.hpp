@@ -1,6 +1,7 @@
 #ifndef QUICKPS_CANVAS_JS_BACKEND_HPP_
 #define QUICKPS_CANVAS_JS_BACKEND_HPP_
 
+#include <libquickps/canvas/status.h>
 #include <stddef.h>
 #include <stdint.h>
 #include <stdlib.h>
@@ -109,11 +110,14 @@ class CanvasBackend {
  public:
   static void set_line_dash(Context2dHandle& c2d, const double* segments,
                             size_t count);
-  static bool get_line_dash(const Context2dHandle& c2d,
-                            OwnedBuf<double>& out_segs, size_t& out_count);
-  static bool to_data_url(const CanvasHandle& cvs, const char* type,
-                          OwnedBuf<char>& out_url);
-  static bool write_file(const CanvasHandle& cvs, const char* path);
+  QPS_NODISCARD static qps_status_t get_line_dash(const Context2dHandle& c2d,
+                                                  OwnedBuf<double>& out_segs,
+                                                  size_t& out_count);
+  QPS_NODISCARD static qps_status_t to_data_url(const CanvasHandle& cvs,
+                                                const char* type,
+                                                OwnedBuf<char>& out_url);
+  QPS_NODISCARD static qps_status_t write_file(const CanvasHandle& cvs,
+                                               const char* path);
 };
 
 }  // namespace qps

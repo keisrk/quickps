@@ -109,7 +109,9 @@ if cbmc.found() and goto_cc.found()
         depend_files: files(
             '../../libquickps/canvas/facade_ops.hpp',
             '../../libquickps/canvas/js_backend.hpp',
+            '../../libquickps/canvas/status.h',
             '../../libquickps/owned.hpp',
+            '../../libquickps/status.h',
         ),
         output: 'cbmc_facade.gb',
         command: [goto_cc] + goto_cc_cpp_args + ['@INPUT@', '-o', '@OUTPUT@'],
@@ -136,7 +138,9 @@ if cbmc.found() and goto_cc.found()
         depend_files: files(
             '../../libquickps/canvas/context_ops.hpp',
             '../../libquickps/canvas/render_backend.hpp',
+            '../../libquickps/canvas/status.h',
             '../../libquickps/owned.hpp',
+            '../../libquickps/status.h',
         ),
         output: 'cbmc_context.gb',
         command: [goto_cc] + goto_cc_cpp_args + ['@INPUT@', '-o', '@OUTPUT@'],

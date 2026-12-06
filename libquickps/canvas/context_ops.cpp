@@ -4,26 +4,27 @@
 
 namespace qps {
 
-bool context_get_image_data(RenderCtxHandle& ctx, int sx, int sy, int sw,
-                            int sh, OwnedBuf<uint8_t>& out_pixels,
-                            size_t& out_len) {
+qps_status_t context_get_image_data(RenderCtxHandle& ctx, int sx, int sy,
+                                    int sw, int sh,
+                                    OwnedBuf<uint8_t>& out_pixels,
+                                    size_t& out_len) {
   out_pixels.reset();
   out_len = 0;
 
   if (sw <= 0 || sh <= 0) {
-    return false;
+    return QPS_CANVAS_ERR_INVALID_DIM;
   }
   size_t total = static_cast<size_t>(sw) * static_cast<size_t>(sh) * 4u;
   OwnedBuf<uint8_t> buf(static_cast<uint8_t*>(calloc(total, 1u)));
   if (!buf.ok()) {
-    return false;
+    return QPS_ERR_OOM;
   }
 
   SurfaceView view;
   if (!RenderBackend::lock_surface_read(ctx, view) || view.pixels == nullptr) {
     out_pixels.swap(buf);
     out_len = total;
-    return true;
+    return QPS_OK;
   }
 
   for (int y = 0; y < sh; y++) {
@@ -64,7 +65,7 @@ bool context_get_image_data(RenderCtxHandle& ctx, int sx, int sy, int sw,
   }
   out_pixels.swap(buf);
   out_len = total;
-  return true;
+  return QPS_OK;
 }
 
 void context_put_image_data(RenderCtxHandle& ctx, const PixelData& data, int dx,
@@ -158,19 +159,20 @@ void context_set_line_dash(RenderCtxHandle& ctx, const double* segments,
   RenderBackend::set_stroke_dash(ctx, dash);
 }
 
-bool context_get_line_dash(const RenderCtxHandle& ctx,
-                           OwnedBuf<double>& out_segs, size_t& out_count) {
+qps_status_t context_get_line_dash(const RenderCtxHandle& ctx,
+                                   OwnedBuf<double>& out_segs,
+                                   size_t& out_count) {
   out_segs.reset();
   out_count = 0;
   DashArray dash;
   RenderBackend::get_stroke_dash(ctx, dash);
   size_t n = dash.size();
   if (n == 0) {
-    return true;
+    return QPS_OK;
   }
   OwnedBuf<double> tmp(static_cast<double*>(malloc(n * sizeof(double))));
   if (!tmp.ok()) {
-    return false;
+    return QPS_ERR_OOM;
   }
   const double* src = dash.data();
   for (size_t i = 0; i < n; i++) {
@@ -178,31 +180,33 @@ bool context_get_line_dash(const RenderCtxHandle& ctx,
   }
   out_segs.swap(tmp);
   out_count = n;
-  return true;
+  return QPS_OK;
 }
 
-bool surface_init_and_resize(RenderSurface& surf, int init_w, int init_h,
-                             int next_w, int next_h) {
+qps_status_t surface_init_and_resize(RenderSurface& surf, int init_w,
+                                     int init_h, int next_w, int next_h) {
   if (init_w > kMaxCanvasDim || init_h > kMaxCanvasDim ||
       next_w > kMaxCanvasDim || next_h > kMaxCanvasDim) {
-    return false;
+    return QPS_CANVAS_ERR_INVALID_DIM;
   }
   if (init_w > 0 && init_h > 0) {
-    if (!surf.create(init_w, init_h)) {
-      return false;
+    qps_status_t err = surf.create(init_w, init_h);
+    if (err != QPS_OK) {
+      return err;
     }
     surf.clear_all();
   }
   if (next_w > 0 && next_h > 0) {
-    if (!surf.create(next_w, next_h)) {
+    qps_status_t err = surf.create(next_w, next_h);
+    if (err != QPS_OK) {
       surf.reset();
-      return false;
+      return err;
     }
     surf.clear_all();
   } else {
     surf.reset();
   }
-  return true;
+  return QPS_OK;
 }
 
 }  // namespace qps

@@ -5,16 +5,16 @@
 
 namespace qps {
 
-inline JSValue js_mkval(int64_t tag, uint64_t u64 = 0) {
+inline JSValue JsMakeVal(int64_t tag, uint64_t u64 = 0) {
   JSValue v;
   v.u.uint64 = u64;
   v.tag = tag;
   return v;
 }
 
-inline JSValue js_undef() { return js_mkval(JS_TAG_UNDEFINED); }
-inline JSValue js_null() { return js_mkval(JS_TAG_NULL); }
-inline JSValue js_exception() { return js_mkval(JS_TAG_EXCEPTION); }
+inline JSValue JsUndef() { return JsMakeVal(JS_TAG_UNDEFINED); }
+inline JSValue JsNull() { return JsMakeVal(JS_TAG_NULL); }
+inline JSValue JsException() { return JsMakeVal(JS_TAG_EXCEPTION); }
 
 /* RAII guard for owned QuickJS JSValue references. */
 class JsValGuard {
@@ -22,7 +22,7 @@ class JsValGuard {
   JSValue val_;
 
  public:
-  explicit JsValGuard(JSContext& ctx) : ctx_(ctx), val_(js_undef()) {}
+  explicit JsValGuard(JSContext& ctx) : ctx_(ctx), val_(JsUndef()) {}
   JsValGuard(JSContext& ctx, JSValue v) : ctx_(ctx), val_(v) {}
   ~JsValGuard() { JS_FreeValue(&ctx_, val_); }
   JsValGuard(const JsValGuard&) = delete;
@@ -31,7 +31,7 @@ class JsValGuard {
   JSValue get() const { return val_; }
   JSValue* slot() {
     JS_FreeValue(&ctx_, val_);
-    val_ = js_undef();
+    val_ = JsUndef();
     return &val_;
   }
   bool is_exception() const { return JS_IsException(val_) != 0; }
@@ -41,7 +41,7 @@ class JsValGuard {
 
   JSValue release() {
     JSValue out = val_;
-    val_ = js_undef();
+    val_ = JsUndef();
     return out;
   }
 

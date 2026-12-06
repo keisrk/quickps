@@ -34,10 +34,10 @@ static void verify_surface_lifecycle() {
   verify_assume(h >= -1 && h <= 4);
 
   qps::RenderSurface surf;
-  qps::Status err = qps::surface_init_and_resize(surf, w, h, 2, 0);
+  qps::Status err = qps::SurfaceInitAndResize(surf, w, h, 2, 0);
   VERIFY_ASSERT(err == qps::kOk || err == qps::kCanvasErrInvalidDim ||
                     err == qps::kCanvasErrSurfaceAlloc,
-                "surface_init_and_resize returns known status");
+                "SurfaceInitAndResize returns known status");
 }
 
 static void verify_get_image_data() {
@@ -47,7 +47,7 @@ static void verify_get_image_data() {
   int sy = nondet_int();
   qps::OwnedBuf<uint8_t> pixels;
   size_t len = 0;
-  qps::Status err = qps::context_get_image_data(ctx, sx, sy, 1, 1, pixels, len);
+  qps::Status err = qps::ContextGetImageData(ctx, sx, sy, 1, 1, pixels, len);
   if (err == qps::kOk) {
     VERIFY_ASSERT(pixels.ok() && len == 4u, "qps::kOk yields valid 4-byte buf");
   } else {
@@ -55,7 +55,7 @@ static void verify_get_image_data() {
                   "OOM leaves out_pixels empty");
   }
 
-  qps::Status bad = qps::context_get_image_data(ctx, sx, sy, 0, 1, pixels, len);
+  qps::Status bad = qps::ContextGetImageData(ctx, sx, sy, 0, 1, pixels, len);
   VERIFY_ASSERT(bad == qps::kCanvasErrInvalidDim && !pixels.ok() && len == 0u,
                 "zero width returns qps::kCanvasErrInvalidDim");
 }
@@ -77,18 +77,18 @@ static void verify_put_image_data() {
   dirty.y = nondet_int();
   dirty.w = nondet_int();
   dirty.h = nondet_int();
-  qps::context_put_image_data(ctx, img, dx, dy, dirty);
+  qps::ContextPutImageData(ctx, img, dx, dy, dirty);
 }
 
 static void verify_line_dash() {
   qps::RenderCtxHandle ctx;
   ctx.dummy = 0;
   double segs[2] = {3.0, 5.0};
-  qps::context_set_line_dash(ctx, segs, 2u);
+  qps::ContextSetLineDash(ctx, segs, 2u);
 
   qps::OwnedBuf<double> dash_out;
   size_t dash_cnt = 0;
-  qps::Status err = qps::context_get_line_dash(ctx, dash_out, dash_cnt);
+  qps::Status err = qps::ContextGetLineDash(ctx, dash_out, dash_cnt);
   if (err != qps::kOk) {
     VERIFY_ASSERT(err == qps::kErrOom && !dash_out.ok() && dash_cnt == 0u,
                   "dash OOM leaves out_segs empty");

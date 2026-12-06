@@ -22,59 +22,59 @@ static double g_fake_dash[2] = {3.0, 5.0};
 
 /* --- DashArray backend (1-byte sentinel leak tracking) --- */
 
-void* RenderBackend::dash_create() { return malloc(1u); }
+void* RenderBackend::DashCreate() { return malloc(1u); }
 
-void RenderBackend::dash_destroy(void* impl) { free(impl); }
+void RenderBackend::DashDestroy(void* impl) { free(impl); }
 
-void RenderBackend::dash_reserve(void* impl, size_t n) {
+void RenderBackend::DashReserve(void* impl, size_t n) {
   (void)impl;
   (void)n;
 }
 
-void RenderBackend::dash_append(void* impl, const double* items, size_t n) {
-  (void)impl;
-  (void)items;
-  (void)n;
-}
-
-void RenderBackend::dash_assign(void* impl, const double* items, size_t n) {
+void RenderBackend::DashAppend(void* impl, const double* items, size_t n) {
   (void)impl;
   (void)items;
   (void)n;
 }
 
-size_t RenderBackend::dash_size(const void* impl) {
+void RenderBackend::DashAssign(void* impl, const double* items, size_t n) {
+  (void)impl;
+  (void)items;
+  (void)n;
+}
+
+size_t RenderBackend::DashSize(const void* impl) {
   (void)impl;
   uint32_t n = nondet_uint32();
   verify_assume(n <= 2u);
   return n;
 }
 
-const double* RenderBackend::dash_data(const void* impl) {
+const double* RenderBackend::DashData(const void* impl) {
   (void)impl;
   return g_fake_dash;
 }
 
 /* --- RenderSurface backend (1-byte sentinel leak tracking + nondet OOM) --- */
 
-void* RenderBackend::surface_create_handle() { return malloc(1u); }
+void* RenderBackend::SurfaceCreateHandle() { return malloc(1u); }
 
-void RenderBackend::surface_destroy_handle(void* impl) { free(impl); }
+void RenderBackend::SurfaceDestroyHandle(void* impl) { free(impl); }
 
-bool RenderBackend::surface_alloc(void* impl, int w, int h) {
+bool RenderBackend::SurfaceAlloc(void* impl, int w, int h) {
   if (impl == nullptr || w <= 0 || h <= 0) {
     return false;
   }
   return !nondet_bool(); /* nondet OOM */
 }
 
-void RenderBackend::surface_reset(void* impl) { (void)impl; }
+void RenderBackend::SurfaceReset(void* impl) { (void)impl; }
 
-void RenderBackend::surface_clear_all(void* impl) { (void)impl; }
+void RenderBackend::SurfaceClearAll(void* impl) { (void)impl; }
 
 /* --- RenderBackend (bounded 2x2 surface view) --- */
 
-bool RenderBackend::lock_surface_read(RenderCtxHandle& ctx, SurfaceView& out) {
+bool RenderBackend::LockSurfaceRead(RenderCtxHandle& ctx, SurfaceView& out) {
   (void)ctx;
   out.pixels = g_fake_surface;
   out.width = 2;
@@ -83,18 +83,17 @@ bool RenderBackend::lock_surface_read(RenderCtxHandle& ctx, SurfaceView& out) {
   return true;
 }
 
-bool RenderBackend::lock_surface_write(RenderCtxHandle& ctx, SurfaceView& out) {
-  return lock_surface_read(ctx, out);
+bool RenderBackend::LockSurfaceWrite(RenderCtxHandle& ctx, SurfaceView& out) {
+  return LockSurfaceRead(ctx, out);
 }
 
-void RenderBackend::set_stroke_dash(RenderCtxHandle& ctx,
-                                    const DashArray& dash) {
+void RenderBackend::SetStrokeDash(RenderCtxHandle& ctx, const DashArray& dash) {
   (void)ctx;
   (void)dash;
 }
 
-void RenderBackend::get_stroke_dash(const RenderCtxHandle& ctx,
-                                    DashArray& out_dash) {
+void RenderBackend::GetStrokeDash(const RenderCtxHandle& ctx,
+                                  DashArray& out_dash) {
   (void)ctx;
   (void)out_dash;
 }

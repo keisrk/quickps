@@ -4,9 +4,9 @@
 
 namespace qps {
 
-qps::Status context_get_image_data(RenderCtxHandle& ctx, int sx, int sy, int sw,
-                                   int sh, OwnedBuf<uint8_t>& out_pixels,
-                                   size_t& out_len) {
+qps::Status ContextGetImageData(RenderCtxHandle& ctx, int sx, int sy, int sw,
+                                int sh, OwnedBuf<uint8_t>& out_pixels,
+                                size_t& out_len) {
   out_pixels.reset();
   out_len = 0;
 
@@ -20,7 +20,7 @@ qps::Status context_get_image_data(RenderCtxHandle& ctx, int sx, int sy, int sw,
   }
 
   SurfaceView view;
-  if (!RenderBackend::lock_surface_read(ctx, view) || view.pixels == nullptr) {
+  if (!RenderBackend::LockSurfaceRead(ctx, view) || view.pixels == nullptr) {
     out_pixels.swap(buf);
     out_len = total;
     return qps::kOk;
@@ -67,14 +67,14 @@ qps::Status context_get_image_data(RenderCtxHandle& ctx, int sx, int sy, int sw,
   return qps::kOk;
 }
 
-void context_put_image_data(RenderCtxHandle& ctx, const PixelData& data, int dx,
-                            int dy, const RectI& dirty_rect) {
+void ContextPutImageData(RenderCtxHandle& ctx, const PixelData& data, int dx,
+                         int dy, const RectI& dirty_rect) {
   if (data.data == nullptr || data.width <= 0 || data.height <= 0) {
     return;
   }
 
   SurfaceView view;
-  if (!RenderBackend::lock_surface_write(ctx, view) || view.pixels == nullptr) {
+  if (!RenderBackend::LockSurfaceWrite(ctx, view) || view.pixels == nullptr) {
     return;
   }
 
@@ -139,8 +139,8 @@ void context_put_image_data(RenderCtxHandle& ctx, const PixelData& data, int dx,
   }
 }
 
-void context_set_line_dash(RenderCtxHandle& ctx, const double* segments,
-                           size_t count) {
+void ContextSetLineDash(RenderCtxHandle& ctx, const double* segments,
+                        size_t count) {
   for (size_t i = 0; i < count; i++) {
     double v = segments[i];
     if (!(v >= 0.0) || (v - v) != 0.0) {
@@ -149,22 +149,21 @@ void context_set_line_dash(RenderCtxHandle& ctx, const double* segments,
   }
   DashArray dash;
   if (count % 2u == 1u) {
-    dash.reserve(count * 2u);
-    dash.append(segments, count);
-    dash.append(segments, count);
+    dash.Reserve(count * 2u);
+    dash.Append(segments, count);
+    dash.Append(segments, count);
   } else if (count > 0) {
-    dash.assign(segments, count);
+    dash.Assign(segments, count);
   }
-  RenderBackend::set_stroke_dash(ctx, dash);
+  RenderBackend::SetStrokeDash(ctx, dash);
 }
 
-qps::Status context_get_line_dash(const RenderCtxHandle& ctx,
-                                  OwnedBuf<double>& out_segs,
-                                  size_t& out_count) {
+qps::Status ContextGetLineDash(const RenderCtxHandle& ctx,
+                               OwnedBuf<double>& out_segs, size_t& out_count) {
   out_segs.reset();
   out_count = 0;
   DashArray dash;
-  RenderBackend::get_stroke_dash(ctx, dash);
+  RenderBackend::GetStrokeDash(ctx, dash);
   size_t n = dash.size();
   if (n == 0) {
     return qps::kOk;
@@ -182,28 +181,28 @@ qps::Status context_get_line_dash(const RenderCtxHandle& ctx,
   return qps::kOk;
 }
 
-qps::Status surface_init_and_resize(RenderSurface& surf, int init_w, int init_h,
-                                    int next_w, int next_h) {
+qps::Status SurfaceInitAndResize(RenderSurface& surf, int init_w, int init_h,
+                                 int next_w, int next_h) {
   if (init_w > kMaxCanvasDim || init_h > kMaxCanvasDim ||
       next_w > kMaxCanvasDim || next_h > kMaxCanvasDim) {
     return qps::kCanvasErrInvalidDim;
   }
   if (init_w > 0 && init_h > 0) {
-    qps::Status err = surf.create(init_w, init_h);
+    qps::Status err = surf.Create(init_w, init_h);
     if (err != qps::kOk) {
       return err;
     }
-    surf.clear_all();
+    surf.ClearAll();
   }
   if (next_w > 0 && next_h > 0) {
-    qps::Status err = surf.create(next_w, next_h);
+    qps::Status err = surf.Create(next_w, next_h);
     if (err != qps::kOk) {
-      surf.reset();
+      surf.Reset();
       return err;
     }
-    surf.clear_all();
+    surf.ClearAll();
   } else {
-    surf.reset();
+    surf.Reset();
   }
   return qps::kOk;
 }

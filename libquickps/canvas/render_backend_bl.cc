@@ -8,7 +8,7 @@ namespace qps {
 
 /* --- DashArray backend (Blend2D production implementation) --- */
 
-void* RenderBackend::dash_create() {
+void* RenderBackend::DashCreate() {
   void* impl = malloc(sizeof(BLArrayCore));
   if (impl != nullptr) {
     bl_array_init(static_cast<BLArrayCore*>(impl),
@@ -17,39 +17,39 @@ void* RenderBackend::dash_create() {
   return impl;
 }
 
-void RenderBackend::dash_destroy(void* impl) {
+void RenderBackend::DashDestroy(void* impl) {
   if (impl != nullptr) {
     bl_array_destroy(static_cast<BLArrayCore*>(impl));
     free(impl);
   }
 }
 
-void RenderBackend::dash_reserve(void* impl, size_t n) {
+void RenderBackend::DashReserve(void* impl, size_t n) {
   if (impl != nullptr) {
     bl_array_reserve(static_cast<BLArrayCore*>(impl), n);
   }
 }
 
-void RenderBackend::dash_append(void* impl, const double* items, size_t n) {
+void RenderBackend::DashAppend(void* impl, const double* items, size_t n) {
   if (impl != nullptr) {
     bl_array_append_data(static_cast<BLArrayCore*>(impl), items, n);
   }
 }
 
-void RenderBackend::dash_assign(void* impl, const double* items, size_t n) {
+void RenderBackend::DashAssign(void* impl, const double* items, size_t n) {
   if (impl != nullptr) {
     bl_array_assign_data(static_cast<BLArrayCore*>(impl), items, n);
   }
 }
 
-size_t RenderBackend::dash_size(const void* impl) {
+size_t RenderBackend::DashSize(const void* impl) {
   if (impl == nullptr) {
     return 0;
   }
   return bl_array_get_size(static_cast<const BLArrayCore*>(impl));
 }
 
-const double* RenderBackend::dash_data(const void* impl) {
+const double* RenderBackend::DashData(const void* impl) {
   if (impl == nullptr) {
     return nullptr;
   }
@@ -59,7 +59,7 @@ const double* RenderBackend::dash_data(const void* impl) {
 
 /* --- RenderSurface backend (Blend2D production implementation) --- */
 
-void* RenderBackend::surface_create_handle() {
+void* RenderBackend::SurfaceCreateHandle() {
   void* impl = malloc(sizeof(BLImageCore));
   if (impl != nullptr) {
     bl_image_init(static_cast<BLImageCore*>(impl));
@@ -67,14 +67,14 @@ void* RenderBackend::surface_create_handle() {
   return impl;
 }
 
-void RenderBackend::surface_destroy_handle(void* impl) {
+void RenderBackend::SurfaceDestroyHandle(void* impl) {
   if (impl != nullptr) {
     bl_image_destroy(static_cast<BLImageCore*>(impl));
     free(impl);
   }
 }
 
-bool RenderBackend::surface_alloc(void* impl, int w, int h) {
+bool RenderBackend::SurfaceAlloc(void* impl, int w, int h) {
   if (impl == nullptr || w <= 0 || h <= 0) {
     return false;
   }
@@ -82,13 +82,13 @@ bool RenderBackend::surface_alloc(void* impl, int w, int h) {
                          BL_FORMAT_PRGB32) == BL_SUCCESS;
 }
 
-void RenderBackend::surface_reset(void* impl) {
+void RenderBackend::SurfaceReset(void* impl) {
   if (impl != nullptr) {
     bl_image_reset(static_cast<BLImageCore*>(impl));
   }
 }
 
-void RenderBackend::surface_clear_all(void* impl) {
+void RenderBackend::SurfaceClearAll(void* impl) {
   if (impl == nullptr) {
     return;
   }
@@ -101,7 +101,7 @@ void RenderBackend::surface_clear_all(void* impl) {
 
 /* --- RenderBackend (Blend2D production implementation) --- */
 
-bool RenderBackend::lock_surface_read(RenderCtxHandle& ctx, SurfaceView& out) {
+bool RenderBackend::LockSurfaceRead(RenderCtxHandle& ctx, SurfaceView& out) {
   if (ctx.bl_ctx == nullptr || ctx.bl_surface == nullptr) {
     return false;
   }
@@ -123,7 +123,7 @@ bool RenderBackend::lock_surface_read(RenderCtxHandle& ctx, SurfaceView& out) {
   return true;
 }
 
-bool RenderBackend::lock_surface_write(RenderCtxHandle& ctx, SurfaceView& out) {
+bool RenderBackend::LockSurfaceWrite(RenderCtxHandle& ctx, SurfaceView& out) {
   if (ctx.bl_ctx == nullptr || ctx.bl_surface == nullptr) {
     return false;
   }
@@ -145,16 +145,15 @@ bool RenderBackend::lock_surface_write(RenderCtxHandle& ctx, SurfaceView& out) {
   return true;
 }
 
-void RenderBackend::set_stroke_dash(RenderCtxHandle& ctx,
-                                    const DashArray& dash) {
+void RenderBackend::SetStrokeDash(RenderCtxHandle& ctx, const DashArray& dash) {
   if (ctx.bl_ctx != nullptr && dash.raw_impl() != nullptr) {
     bl_context_set_stroke_dash_array(
         ctx.bl_ctx, static_cast<const BLArrayCore*>(dash.raw_impl()));
   }
 }
 
-void RenderBackend::get_stroke_dash(const RenderCtxHandle& ctx,
-                                    DashArray& out_dash) {
+void RenderBackend::GetStrokeDash(const RenderCtxHandle& ctx,
+                                  DashArray& out_dash) {
   if (ctx.bl_ctx != nullptr && out_dash.raw_impl() != nullptr) {
     bl_context_get_stroke_dash_array(
         ctx.bl_ctx, static_cast<BLArrayCore*>(out_dash.raw_impl()));

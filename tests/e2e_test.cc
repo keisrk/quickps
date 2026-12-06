@@ -11,7 +11,7 @@ namespace {
 
 class E2eTest : public ::testing::Test {
  protected:
-  void SetUp() override { ASSERT_EQ(qps_.init(), qps::kOk); }
+  void SetUp() override { ASSERT_EQ(qps_.Init(), qps::kOk); }
 
   qps::QuickPs qps_;
 };
@@ -35,30 +35,30 @@ const char* kSource = R"(
 
 TEST_F(E2eTest, AllTheWay) {
   qps::JsValGuard canvas(qps_.ctx());
-  ASSERT_EQ(qps_.create_canvas(640, 480, canvas), qps::kOk);
+  ASSERT_EQ(qps_.CreateCanvas(640, 480, canvas), qps::kOk);
   qps::Canvas* cvs = qps::JsGetCanvas(&qps_.ctx(), canvas.get());
   ASSERT_NE(cvs, nullptr);
 
   qps::JsValGuard scope(qps_.ctx());
-  ASSERT_EQ(qps_.setup(canvas, scope), qps::kOk);
+  ASSERT_EQ(qps_.Setup(canvas, scope), qps::kOk);
   qps::JsValGuard code(qps_.ctx());
-  ASSERT_EQ(qps_.compile(kSource, code), qps::kOk);
-  ASSERT_EQ(qps_.execute(scope, code), qps::kOk);
+  ASSERT_EQ(qps_.Compile(kSource, code), qps::kOk);
+  ASSERT_EQ(qps_.Execute(scope, code), qps::kOk);
 
   EXPECT_TRUE(qps::CanvasWrite(cvs, "output.png"));
 }
 
 TEST_F(E2eTest, ExportSvg) {
   qps::JsValGuard canvas(qps_.ctx());
-  ASSERT_EQ(qps_.create_canvas(640, 480, canvas), qps::kOk);
+  ASSERT_EQ(qps_.CreateCanvas(640, 480, canvas), qps::kOk);
   qps::JsValGuard scope(qps_.ctx());
-  ASSERT_EQ(qps_.setup(canvas, scope), qps::kOk);
+  ASSERT_EQ(qps_.Setup(canvas, scope), qps::kOk);
   qps::JsValGuard code(qps_.ctx());
-  ASSERT_EQ(qps_.compile(kSource, code), qps::kOk);
-  ASSERT_EQ(qps_.execute(scope, code), qps::kOk);
+  ASSERT_EQ(qps_.Compile(kSource, code), qps::kOk);
+  ASSERT_EQ(qps_.Execute(scope, code), qps::kOk);
 
   qps::OwnedBuf<char> svg_buf;
-  ASSERT_EQ(qps_.export_svg(scope, svg_buf), qps::kOk);
+  ASSERT_EQ(qps_.ExportSvg(scope, svg_buf), qps::kOk);
   ASSERT_TRUE(svg_buf.ok());
   std::string svg(svg_buf.get());
 
@@ -86,15 +86,15 @@ TEST_F(E2eTest, PointTextFillAndStroke) {
   )";
 
   qps::JsValGuard canvas(qps_.ctx());
-  ASSERT_EQ(qps_.create_canvas(300, 150, canvas), qps::kOk);
+  ASSERT_EQ(qps_.CreateCanvas(300, 150, canvas), qps::kOk);
   qps::Canvas* cvs = qps::JsGetCanvas(&qps_.ctx(), canvas.get());
   ASSERT_NE(cvs, nullptr);
 
   qps::JsValGuard scope(qps_.ctx());
-  ASSERT_EQ(qps_.setup(canvas, scope), qps::kOk);
+  ASSERT_EQ(qps_.Setup(canvas, scope), qps::kOk);
   qps::JsValGuard code(qps_.ctx());
-  ASSERT_EQ(qps_.compile(kTextSource, code), qps::kOk);
-  ASSERT_EQ(qps_.execute(scope, code), qps::kOk);
+  ASSERT_EQ(qps_.Compile(kTextSource, code), qps::kOk);
+  ASSERT_EQ(qps_.Execute(scope, code), qps::kOk);
 
   BLImageData data{};
   ASSERT_EQ(bl_image_get_data(qps::CanvasSurface(cvs), &data), BL_SUCCESS);
@@ -132,12 +132,12 @@ TEST_F(E2eTest, RasterCreationAndPixelManipulation) {
   )";
 
   qps::JsValGuard canvas(qps_.ctx());
-  ASSERT_EQ(qps_.create_canvas(100, 100, canvas), qps::kOk);
+  ASSERT_EQ(qps_.CreateCanvas(100, 100, canvas), qps::kOk);
   qps::JsValGuard scope(qps_.ctx());
-  ASSERT_EQ(qps_.setup(canvas, scope), qps::kOk);
+  ASSERT_EQ(qps_.Setup(canvas, scope), qps::kOk);
   qps::JsValGuard code(qps_.ctx());
-  ASSERT_EQ(qps_.compile(kRasterSource, code), qps::kOk);
-  ASSERT_EQ(qps_.execute(scope, code), qps::kOk);
+  ASSERT_EQ(qps_.Compile(kRasterSource, code), qps::kOk);
+  ASSERT_EQ(qps_.Execute(scope, code), qps::kOk);
 }
 
 TEST_F(E2eTest, RasterFromDataUrl) {
@@ -157,12 +157,12 @@ TEST_F(E2eTest, RasterFromDataUrl) {
   )";
 
   qps::JsValGuard canvas(qps_.ctx());
-  ASSERT_EQ(qps_.create_canvas(100, 100, canvas), qps::kOk);
+  ASSERT_EQ(qps_.CreateCanvas(100, 100, canvas), qps::kOk);
   qps::JsValGuard scope(qps_.ctx());
-  ASSERT_EQ(qps_.setup(canvas, scope), qps::kOk);
+  ASSERT_EQ(qps_.Setup(canvas, scope), qps::kOk);
   qps::JsValGuard code(qps_.ctx());
-  ASSERT_EQ(qps_.compile(kRasterDataUrlSource, code), qps::kOk);
-  ASSERT_EQ(qps_.execute(scope, code), qps::kOk);
+  ASSERT_EQ(qps_.Compile(kRasterDataUrlSource, code), qps::kOk);
+  ASSERT_EQ(qps_.Execute(scope, code), qps::kOk);
 }
 
 static std::filesystem::path FindSmileyPngPath() {
@@ -196,7 +196,7 @@ TEST_F(E2eTest, RasterFromSmileyPngFile) {
       "  throw new Error('Direct filesystem read should be disallowed');\n"
       "}\n";
 
-  ASSERT_EQ(qps_.register_image("smiley", smiley_path.c_str()), qps::kOk);
+  ASSERT_EQ(qps_.RegisterImage("smiley", smiley_path.c_str()), qps::kOk);
 
   std::string source =
       disallowed_source +
@@ -216,14 +216,14 @@ TEST_F(E2eTest, RasterFromSmileyPngFile) {
       "}\n";
 
   qps::JsValGuard canvas(qps_.ctx());
-  ASSERT_EQ(qps_.create_canvas(200, 200, canvas), qps::kOk);
+  ASSERT_EQ(qps_.CreateCanvas(200, 200, canvas), qps::kOk);
   qps::JsValGuard scope(qps_.ctx());
-  ASSERT_EQ(qps_.setup(canvas, scope), qps::kOk);
+  ASSERT_EQ(qps_.Setup(canvas, scope), qps::kOk);
   qps::JsValGuard code(qps_.ctx());
-  ASSERT_EQ(qps_.compile(source.c_str(), code), qps::kOk);
-  qps::Status err = qps_.execute(scope, code);
+  ASSERT_EQ(qps_.Compile(source.c_str(), code), qps::kOk);
+  qps::Status err = qps_.Execute(scope, code);
   if (err != qps::kOk) {
-    qps_.dump_error(stderr);
+    qps_.DumpError(stderr);
     FAIL() << "QuickJS exception thrown: " << qps::StatusName(err);
   }
 }

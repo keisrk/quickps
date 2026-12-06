@@ -30,24 +30,24 @@ static const int64_t kTagUndef = 0;
 static const int64_t kTagNull = 1;
 static const int64_t kTagException = -1;
 
-JsVal JsBackend::undef() { return make_val(kTagUndef); }
-JsVal JsBackend::null_val() { return make_val(kTagNull); }
-JsVal JsBackend::exception_val() { return make_val(kTagException); }
+JsVal JsBackend::Undef() { return make_val(kTagUndef); }
+JsVal JsBackend::NullVal() { return make_val(kTagNull); }
+JsVal JsBackend::ExceptionVal() { return make_val(kTagException); }
 
-bool JsBackend::is_exception(JsVal v) { return v.tag == kTagException; }
+bool JsBackend::IsException(JsVal v) { return v.tag == kTagException; }
 
-bool JsBackend::is_array(JsCtx& ctx, JsVal v) {
+bool JsBackend::IsArray(JsCtx& ctx, JsVal v) {
   (void)ctx;
   (void)v;
   return nondet_bool();
 }
 
-bool JsBackend::is_string(JsVal v) {
+bool JsBackend::IsString(JsVal v) {
   (void)v;
   return nondet_bool();
 }
 
-bool JsBackend::to_int32(JsCtx& ctx, JsVal v, int32_t& out) {
+bool JsBackend::ToInt32(JsCtx& ctx, JsVal v, int32_t& out) {
   (void)ctx;
   (void)v;
   if (nondet_bool()) {
@@ -57,7 +57,7 @@ bool JsBackend::to_int32(JsCtx& ctx, JsVal v, int32_t& out) {
   return true;
 }
 
-bool JsBackend::to_uint32(JsCtx& ctx, JsVal v, uint32_t& out) {
+bool JsBackend::ToUint32(JsCtx& ctx, JsVal v, uint32_t& out) {
   (void)ctx;
   (void)v;
   if (nondet_bool()) {
@@ -69,7 +69,7 @@ bool JsBackend::to_uint32(JsCtx& ctx, JsVal v, uint32_t& out) {
   return true;
 }
 
-bool JsBackend::to_float64(JsCtx& ctx, JsVal v, double& out) {
+bool JsBackend::ToFloat64(JsCtx& ctx, JsVal v, double& out) {
   (void)ctx;
   (void)v;
   if (nondet_bool()) {
@@ -79,96 +79,95 @@ bool JsBackend::to_float64(JsCtx& ctx, JsVal v, double& out) {
   return true;
 }
 
-JsVal JsBackend::get_property_str(JsCtx& ctx, JsVal obj, const char* prop) {
+JsVal JsBackend::GetPropertyStr(JsCtx& ctx, JsVal obj, const char* prop) {
   (void)ctx;
   (void)obj;
   (void)prop;
-  return undef();
+  return Undef();
 }
 
-JsVal JsBackend::get_property_u32(JsCtx& ctx, JsVal obj, uint32_t idx) {
+JsVal JsBackend::GetPropertyU32(JsCtx& ctx, JsVal obj, uint32_t idx) {
   (void)ctx;
   (void)obj;
   (void)idx;
-  return undef();
+  return Undef();
 }
 
-void JsBackend::set_property_str(JsCtx& ctx, JsVal obj, const char* prop,
-                                 JsVal val) {
+void JsBackend::SetPropertyStr(JsCtx& ctx, JsVal obj, const char* prop,
+                               JsVal val) {
   (void)ctx;
   (void)obj;
   (void)prop;
   (void)val;
 }
 
-void JsBackend::set_property_u32(JsCtx& ctx, JsVal obj, uint32_t idx,
-                                 JsVal val) {
+void JsBackend::SetPropertyU32(JsCtx& ctx, JsVal obj, uint32_t idx, JsVal val) {
   (void)ctx;
   (void)obj;
   (void)idx;
   (void)val;
 }
 
-JsVal JsBackend::new_object(JsCtx& ctx) {
+JsVal JsBackend::NewObject(JsCtx& ctx) {
   (void)ctx;
-  return undef();
+  return Undef();
 }
 
-JsVal JsBackend::new_array(JsCtx& ctx) {
+JsVal JsBackend::NewArray(JsCtx& ctx) {
   (void)ctx;
-  return undef();
+  return Undef();
 }
 
-JsVal JsBackend::new_uint8c_typed_array(JsCtx& ctx, int32_t length) {
+JsVal JsBackend::NewUint8cTypedArray(JsCtx& ctx, int32_t length) {
   (void)ctx;
   (void)length;
-  return nondet_bool() ? exception_val() : undef();
+  return nondet_bool() ? ExceptionVal() : Undef();
 }
 
-JsVal JsBackend::new_int32(JsCtx& ctx, int32_t v) {
+JsVal JsBackend::NewInt32(JsCtx& ctx, int32_t v) {
   (void)ctx;
   (void)v;
-  return undef();
+  return Undef();
 }
 
-JsVal JsBackend::new_float64(JsCtx& ctx, double v) {
+JsVal JsBackend::NewFloat64(JsCtx& ctx, double v) {
   (void)ctx;
   (void)v;
-  return undef();
+  return Undef();
 }
 
-JsVal JsBackend::new_string(JsCtx& ctx, const char* s) {
+JsVal JsBackend::NewString(JsCtx& ctx, const char* s) {
   (void)ctx;
   (void)s;
-  return undef();
+  return Undef();
 }
 
-JsVal JsBackend::throw_type_error(JsCtx& ctx, const char* msg) {
+JsVal JsBackend::ThrowTypeError(JsCtx& ctx, const char* msg) {
   (void)ctx;
   (void)msg;
-  return exception_val();
+  return ExceptionVal();
 }
 
-JsVal JsBackend::throw_range_error(JsCtx& ctx, const char* msg) {
+JsVal JsBackend::ThrowRangeError(JsCtx& ctx, const char* msg) {
   (void)ctx;
   (void)msg;
-  return exception_val();
+  return ExceptionVal();
 }
 
-JsVal JsBackend::throw_internal_error(JsCtx& ctx, const char* fmt,
-                                      const char* arg) {
+JsVal JsBackend::ThrowInternalError(JsCtx& ctx, const char* fmt,
+                                    const char* arg) {
   (void)ctx;
   (void)fmt;
   (void)arg;
-  return exception_val();
+  return ExceptionVal();
 }
 
-JsVal JsBackend::throw_oom(JsCtx& ctx) {
+JsVal JsBackend::ThrowOom(JsCtx& ctx) {
   (void)ctx;
-  return exception_val();
+  return ExceptionVal();
 }
 
-const char* JsBackend::to_cstring(JsCtx& ctx, JsVal v) {
+const char* JsBackend::ToCString(JsCtx& ctx, JsVal v) {
   (void)ctx;
   (void)v;
   char* s = static_cast<char*>(malloc(4u));
@@ -180,26 +179,26 @@ const char* JsBackend::to_cstring(JsCtx& ctx, JsVal v) {
   return s;
 }
 
-void JsBackend::free_cstring(JsCtx& ctx, const char* s) {
+void JsBackend::FreeCString(JsCtx& ctx, const char* s) {
   (void)ctx;
   free(const_cast<char*>(s));
 }
 
-void JsBackend::free_value(JsCtx& ctx, JsVal v) {
+void JsBackend::FreeValue(JsCtx& ctx, JsVal v) {
   (void)ctx;
   (void)v;
 }
 
-void CanvasBackend::set_line_dash(Context2dHandle& c2d, const double* segments,
-                                  size_t count) {
+void CanvasBackend::SetLineDash(Context2dHandle& c2d, const double* segments,
+                                size_t count) {
   (void)c2d;
   (void)segments;
   (void)count;
 }
 
-qps::Status CanvasBackend::get_line_dash(const Context2dHandle& c2d,
-                                         OwnedBuf<double>& out_segs,
-                                         size_t& out_count) {
+qps::Status CanvasBackend::GetLineDash(const Context2dHandle& c2d,
+                                       OwnedBuf<double>& out_segs,
+                                       size_t& out_count) {
   (void)c2d;
   out_segs.reset();
   out_count = 0;
@@ -221,9 +220,8 @@ qps::Status CanvasBackend::get_line_dash(const Context2dHandle& c2d,
   return qps::kOk;
 }
 
-qps::Status CanvasBackend::to_data_url(const CanvasHandle& cvs,
-                                       const char* type,
-                                       OwnedBuf<char>& out_url) {
+qps::Status CanvasBackend::ToDataUrl(const CanvasHandle& cvs, const char* type,
+                                     OwnedBuf<char>& out_url) {
   (void)cvs;
   (void)type;
   out_url.reset();
@@ -237,8 +235,8 @@ qps::Status CanvasBackend::to_data_url(const CanvasHandle& cvs,
   return qps::kOk;
 }
 
-qps::Status CanvasBackend::write_file(const CanvasHandle& cvs,
-                                      const char* path) {
+qps::Status CanvasBackend::WriteFile(const CanvasHandle& cvs,
+                                     const char* path) {
   (void)cvs;
   (void)path;
   return nondet_bool() ? qps::kOk : qps::kErrIo;

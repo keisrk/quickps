@@ -186,7 +186,7 @@ static bool run_compiler(FILE* input, const char* output_path, int width,
   }
 
   qps::QuickPs qps;
-  err = qps.init();
+  err = qps.Init();
   if (err != qps::kOk) {
     qps::LogError("[%s] Failed to initialize QuickPS", qps::StatusName(err));
     return false;
@@ -222,31 +222,31 @@ static bool run_compiler(FILE* input, const char* output_path, int width,
   qps::JsValGuard scope(qps.ctx());
   qps::JsValGuard code(qps.ctx());
 
-  err = qps.define_scope(cfg, canvas);
+  err = qps.DefineScope(cfg, canvas);
   if (err != qps::kOk) {
-    qps::LogError("[%s] define_scope failed", qps::StatusName(err));
-    qps.dump_error(stderr);
+    qps::LogError("[%s] DefineScope failed", qps::StatusName(err));
+    qps.DumpError(stderr);
     return false;
   }
 
-  err = qps.setup(canvas, scope);
+  err = qps.Setup(canvas, scope);
   if (err != qps::kOk) {
     qps::LogError("[%s] setup failed", qps::StatusName(err));
-    qps.dump_error(stderr);
+    qps.DumpError(stderr);
     return false;
   }
 
-  err = qps.compile(source.get(), code);
+  err = qps.Compile(source.get(), code);
   if (err != qps::kOk) {
     qps::LogError("[%s] compile failed", qps::StatusName(err));
-    qps.dump_error(stderr);
+    qps.DumpError(stderr);
     return false;
   }
 
-  err = qps.execute(scope, code);
+  err = qps.Execute(scope, code);
   if (err != qps::kOk) {
     qps::LogError("[%s] execute failed", qps::StatusName(err));
-    qps.dump_error(stderr);
+    qps.DumpError(stderr);
     return false;
   }
 
@@ -256,10 +256,10 @@ static bool run_compiler(FILE* input, const char* output_path, int width,
 
   if (has_svg_extension(output_path)) {
     qps::OwnedBuf<char> svg;
-    err = qps.export_svg(scope, svg);
+    err = qps.ExportSvg(scope, svg);
     if (err != qps::kOk) {
-      qps::LogError("[%s] export_svg failed", qps::StatusName(err));
-      qps.dump_error(stderr);
+      qps::LogError("[%s] ExportSvg failed", qps::StatusName(err));
+      qps.DumpError(stderr);
       return false;
     }
     qps::OwnedFile out(fopen(output_path, "wb"));

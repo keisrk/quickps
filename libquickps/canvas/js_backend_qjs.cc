@@ -27,57 +27,56 @@ JsVal from_qjs(JSValue v) {
 
 }  // namespace
 
-JsVal JsBackend::undef() { return JsVal{0, JS_TAG_UNDEFINED}; }
-JsVal JsBackend::null_val() { return JsVal{0, JS_TAG_NULL}; }
-JsVal JsBackend::exception_val() { return JsVal{0, JS_TAG_EXCEPTION}; }
+JsVal JsBackend::Undef() { return JsVal{0, JS_TAG_UNDEFINED}; }
+JsVal JsBackend::NullVal() { return JsVal{0, JS_TAG_NULL}; }
+JsVal JsBackend::ExceptionVal() { return JsVal{0, JS_TAG_EXCEPTION}; }
 
-bool JsBackend::is_exception(JsVal v) { return JS_IsException(to_qjs(v)) != 0; }
+bool JsBackend::IsException(JsVal v) { return JS_IsException(to_qjs(v)) != 0; }
 
-bool JsBackend::is_array(JsCtx& ctx, JsVal v) {
+bool JsBackend::IsArray(JsCtx& ctx, JsVal v) {
   return JS_IsArray(as_qjs_ctx(ctx), to_qjs(v)) > 0;
 }
 
-bool JsBackend::is_string(JsVal v) { return JS_IsString(to_qjs(v)) != 0; }
+bool JsBackend::IsString(JsVal v) { return JS_IsString(to_qjs(v)) != 0; }
 
-bool JsBackend::to_int32(JsCtx& ctx, JsVal v, int32_t& out) {
+bool JsBackend::ToInt32(JsCtx& ctx, JsVal v, int32_t& out) {
   return JS_ToInt32(as_qjs_ctx(ctx), &out, to_qjs(v)) == 0;
 }
 
-bool JsBackend::to_uint32(JsCtx& ctx, JsVal v, uint32_t& out) {
+bool JsBackend::ToUint32(JsCtx& ctx, JsVal v, uint32_t& out) {
   return JS_ToUint32(as_qjs_ctx(ctx), &out, to_qjs(v)) == 0;
 }
 
-bool JsBackend::to_float64(JsCtx& ctx, JsVal v, double& out) {
+bool JsBackend::ToFloat64(JsCtx& ctx, JsVal v, double& out) {
   return JS_ToFloat64(as_qjs_ctx(ctx), &out, to_qjs(v)) == 0;
 }
 
-JsVal JsBackend::get_property_str(JsCtx& ctx, JsVal obj, const char* prop) {
+JsVal JsBackend::GetPropertyStr(JsCtx& ctx, JsVal obj, const char* prop) {
   return from_qjs(JS_GetPropertyStr(as_qjs_ctx(ctx), to_qjs(obj), prop));
 }
 
-JsVal JsBackend::get_property_u32(JsCtx& ctx, JsVal obj, uint32_t idx) {
+JsVal JsBackend::GetPropertyU32(JsCtx& ctx, JsVal obj, uint32_t idx) {
   return from_qjs(JS_GetPropertyUint32(as_qjs_ctx(ctx), to_qjs(obj), idx));
 }
 
-void JsBackend::set_property_str(JsCtx& ctx, JsVal obj, const char* prop,
-                                 JsVal val) {
+void JsBackend::SetPropertyStr(JsCtx& ctx, JsVal obj, const char* prop,
+                               JsVal val) {
   JS_SetPropertyStr(as_qjs_ctx(ctx), to_qjs(obj), prop, to_qjs(val));
 }
 
-void JsBackend::set_property_u32(JsCtx& ctx, JsVal obj, uint32_t idx,
-                                 JsVal val) {
+void JsBackend::SetPropertyU32(JsCtx& ctx, JsVal obj, uint32_t idx, JsVal val) {
   JS_SetPropertyUint32(as_qjs_ctx(ctx), to_qjs(obj), idx, to_qjs(val));
 }
 
-JsVal JsBackend::new_object(JsCtx& ctx) {
+JsVal JsBackend::NewObject(JsCtx& ctx) {
   return from_qjs(JS_NewObject(as_qjs_ctx(ctx)));
 }
 
-JsVal JsBackend::new_array(JsCtx& ctx) {
+JsVal JsBackend::NewArray(JsCtx& ctx) {
   return from_qjs(JS_NewArray(as_qjs_ctx(ctx)));
 }
 
-JsVal JsBackend::new_uint8c_typed_array(JsCtx& ctx, int32_t length) {
+JsVal JsBackend::NewUint8cTypedArray(JsCtx& ctx, int32_t length) {
   JSContext* qctx = as_qjs_ctx(ctx);
   JSValue len_val = JS_NewInt32(qctx, length);
   JSValue ta = JS_NewTypedArray(qctx, 1, &len_val, JS_TYPED_ARRAY_UINT8C);
@@ -85,55 +84,55 @@ JsVal JsBackend::new_uint8c_typed_array(JsCtx& ctx, int32_t length) {
   return from_qjs(ta);
 }
 
-JsVal JsBackend::new_int32(JsCtx& ctx, int32_t v) {
+JsVal JsBackend::NewInt32(JsCtx& ctx, int32_t v) {
   return from_qjs(JS_NewInt32(as_qjs_ctx(ctx), v));
 }
 
-JsVal JsBackend::new_float64(JsCtx& ctx, double v) {
+JsVal JsBackend::NewFloat64(JsCtx& ctx, double v) {
   return from_qjs(JS_NewFloat64(as_qjs_ctx(ctx), v));
 }
 
-JsVal JsBackend::new_string(JsCtx& ctx, const char* s) {
+JsVal JsBackend::NewString(JsCtx& ctx, const char* s) {
   return from_qjs(JS_NewString(as_qjs_ctx(ctx), s));
 }
 
-JsVal JsBackend::throw_type_error(JsCtx& ctx, const char* msg) {
+JsVal JsBackend::ThrowTypeError(JsCtx& ctx, const char* msg) {
   return from_qjs(JS_ThrowTypeError(as_qjs_ctx(ctx), "%s", msg));
 }
 
-JsVal JsBackend::throw_range_error(JsCtx& ctx, const char* msg) {
+JsVal JsBackend::ThrowRangeError(JsCtx& ctx, const char* msg) {
   return from_qjs(JS_ThrowRangeError(as_qjs_ctx(ctx), "%s", msg));
 }
 
-JsVal JsBackend::throw_internal_error(JsCtx& ctx, const char* fmt,
-                                      const char* arg) {
+JsVal JsBackend::ThrowInternalError(JsCtx& ctx, const char* fmt,
+                                    const char* arg) {
   return from_qjs(JS_ThrowInternalError(as_qjs_ctx(ctx), fmt, arg));
 }
 
-JsVal JsBackend::throw_oom(JsCtx& ctx) {
+JsVal JsBackend::ThrowOom(JsCtx& ctx) {
   return from_qjs(JS_ThrowOutOfMemory(as_qjs_ctx(ctx)));
 }
 
-const char* JsBackend::to_cstring(JsCtx& ctx, JsVal v) {
+const char* JsBackend::ToCString(JsCtx& ctx, JsVal v) {
   return JS_ToCString(as_qjs_ctx(ctx), to_qjs(v));
 }
 
-void JsBackend::free_cstring(JsCtx& ctx, const char* s) {
+void JsBackend::FreeCString(JsCtx& ctx, const char* s) {
   JS_FreeCString(as_qjs_ctx(ctx), s);
 }
 
-void JsBackend::free_value(JsCtx& ctx, JsVal v) {
+void JsBackend::FreeValue(JsCtx& ctx, JsVal v) {
   JS_FreeValue(as_qjs_ctx(ctx), to_qjs(v));
 }
 
-void CanvasBackend::set_line_dash(Context2dHandle& c2d, const double* segments,
-                                  size_t count) {
+void CanvasBackend::SetLineDash(Context2dHandle& c2d, const double* segments,
+                                size_t count) {
   ContextSetLineDash(reinterpret_cast<Context*>(&c2d), segments, count);
 }
 
-qps::Status CanvasBackend::get_line_dash(const Context2dHandle& c2d,
-                                         OwnedBuf<double>& out_segs,
-                                         size_t& out_count) {
+qps::Status CanvasBackend::GetLineDash(const Context2dHandle& c2d,
+                                       OwnedBuf<double>& out_segs,
+                                       size_t& out_count) {
   out_segs.reset();
   out_count = 0;
   size_t count = 0;
@@ -144,15 +143,14 @@ qps::Status CanvasBackend::get_line_dash(const Context2dHandle& c2d,
   return qps::kOk;
 }
 
-qps::Status CanvasBackend::to_data_url(const CanvasHandle& cvs,
-                                       const char* type,
-                                       OwnedBuf<char>& out_url) {
+qps::Status CanvasBackend::ToDataUrl(const CanvasHandle& cvs, const char* type,
+                                     OwnedBuf<char>& out_url) {
   out_url.reset(CanvasToDataUrl(reinterpret_cast<const Canvas*>(&cvs), type));
   return out_url.ok() ? qps::kOk : qps::kErrOom;
 }
 
-qps::Status CanvasBackend::write_file(const CanvasHandle& cvs,
-                                      const char* path) {
+qps::Status CanvasBackend::WriteFile(const CanvasHandle& cvs,
+                                     const char* path) {
   return CanvasWrite(reinterpret_cast<const Canvas*>(&cvs), path) ? qps::kOk
                                                                   : qps::kErrIo;
 }

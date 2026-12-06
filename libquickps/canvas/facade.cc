@@ -1142,8 +1142,8 @@ static const qps::JsVal* wrap_js_argv(JSValueConst* argv) {
 static JSValue js_c2d_create_image_data(JSContext* ctx, JSValueConst this_val,
                                         int argc, JSValueConst* argv) {
   (void)this_val;
-  return unwrap_js_val(qps::facade_c2d_create_image_data(wrap_js_ctx(ctx), argc,
-                                                         wrap_js_argv(argv)));
+  return unwrap_js_val(qps::FacadeC2dCreateImageData(wrap_js_ctx(ctx), argc,
+                                                     wrap_js_argv(argv)));
 }
 
 static JSValue js_c2d_get_image_data(JSContext* ctx, JSValueConst this_val,
@@ -1258,7 +1258,7 @@ static JSValue js_c2d_put_image_data(JSContext* ctx, JSValueConst this_val,
 static JSValue js_c2d_set_line_dash(JSContext* ctx, JSValueConst this_val,
                                     int argc, JSValueConst* argv) {
   GET_C2D();
-  return unwrap_js_val(qps::facade_c2d_set_line_dash(
+  return unwrap_js_val(qps::FacadeC2dSetLineDash(
       wrap_js_ctx(ctx), *reinterpret_cast<qps::Context2dHandle*>(c2d), argc,
       wrap_js_argv(argv)));
 }
@@ -1267,7 +1267,7 @@ static JSValue js_c2d_get_line_dash(JSContext* ctx, JSValueConst this_val,
                                     int argc, JSValueConst* argv) {
   (void)argv;
   GET_C2D();
-  return unwrap_js_val(qps::facade_c2d_get_line_dash(
+  return unwrap_js_val(qps::FacadeC2dGetLineDash(
       wrap_js_ctx(ctx), *reinterpret_cast<const qps::Context2dHandle*>(c2d),
       argc));
 }
@@ -1501,7 +1501,7 @@ static JSValue js_canvas_set_type(JSContext* ctx, JSValueConst this_val,
 static JSValue js_canvas_to_data_url(JSContext* ctx, JSValueConst this_val,
                                      int argc, JSValueConst* argv) {
   GET_CVS();
-  return unwrap_js_val(qps::facade_canvas_to_data_url(
+  return unwrap_js_val(qps::FacadeCanvasToDataUrl(
       wrap_js_ctx(ctx), *reinterpret_cast<const qps::CanvasHandle*>(cvs), argc,
       wrap_js_argv(argv)));
 }
@@ -1509,7 +1509,7 @@ static JSValue js_canvas_to_data_url(JSContext* ctx, JSValueConst this_val,
 static JSValue js_canvas_write(JSContext* ctx, JSValueConst this_val, int argc,
                                JSValueConst* argv) {
   GET_CVS();
-  return unwrap_js_val(qps::facade_canvas_write(
+  return unwrap_js_val(qps::FacadeCanvasWrite(
       wrap_js_ctx(ctx), *reinterpret_cast<const qps::CanvasHandle*>(cvs), argc,
       wrap_js_argv(argv)));
 }
@@ -1630,8 +1630,8 @@ static int canvas_module_init(JSContext* ctx, JSModuleDef* m) {
   JSValue img_ctor = RegisterImageClass(ctx);
   JS_SetModuleExport(ctx, m, "Image", img_ctor);
 
-  JSValue create_canvas = NewCreateCanvasFn(ctx);
-  JS_SetModuleExport(ctx, m, "createCanvas", create_canvas);
+  JSValue CreateCanvas = NewCreateCanvasFn(ctx);
+  JS_SetModuleExport(ctx, m, "createCanvas", CreateCanvas);
   return 0;
 }
 

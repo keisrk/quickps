@@ -26,7 +26,7 @@ int main() {
 
   qps::JsVal argv[4];
   for (int i = 0; i < 4; i++) {
-    argv[i] = qps::JsBackend::undef();
+    argv[i] = qps::JsBackend::Undef();
   }
 
   int argc = nondet_int();
@@ -36,11 +36,11 @@ int main() {
   if (argc < 0 || argc > 4) argc = 2;
 #endif
 
-  (void)qps::facade_c2d_create_image_data(ctx, argc, argv);
-  (void)qps::facade_c2d_set_line_dash(ctx, c2d, argc, argv);
-  (void)qps::facade_c2d_get_line_dash(ctx, c2d, argc);
-  (void)qps::facade_canvas_to_data_url(ctx, cvs, argc, argv);
-  (void)qps::facade_canvas_write(ctx, cvs, argc, argv);
+  (void)qps::FacadeC2dCreateImageData(ctx, argc, argv);
+  (void)qps::FacadeC2dSetLineDash(ctx, c2d, argc, argv);
+  (void)qps::FacadeC2dGetLineDash(ctx, c2d, argc);
+  (void)qps::FacadeCanvasToDataUrl(ctx, cvs, argc, argv);
+  (void)qps::FacadeCanvasWrite(ctx, cvs, argc, argv);
 
   return 0;
 }

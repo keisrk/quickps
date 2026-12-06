@@ -1202,8 +1202,7 @@ ImageData ContextGetImageData(Context* ctx, int sx, int sy, int sw, int sh) {
       &ctx->context, ctx->canvas != nullptr ? &ctx->canvas->surface : nullptr};
   qps::OwnedBuf<uint8_t> pixels;
   size_t len = 0;
-  qps::Status err =
-      qps::context_get_image_data(ref, sx, sy, sw, sh, pixels, len);
+  qps::Status err = qps::ContextGetImageData(ref, sx, sy, sw, sh, pixels, len);
   if (err == qps::kOk) {
     out.data = pixels.release();
     out.data_len = len;
@@ -1221,7 +1220,7 @@ void ContextPutImageData(Context* ctx, const ImageData* data, int dx, int dy,
   qps::PixelData pd = {data->width, data->height, data->data, data->data_len};
   qps::RectI rect = {dirty_rect->x, dirty_rect->y, dirty_rect->w,
                      dirty_rect->h};
-  qps::context_put_image_data(ref, pd, dx, dy, rect);
+  qps::ContextPutImageData(ref, pd, dx, dy, rect);
 }
 
 /* --- Properties --- */
@@ -1243,7 +1242,7 @@ void ContextSetLineDash(Context* ctx, const double* segments, size_t count) {
   }
   qps::RenderCtxHandle ref = {
       &ctx->context, ctx->canvas != nullptr ? &ctx->canvas->surface : nullptr};
-  qps::context_set_line_dash(ref, segments, count);
+  qps::ContextSetLineDash(ref, segments, count);
 }
 
 double* ContextGetLineDash(const Context* ctx, size_t* out_count) {
@@ -1257,7 +1256,7 @@ double* ContextGetLineDash(const Context* ctx, size_t* out_count) {
                               nullptr};
   qps::OwnedBuf<double> segs;
   size_t count = 0;
-  qps::Status err = qps::context_get_line_dash(ref, segs, count);
+  qps::Status err = qps::ContextGetLineDash(ref, segs, count);
   if (err != qps::kOk) {
     return nullptr;
   }

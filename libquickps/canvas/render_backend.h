@@ -38,53 +38,53 @@ class DashArray;
 
 class RenderBackend {
  public:
-  static void* dash_create();
-  static void dash_destroy(void* impl);
-  static void dash_reserve(void* impl, size_t n);
-  static void dash_append(void* impl, const double* items, size_t n);
-  static void dash_assign(void* impl, const double* items, size_t n);
-  static size_t dash_size(const void* impl);
-  static const double* dash_data(const void* impl);
+  static void* DashCreate();
+  static void DashDestroy(void* impl);
+  static void DashReserve(void* impl, size_t n);
+  static void DashAppend(void* impl, const double* items, size_t n);
+  static void DashAssign(void* impl, const double* items, size_t n);
+  static size_t DashSize(const void* impl);
+  static const double* DashData(const void* impl);
 
-  static void* surface_create_handle();
-  static void surface_destroy_handle(void* impl);
-  static bool surface_alloc(void* impl, int w, int h);
-  static void surface_reset(void* impl);
-  static void surface_clear_all(void* impl);
+  static void* SurfaceCreateHandle();
+  static void SurfaceDestroyHandle(void* impl);
+  static bool SurfaceAlloc(void* impl, int w, int h);
+  static void SurfaceReset(void* impl);
+  static void SurfaceClearAll(void* impl);
 
-  static bool lock_surface_read(RenderCtxHandle& ctx, SurfaceView& out);
-  static bool lock_surface_write(RenderCtxHandle& ctx, SurfaceView& out);
-  static void set_stroke_dash(RenderCtxHandle& ctx, const DashArray& dash);
-  static void get_stroke_dash(const RenderCtxHandle& ctx, DashArray& out_dash);
+  static bool LockSurfaceRead(RenderCtxHandle& ctx, SurfaceView& out);
+  static bool LockSurfaceWrite(RenderCtxHandle& ctx, SurfaceView& out);
+  static void SetStrokeDash(RenderCtxHandle& ctx, const DashArray& dash);
+  static void GetStrokeDash(const RenderCtxHandle& ctx, DashArray& out_dash);
 };
 
-/* RAII wrapper for a Blend2D float64 dash array (prod: BLArrayCore,
- * stub: 1-byte malloc sentinel + bounded fake data). */
+// RAII wrapper for a Blend2D float64 dash array (prod: BLArrayCore,
+// stub: 1-byte malloc sentinel + bounded fake data).
 class DashArray {
   void* impl_;
 
  public:
-  DashArray() : impl_(RenderBackend::dash_create()) {}
-  ~DashArray() { RenderBackend::dash_destroy(impl_); }
+  DashArray() : impl_(RenderBackend::DashCreate()) {}
+  ~DashArray() { RenderBackend::DashDestroy(impl_); }
   DashArray(const DashArray&) = delete;
   DashArray& operator=(const DashArray&) = delete;
 
-  void reserve(size_t n) { RenderBackend::dash_reserve(impl_, n); }
-  void append(const double* items, size_t n) {
-    RenderBackend::dash_append(impl_, items, n);
+  void Reserve(size_t n) { RenderBackend::DashReserve(impl_, n); }
+  void Append(const double* items, size_t n) {
+    RenderBackend::DashAppend(impl_, items, n);
   }
-  void assign(const double* items, size_t n) {
-    RenderBackend::dash_assign(impl_, items, n);
+  void Assign(const double* items, size_t n) {
+    RenderBackend::DashAssign(impl_, items, n);
   }
-  size_t size() const { return RenderBackend::dash_size(impl_); }
-  const double* data() const { return RenderBackend::dash_data(impl_); }
+  size_t size() const { return RenderBackend::DashSize(impl_); }
+  const double* data() const { return RenderBackend::DashData(impl_); }
 
   void* raw_impl() { return impl_; }
   const void* raw_impl() const { return impl_; }
 };
 
-/* RAII wrapper for a Blend2D offscreen surface (prod: BLImageCore,
- * stub: 1-byte malloc sentinel with nondet OOM on create). */
+// RAII wrapper for a Blend2D offscreen surface (prod: BLImageCore,
+// stub: 1-byte malloc sentinel with nondet OOM on create).
 class RenderSurface {
   void* impl_;
   int width_;
@@ -92,30 +92,30 @@ class RenderSurface {
 
  public:
   RenderSurface()
-      : impl_(RenderBackend::surface_create_handle()), width_(0), height_(0) {}
-  ~RenderSurface() { RenderBackend::surface_destroy_handle(impl_); }
+      : impl_(RenderBackend::SurfaceCreateHandle()), width_(0), height_(0) {}
+  ~RenderSurface() { RenderBackend::SurfaceDestroyHandle(impl_); }
   RenderSurface(const RenderSurface&) = delete;
   RenderSurface& operator=(const RenderSurface&) = delete;
 
-  QPS_NODISCARD qps::Status create(int w, int h) {
+  QPS_NODISCARD qps::Status Create(int w, int h) {
     if (w <= 0 || h <= 0) {
       return qps::kCanvasErrInvalidDim;
     }
-    if (impl_ == nullptr || !RenderBackend::surface_alloc(impl_, w, h)) {
+    if (impl_ == nullptr || !RenderBackend::SurfaceAlloc(impl_, w, h)) {
       return qps::kCanvasErrSurfaceAlloc;
     }
     width_ = w;
     height_ = h;
     return qps::kOk;
   }
-  void reset() {
-    RenderBackend::surface_reset(impl_);
+  void Reset() {
+    RenderBackend::SurfaceReset(impl_);
     width_ = 0;
     height_ = 0;
   }
-  void clear_all() {
+  void ClearAll() {
     if (!is_empty()) {
-      RenderBackend::surface_clear_all(impl_);
+      RenderBackend::SurfaceClearAll(impl_);
     }
   }
   int width() const { return width_; }

@@ -4,7 +4,6 @@
 #include <libquickps/canvas/context.h>
 #include <libquickps/canvas/facade.h>
 #include <quickjs.h>
-
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdio.h>
@@ -56,7 +55,8 @@ bool qps_define_scope(qps_t *qps, const qps_scope_config_t *config,
  * (caller frees `out_scope` with JS_FreeValue). */
 bool qps_setup(qps_t *qps, JSValue canvas, JSValue *out_scope);
 
-/* Compiles PaperScript source into `out_code` (caller frees with JS_FreeValue). */
+/* Compiles PaperScript source into `out_code` (caller frees with JS_FreeValue).
+ */
 bool qps_compile(qps_t *qps, const char *source, JSValue *out_code);
 
 /* Executes compiled PaperScript `code` in `scope` and calls `view.draw()`. */

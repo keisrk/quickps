@@ -52,8 +52,8 @@ TEST(FontParserTest, RejectsInvalidCssFonts) {
   EXPECT_FALSE(qps_try_parse_css_font_cstr("0px sans-serif", &spec));
   EXPECT_FALSE(qps_try_parse_css_font_cstr("12px \"unclosed", &spec));
   EXPECT_FALSE(qps_try_parse_css_font_cstr("12px inherit", &spec));
-  EXPECT_FALSE(qps_try_parse_css_font_cstr("unknown-style 12px sans-serif",
-                                           &spec));
+  EXPECT_FALSE(
+      qps_try_parse_css_font_cstr("unknown-style 12px sans-serif", &spec));
 }
 
 TEST(FontParserTest, LetterSpacingUnits) {

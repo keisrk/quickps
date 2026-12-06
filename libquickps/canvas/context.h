@@ -4,7 +4,6 @@
 #include <blend2d/blend2d.h>
 #include <libquickps/canvas/font.h>
 #include <libquickps/canvas/style.h>
-
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>

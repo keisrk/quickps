@@ -1,5 +1,4 @@
 #include <libquickps/canvas/base64.h>
-
 #include <stdlib.h>
 
 static const char kBase64Chars[65] =

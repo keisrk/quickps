@@ -1,6 +1,6 @@
-#include <libquickps/canvas/context_ops.hpp>
-
 #include <stdlib.h>
+
+#include <libquickps/canvas/context_ops.hpp>
 
 extern "C" {
 int nondet_int(void);

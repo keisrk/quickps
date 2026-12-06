@@ -1,12 +1,12 @@
 #include <libquickps/logger.h>
-#include <libquickps/qjs_raii.hpp>
 #include <libquickps/quickps.h>
-#include <libquickps/raii.hpp>
-
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
+
+#include <libquickps/qjs_raii.hpp>
+#include <libquickps/raii.hpp>
 
 static const char* kUsage =
     "qpsc PaperScript compiler\n"
@@ -98,8 +98,8 @@ class ImageList {
       const char* slash = strrchr(spec, '/');
       const char* base = slash != nullptr ? slash + 1 : spec;
       const char* dot = strrchr(base, '.');
-      size_t stem_len = dot != nullptr ? static_cast<size_t>(dot - base)
-                                       : strlen(base);
+      size_t stem_len =
+          dot != nullptr ? static_cast<size_t>(dot - base) : strlen(base);
       id.reset(static_cast<char*>(malloc(stem_len + 1u)));
       if (!id.ok()) return false;
       memcpy(id.get(), base, stem_len);

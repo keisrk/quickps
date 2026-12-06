@@ -1,9 +1,9 @@
 #include <libquickps/canvas/context.h>
-#include <libquickps/canvas/context_ops.hpp>
 #include <libquickps/canvas/context_ops_c.h>
-#include <libquickps/canvas/render_backend.hpp>
-
 #include <stdlib.h>
+
+#include <libquickps/canvas/context_ops.hpp>
+#include <libquickps/canvas/render_backend.hpp>
 
 namespace qps {
 

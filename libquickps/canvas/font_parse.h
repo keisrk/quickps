@@ -62,8 +62,7 @@ bool qps_try_parse_css_font_cstr(const char *input,
 bool qps_try_parse_css_letter_spacing(const char *input, size_t len,
                                       double font_size_px, double *out_px);
 bool qps_try_parse_css_letter_spacing_cstr(const char *input,
-                                           double font_size_px,
-                                           double *out_px);
+                                           double font_size_px, double *out_px);
 
 #ifdef __cplusplus
 }

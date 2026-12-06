@@ -1,13 +1,13 @@
-#include <libquickps/canvas/bl_raii.hpp>
+#include <dirent.h>
 #include <libquickps/canvas/font.h>
 #include <libquickps/canvas/strutil.h>
-#include <libquickps/raii.hpp>
-
-#include <dirent.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
+
+#include <libquickps/canvas/bl_raii.hpp>
+#include <libquickps/raii.hpp>
 
 #ifdef __clang__
 #pragma clang diagnostic ignored "-Wc23-extensions"
@@ -137,8 +137,8 @@ static void ensure_fallback_loaded(qps_font_registry_t *reg) {
   if (bl_font_data_create_from_data(font_data.raw(), embedded_fallback_ttf,
                                     sizeof(embedded_fallback_ttf), NULL,
                                     NULL) == BL_SUCCESS) {
-    if (bl_font_face_create_from_data(&reg->fallback_face, font_data.raw(), 0) ==
-        BL_SUCCESS) {
+    if (bl_font_face_create_from_data(&reg->fallback_face, font_data.raw(),
+                                      0) == BL_SUCCESS) {
       bl_font_manager_add_face(&reg->manager, &reg->fallback_face);
       reg->fallback_loaded = true;
     }
@@ -235,9 +235,8 @@ static bool query_single_family(qps_font_registry_t *reg, const char *family,
     if (is_regular_file(family)) {
       BLFontFaceCore direct_face;
       bl_font_face_init(&direct_face);
-      BLFileReadFlags flags =
-          (BLFileReadFlags)(BL_FILE_READ_MMAP_ENABLED |
-                            BL_FILE_READ_MMAP_AVOID_SMALL);
+      BLFileReadFlags flags = (BLFileReadFlags)(BL_FILE_READ_MMAP_ENABLED |
+                                                BL_FILE_READ_MMAP_AVOID_SMALL);
       if (bl_font_face_create_from_file(&direct_face, family, flags) ==
           BL_SUCCESS) {
         bl_font_manager_add_face(&reg->manager, &direct_face);
@@ -312,7 +311,8 @@ bool qps_font_registry_register_file(qps_font_registry_t *reg,
   qps::BlFontData font_data;
   BLFileReadFlags flags = (BLFileReadFlags)(BL_FILE_READ_MMAP_ENABLED |
                                             BL_FILE_READ_MMAP_AVOID_SMALL);
-  if (bl_font_data_create_from_file(font_data.raw(), path, flags) != BL_SUCCESS) {
+  if (bl_font_data_create_from_file(font_data.raw(), path, flags) !=
+      BL_SUCCESS) {
     return false;
   }
 
@@ -370,8 +370,9 @@ void qps_font_registry_resolve(qps_font_registry_t *reg,
       "Arial",       "Helvetica",       "ABeeZee",
   };
   static const char *kSerifCandidates[7] = {
-      "DejaVu Serif", "Liberation Serif", "Noto Serif", "FreeSerif",
-      "Times New Roman", "Times",         "ABeeZee",
+      "DejaVu Serif", "Liberation Serif", "Noto Serif",
+      "FreeSerif",    "Times New Roman",  "Times",
+      "ABeeZee",
   };
   static const char *kMonospaceCandidates[7] = {
       "DejaVu Sans Mono", "Liberation Mono", "Noto Sans Mono", "FreeMono",

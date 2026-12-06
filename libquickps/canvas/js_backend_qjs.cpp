@@ -1,9 +1,10 @@
 #include <libquickps/canvas/context.h>
-#include <libquickps/canvas/facade_ops.hpp>
 #include <libquickps/canvas/facade_ops_c.h>
-#include <libquickps/canvas/js_backend.hpp>
 #include <quickjs.h>
 #include <string.h>
+
+#include <libquickps/canvas/facade_ops.hpp>
+#include <libquickps/canvas/js_backend.hpp>
 
 namespace qps {
 

@@ -1,6 +1,6 @@
-#include <libquickps/canvas/js_backend.hpp>
-
 #include <stdlib.h>
+
+#include <libquickps/canvas/js_backend.hpp>
 
 extern "C" {
 int32_t nondet_int32(void);
@@ -206,7 +206,8 @@ double* CanvasBackend::get_line_dash(const Context2dHandle* c2d,
     *out_count = 0;
     return nullptr;
   }
-  double* out = static_cast<double*>(malloc(static_cast<size_t>(n) * sizeof(double)));
+  double* out =
+      static_cast<double*>(malloc(static_cast<size_t>(n) * sizeof(double)));
   if (out == nullptr) {
     *out_count = 0;
     return nullptr;

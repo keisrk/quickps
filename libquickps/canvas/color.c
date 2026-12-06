@@ -1,6 +1,5 @@
 #include <libquickps/canvas/color.h>
 #include <libquickps/canvas/strutil.h>
-
 #include <math.h>
 #include <string.h>
 

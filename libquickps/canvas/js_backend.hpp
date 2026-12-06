@@ -1,10 +1,11 @@
 #ifndef QUICKPS_CANVAS_JS_BACKEND_HPP_
 #define QUICKPS_CANVAS_JS_BACKEND_HPP_
 
-#include <libquickps/raii.hpp>
 #include <stddef.h>
 #include <stdint.h>
 #include <stdlib.h>
+
+#include <libquickps/raii.hpp>
 
 namespace qps {
 

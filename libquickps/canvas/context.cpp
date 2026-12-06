@@ -1,13 +1,13 @@
 #include <libquickps/canvas/base64.h>
-#include <libquickps/canvas/bl_raii.hpp>
 #include <libquickps/canvas/context.h>
 #include <libquickps/canvas/context_ops_c.h>
-#include <libquickps/raii.hpp>
-
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+
+#include <libquickps/canvas/bl_raii.hpp>
+#include <libquickps/raii.hpp>
 
 #define QPS_PI 3.14159265358979323846
 #define QPS_TWO_PI (2.0 * QPS_PI)
@@ -426,7 +426,8 @@ void qps_context_destroy(qps_context_t *ctx) {
 
   text_state_destroy(&ctx->text_state);
   bl_path_destroy(&ctx->path);
-  /* Work around Blend2D rastercontext.cpp forgetting .dcast() on stroke_options dtor. */
+  /* Work around Blend2D rastercontext.cpp forgetting .dcast() on stroke_options
+   * dtor. */
   qps_context_set_line_dash(ctx, NULL, 0);
   bl_context_end(&ctx->context);
   bl_context_destroy(&ctx->context);
@@ -970,8 +971,7 @@ static void font_cache_put(qps_context_t *ctx, const char *key,
 
 static const BLFontCore *ensure_font_resolved(qps_context_t *ctx) {
   if (!ctx->text_state.font_valid) {
-    font_cache_entry_t *cached =
-        font_cache_find(ctx, ctx->text_state.font_str);
+    font_cache_entry_t *cached = font_cache_find(ctx, ctx->text_state.font_str);
     if (cached != NULL) {
       ctx->text_state.font_spec = cached->spec;
       bl_font_assign_weak(&ctx->text_state.font, &cached->font);
@@ -1213,16 +1213,16 @@ void qps_context_draw_image_xy(qps_context_t *ctx, const BLImageCore *image,
 
 qps_image_data_t qps_context_get_image_data(qps_context_t *ctx, int sx, int sy,
                                             int sw, int sh) {
-  qps_bl_ctx_ref_t ref = {
-      &ctx->context, ctx->canvas != NULL ? &ctx->canvas->surface : NULL};
+  qps_bl_ctx_ref_t ref = {&ctx->context,
+                          ctx->canvas != NULL ? &ctx->canvas->surface : NULL};
   return qps_context_op_get_image_data(&ref, sx, sy, sw, sh);
 }
 
 void qps_context_put_image_data(qps_context_t *ctx,
                                 const qps_image_data_t *data, int dx, int dy,
                                 const BLRectI *dirty_rect) {
-  qps_bl_ctx_ref_t ref = {
-      &ctx->context, ctx->canvas != NULL ? &ctx->canvas->surface : NULL};
+  qps_bl_ctx_ref_t ref = {&ctx->context,
+                          ctx->canvas != NULL ? &ctx->canvas->surface : NULL};
   qps_context_op_put_image_data(&ref, data, dx, dy, dirty_rect);
 }
 
@@ -1234,15 +1234,15 @@ bool qps_context_get_image_smoothing_enabled(const qps_context_t *ctx) {
 
 void qps_context_set_image_smoothing_enabled(qps_context_t *ctx, bool enabled) {
   ctx->image_smoothing_enabled = enabled;
-  bl_context_set_hint(&ctx->context, BL_CONTEXT_HINT_PATTERN_QUALITY,
-                      enabled ? BL_PATTERN_QUALITY_BILINEAR
-                              : BL_PATTERN_QUALITY_NEAREST);
+  bl_context_set_hint(
+      &ctx->context, BL_CONTEXT_HINT_PATTERN_QUALITY,
+      enabled ? BL_PATTERN_QUALITY_BILINEAR : BL_PATTERN_QUALITY_NEAREST);
 }
 
 void qps_context_set_line_dash(qps_context_t *ctx, const double *segments,
                                size_t count) {
-  qps_bl_ctx_ref_t ref = {
-      &ctx->context, ctx->canvas != NULL ? &ctx->canvas->surface : NULL};
+  qps_bl_ctx_ref_t ref = {&ctx->context,
+                          ctx->canvas != NULL ? &ctx->canvas->surface : NULL};
   qps_context_op_set_line_dash(&ref, segments, count);
 }
 
@@ -1272,7 +1272,8 @@ void qps_context_set_line_width(qps_context_t *ctx, double width) {
 }
 
 const char *qps_context_get_line_cap(const qps_context_t *ctx) {
-  switch (bl_context_get_stroke_cap(&ctx->context, BL_STROKE_CAP_POSITION_START)) {
+  switch (
+      bl_context_get_stroke_cap(&ctx->context, BL_STROKE_CAP_POSITION_START)) {
     case BL_STROKE_CAP_ROUND:
       return "round";
     case BL_STROKE_CAP_SQUARE:

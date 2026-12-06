@@ -1,9 +1,9 @@
 #include <libquickps/canvas/base64.h>
 #include <libquickps/canvas/image.h>
-#include <libquickps/raii.hpp>
-
 #include <stdlib.h>
 #include <string.h>
+
+#include <libquickps/raii.hpp>
 
 static char *replace_str(char *old, const char *val) {
   free(old);

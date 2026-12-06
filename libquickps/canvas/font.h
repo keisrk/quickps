@@ -17,7 +17,8 @@ bool qps_font_registry_register_file(qps_font_registry_t *reg,
 bool qps_font_registry_register_memory(qps_font_registry_t *reg,
                                        const void *data, size_t size);
 
-/* Resolves `spec` into `out_font` (must already be initialized via bl_font_init). */
+/* Resolves `spec` into `out_font` (must already be initialized via
+ * bl_font_init). */
 void qps_font_registry_resolve(qps_font_registry_t *reg,
                                const qps_parsed_font_spec_t *spec,
                                BLFontCore *out_font);

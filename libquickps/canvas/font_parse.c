@@ -1,6 +1,5 @@
 #include <libquickps/canvas/font_parse.h>
 #include <libquickps/canvas/strutil.h>
-
 #include <math.h>
 #include <string.h>
 
@@ -76,16 +75,46 @@ static bool try_parse_font_weight(qps_sv_t token, uint32_t *out) {
 }
 
 static bool try_parse_font_size_token(qps_sv_t token, float *out_px) {
-  if (qps_sv_eq_ci(token, "xx-small")) { *out_px = 9.0f; return true; }
-  if (qps_sv_eq_ci(token, "x-small")) { *out_px = 10.0f; return true; }
-  if (qps_sv_eq_ci(token, "small")) { *out_px = 13.0f; return true; }
-  if (qps_sv_eq_ci(token, "medium")) { *out_px = 16.0f; return true; }
-  if (qps_sv_eq_ci(token, "large")) { *out_px = 18.0f; return true; }
-  if (qps_sv_eq_ci(token, "x-large")) { *out_px = 24.0f; return true; }
-  if (qps_sv_eq_ci(token, "xx-large")) { *out_px = 32.0f; return true; }
-  if (qps_sv_eq_ci(token, "xxx-large")) { *out_px = 48.0f; return true; }
-  if (qps_sv_eq_ci(token, "smaller")) { *out_px = 13.0f; return true; }
-  if (qps_sv_eq_ci(token, "larger")) { *out_px = 19.0f; return true; }
+  if (qps_sv_eq_ci(token, "xx-small")) {
+    *out_px = 9.0f;
+    return true;
+  }
+  if (qps_sv_eq_ci(token, "x-small")) {
+    *out_px = 10.0f;
+    return true;
+  }
+  if (qps_sv_eq_ci(token, "small")) {
+    *out_px = 13.0f;
+    return true;
+  }
+  if (qps_sv_eq_ci(token, "medium")) {
+    *out_px = 16.0f;
+    return true;
+  }
+  if (qps_sv_eq_ci(token, "large")) {
+    *out_px = 18.0f;
+    return true;
+  }
+  if (qps_sv_eq_ci(token, "x-large")) {
+    *out_px = 24.0f;
+    return true;
+  }
+  if (qps_sv_eq_ci(token, "xx-large")) {
+    *out_px = 32.0f;
+    return true;
+  }
+  if (qps_sv_eq_ci(token, "xxx-large")) {
+    *out_px = 48.0f;
+    return true;
+  }
+  if (qps_sv_eq_ci(token, "smaller")) {
+    *out_px = 13.0f;
+    return true;
+  }
+  if (qps_sv_eq_ci(token, "larger")) {
+    *out_px = 19.0f;
+    return true;
+  }
 
   if (token.len == 0) {
     return false;

@@ -1,7 +1,7 @@
 #include <gtest/gtest.h>
 #include <libquickps/canvas/context.h>
-#include <libquickps/canvas/image.h>
 #include <libquickps/canvas/facade.h>
+#include <libquickps/canvas/image.h>
 #include <quickjs.h>
 
 #include <cstdlib>
@@ -279,12 +279,14 @@ TEST_F(CanvasRenderingContext2dTest, SmileyImageFileLoadAndDraw) {
       "if (!img.load('" +
       smiley_path.string() +
       "')) throw new Error('load failed');\n"
-      "if (img.naturalWidth !== 200 || img.naturalHeight !== 200) throw new Error('dims');\n"
+      "if (img.naturalWidth !== 200 || img.naturalHeight !== 200) throw new "
+      "Error('dims');\n"
       "var c = createCanvas(200, 200);\n"
       "var ctx = c.getContext('2d');\n"
       "ctx.drawImage(img, 0, 0);\n"
       "var center = ctx.getImageData(100, 100, 1, 1).data;\n"
-      "if (center[0] < 200 || center[1] < 200 || center[2] > 80) throw new Error('center');\n"
+      "if (center[0] < 200 || center[1] < 200 || center[2] > 80) throw new "
+      "Error('center');\n"
       "true;\n";
   JSValue r = Eval(js.c_str());
   ASSERT_FALSE(JS_IsException(r));

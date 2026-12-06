@@ -53,8 +53,9 @@ TEST(ColorTest, HslAndHslaVariants) {
                            MakeColor(1.0f, 0.75f, 0.0f, 1.0f)));
   EXPECT_TRUE(qps_color_eq(qps_color_from_string("hsl(-120, 100%, 50%)"),
                            MakeColor(0.0f, 0.0f, 1.0f, 1.0f)));
-  EXPECT_TRUE(qps_color_eq(qps_color_from_string("hsla(120deg, 100%, 50%, 50%)"),
-                           MakeColor(0.0f, 1.0f, 0.0f, 0.5f)));
+  EXPECT_TRUE(
+      qps_color_eq(qps_color_from_string("hsla(120deg, 100%, 50%, 50%)"),
+                   MakeColor(0.0f, 1.0f, 0.0f, 0.5f)));
   EXPECT_TRUE(
       qps_color_eq(qps_color_from_string("hsl(0.5turn 100% 50% / 0.25)"),
                    MakeColor(0.0f, 1.0f, 1.0f, 0.25f)));

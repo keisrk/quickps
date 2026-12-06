@@ -1,6 +1,6 @@
-#include <libquickps/canvas/context_ops.hpp>
-
 #include <stdlib.h>
+
+#include <libquickps/canvas/context_ops.hpp>
 
 namespace qps {
 
@@ -23,8 +23,7 @@ PixelData context_get_image_data(RenderCtxHandle* ctx, int sx, int sy, int sw,
   result.data_len = total;
 
   SurfaceView view;
-  if (!RenderBackend::lock_surface_read(ctx, &view) ||
-      view.pixels == nullptr) {
+  if (!RenderBackend::lock_surface_read(ctx, &view) || view.pixels == nullptr) {
     return result;
   }
 
@@ -32,10 +31,9 @@ PixelData context_get_image_data(RenderCtxHandle* ctx, int sx, int sy, int sw,
     int64_t src_y = static_cast<int64_t>(sy) + static_cast<int64_t>(y);
     for (int x = 0; x < sw; x++) {
       int64_t src_x = static_cast<int64_t>(sx) + static_cast<int64_t>(x);
-      size_t dst_idx =
-          (static_cast<size_t>(y) * static_cast<size_t>(sw) +
-           static_cast<size_t>(x)) *
-          4u;
+      size_t dst_idx = (static_cast<size_t>(y) * static_cast<size_t>(sw) +
+                        static_cast<size_t>(x)) *
+                       4u;
       if (src_x < 0 || src_x >= view.width || src_y < 0 ||
           src_y >= view.height) {
         continue;
@@ -133,12 +131,12 @@ void context_put_image_data(RenderCtxHandle* ctx, const PixelData* data, int dx,
         dst[2] = r;
         dst[3] = 255;
       } else {
-        dst[0] = static_cast<uint8_t>((static_cast<uint32_t>(b) * a + 127u) /
-                                      255u);
-        dst[1] = static_cast<uint8_t>((static_cast<uint32_t>(g) * a + 127u) /
-                                      255u);
-        dst[2] = static_cast<uint8_t>((static_cast<uint32_t>(r) * a + 127u) /
-                                      255u);
+        dst[0] =
+            static_cast<uint8_t>((static_cast<uint32_t>(b) * a + 127u) / 255u);
+        dst[1] =
+            static_cast<uint8_t>((static_cast<uint32_t>(g) * a + 127u) / 255u);
+        dst[2] =
+            static_cast<uint8_t>((static_cast<uint32_t>(r) * a + 127u) / 255u);
         dst[3] = a;
       }
     }

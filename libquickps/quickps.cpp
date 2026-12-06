@@ -1,11 +1,11 @@
 #include <libquickps/logger.h>
-#include <libquickps/qjs_raii.hpp>
 #include <libquickps/quickps.h>
-#include <paperjs/paper.h>
-
 #include <limits.h>
+#include <paperjs/paper.h>
 #include <stdlib.h>
 #include <string.h>
+
+#include <libquickps/qjs_raii.hpp>
 
 extern "C" {
 
@@ -60,7 +60,8 @@ static bool load_paper_module(qps_t* qps) {
     return false;
   }
 
-  qps::JsValGuard paper(qps->ctx, JS_GetPropertyStr(qps->ctx, ns.get(), "default"));
+  qps::JsValGuard paper(qps->ctx,
+                        JS_GetPropertyStr(qps->ctx, ns.get(), "default"));
   if (paper.is_exception()) {
     return false;
   }
@@ -103,8 +104,10 @@ bool qps_init(qps_t* qps) {
 
   /* Ensure window.HTMLCanvasElement points to our canvas constructor. */
   qps::JsValGuard global(qps->ctx, JS_GetGlobalObject(qps->ctx));
-  qps::JsValGuard self(qps->ctx, JS_GetPropertyStr(qps->ctx, global.get(), "self"));
-  qps::JsValGuard window(qps->ctx, JS_GetPropertyStr(qps->ctx, self.get(), "window"));
+  qps::JsValGuard self(qps->ctx,
+                       JS_GetPropertyStr(qps->ctx, global.get(), "self"));
+  qps::JsValGuard window(qps->ctx,
+                         JS_GetPropertyStr(qps->ctx, self.get(), "window"));
   if (window.is_object()) {
     JS_SetPropertyStr(qps->ctx, window.get(), "HTMLCanvasElement",
                       JS_DupValue(qps->ctx, qps->canvas_ctor));
@@ -147,9 +150,12 @@ bool qps_register_image(qps_t* qps, const char* id, const char* path) {
   }
 
   qps::JsValGuard global(qps->ctx, JS_GetGlobalObject(qps->ctx));
-  qps::JsValGuard self(qps->ctx, JS_GetPropertyStr(qps->ctx, global.get(), "self"));
-  qps::JsValGuard img_ctor(qps->ctx, JS_GetPropertyStr(qps->ctx, self.get(), "Image"));
-  qps::JsValGuard js_img(qps->ctx, JS_CallConstructor(qps->ctx, img_ctor.get(), 0, nullptr));
+  qps::JsValGuard self(qps->ctx,
+                       JS_GetPropertyStr(qps->ctx, global.get(), "self"));
+  qps::JsValGuard img_ctor(qps->ctx,
+                           JS_GetPropertyStr(qps->ctx, self.get(), "Image"));
+  qps::JsValGuard js_img(
+      qps->ctx, JS_CallConstructor(qps->ctx, img_ctor.get(), 0, nullptr));
   if (js_img.is_exception()) {
     return false;
   }
@@ -161,22 +167,28 @@ bool qps_register_image(qps_t* qps, const char* id, const char* path) {
   }
 
   JS_SetPropertyStr(qps->ctx, js_img.get(), "id", JS_NewString(qps->ctx, id));
-  qps::JsValGuard doc(qps->ctx, JS_GetPropertyStr(qps->ctx, self.get(), "document"));
-  qps::JsValGuard reg_fn(qps->ctx, JS_GetPropertyStr(qps->ctx, doc.get(), "registerImage"));
+  qps::JsValGuard doc(qps->ctx,
+                      JS_GetPropertyStr(qps->ctx, self.get(), "document"));
+  qps::JsValGuard reg_fn(
+      qps->ctx, JS_GetPropertyStr(qps->ctx, doc.get(), "registerImage"));
   qps::JsValGuard id_val(qps->ctx, JS_NewString(qps->ctx, id));
   JSValue args[2] = {id_val.get(), js_img.get()};
-  qps::JsValGuard ret(qps->ctx, JS_Call(qps->ctx, reg_fn.get(), doc.get(), 2, args));
+  qps::JsValGuard ret(qps->ctx,
+                      JS_Call(qps->ctx, reg_fn.get(), doc.get(), 2, args));
   return !ret.is_exception();
 }
 
 static bool inject_paper_scope(qps_t* qps) {
-  qps::JsValGuard scope(qps->ctx, JS_GetPropertyStr(qps->ctx, qps->paper, "PaperScope"));
-  qps::JsValGuard inject_fn(qps->ctx, JS_GetPropertyStr(qps->ctx, scope.get(), "inject"));
+  qps::JsValGuard scope(qps->ctx,
+                        JS_GetPropertyStr(qps->ctx, qps->paper, "PaperScope"));
+  qps::JsValGuard inject_fn(qps->ctx,
+                            JS_GetPropertyStr(qps->ctx, scope.get(), "inject"));
   qps::JsValGuard input(qps->ctx, JS_NewObject(qps->ctx));
   JS_SetPropertyStr(qps->ctx, input.get(), "createCanvas",
                     JS_DupValue(qps->ctx, qps->create_canvas_fn));
   JSValue input_val = input.get();
-  qps::JsValGuard ret(qps->ctx, JS_Call(qps->ctx, inject_fn.get(), scope.get(), 1, &input_val));
+  qps::JsValGuard ret(
+      qps->ctx, JS_Call(qps->ctx, inject_fn.get(), scope.get(), 1, &input_val));
   return !ret.is_exception();
 }
 
@@ -184,12 +196,14 @@ bool qps_create_canvas(qps_t* qps, int width, int height, JSValue* out_canvas) {
   if (!inject_paper_scope(qps)) {
     return false;
   }
-  qps::JsValGuard fn(qps->ctx, JS_GetPropertyStr(qps->ctx, qps->paper, "createCanvas"));
+  qps::JsValGuard fn(qps->ctx,
+                     JS_GetPropertyStr(qps->ctx, qps->paper, "createCanvas"));
   qps::JsValGuard w_val(qps->ctx, JS_NewInt32(qps->ctx, width));
   qps::JsValGuard h_val(qps->ctx, JS_NewInt32(qps->ctx, height));
   qps::JsValGuard type_val(qps->ctx, JS_NewString(qps->ctx, "image"));
   JSValue args[3] = {w_val.get(), h_val.get(), type_val.get()};
-  qps::JsValGuard canvas(qps->ctx, JS_Call(qps->ctx, fn.get(), qps::js_undef(), 3, args));
+  qps::JsValGuard canvas(qps->ctx,
+                         JS_Call(qps->ctx, fn.get(), qps::js_undef(), 3, args));
   if (canvas.is_exception()) {
     return false;
   }
@@ -231,8 +245,7 @@ bool qps_define_scope(qps_t* qps, const qps_scope_config_t* config,
     qps_canvas_t* cvs = qps_js_get_canvas(qps->ctx, canvas.get());
     if (cvs != nullptr) {
       qps_canvas_set_on_draw(cvs, config->on_draw, config->on_draw_user_data);
-      JSValue fn =
-          JS_NewCFunction(qps->ctx, on_draw_trampoline, "_onDraw", 1);
+      JSValue fn = JS_NewCFunction(qps->ctx, on_draw_trampoline, "_onDraw", 1);
       JS_SetPropertyStr(qps->ctx, canvas.get(), "_onDraw", fn);
     }
   }
@@ -243,15 +256,19 @@ bool qps_define_scope(qps_t* qps, const qps_scope_config_t* config,
 
 bool qps_setup(qps_t* qps, JSValue canvas, JSValue* out_scope) {
   qps::JsValGuard canvas_guard(qps->ctx, canvas);
-  qps::JsValGuard scope_ctor(qps->ctx, JS_GetPropertyStr(qps->ctx, qps->paper, "PaperScope"));
-  qps::JsValGuard instance(qps->ctx, JS_CallConstructor(qps->ctx, scope_ctor.get(), 0, nullptr));
+  qps::JsValGuard scope_ctor(
+      qps->ctx, JS_GetPropertyStr(qps->ctx, qps->paper, "PaperScope"));
+  qps::JsValGuard instance(
+      qps->ctx, JS_CallConstructor(qps->ctx, scope_ctor.get(), 0, nullptr));
   if (instance.is_exception()) {
     return false;
   }
 
-  qps::JsValGuard setup_fn(qps->ctx, JS_GetPropertyStr(qps->ctx, instance.get(), "setup"));
+  qps::JsValGuard setup_fn(
+      qps->ctx, JS_GetPropertyStr(qps->ctx, instance.get(), "setup"));
   JSValue canvas_arg = canvas_guard.get();
-  qps::JsValGuard ret(qps->ctx, JS_Call(qps->ctx, setup_fn.get(), instance.get(), 1, &canvas_arg));
+  qps::JsValGuard ret(qps->ctx, JS_Call(qps->ctx, setup_fn.get(),
+                                        instance.get(), 1, &canvas_arg));
   if (ret.is_exception()) {
     return false;
   }
@@ -260,15 +277,20 @@ bool qps_setup(qps_t* qps, JSValue canvas, JSValue* out_scope) {
 }
 
 bool qps_compile(qps_t* qps, const char* source, JSValue* out_code) {
-  qps::JsValGuard engine(qps->ctx, JS_GetPropertyStr(qps->ctx, qps->paper, "PaperScript"));
-  qps::JsValGuard compile_fn(qps->ctx, JS_GetPropertyStr(qps->ctx, engine.get(), "compile"));
-  qps::JsValGuard src_val(qps->ctx, JS_NewString(qps->ctx, source ? source : ""));
+  qps::JsValGuard engine(
+      qps->ctx, JS_GetPropertyStr(qps->ctx, qps->paper, "PaperScript"));
+  qps::JsValGuard compile_fn(
+      qps->ctx, JS_GetPropertyStr(qps->ctx, engine.get(), "compile"));
+  qps::JsValGuard src_val(qps->ctx,
+                          JS_NewString(qps->ctx, source ? source : ""));
   JSValue src_arg = src_val.get();
-  qps::JsValGuard compiled(qps->ctx, JS_Call(qps->ctx, compile_fn.get(), engine.get(), 1, &src_arg));
+  qps::JsValGuard compiled(
+      qps->ctx, JS_Call(qps->ctx, compile_fn.get(), engine.get(), 1, &src_arg));
   if (compiled.is_exception()) {
     return false;
   }
-  qps::JsValGuard code(qps->ctx, JS_GetPropertyStr(qps->ctx, compiled.get(), "code"));
+  qps::JsValGuard code(qps->ctx,
+                       JS_GetPropertyStr(qps->ctx, compiled.get(), "code"));
   if (code.is_exception()) {
     return false;
   }
@@ -278,34 +300,44 @@ bool qps_compile(qps_t* qps, const char* source, JSValue* out_code) {
 
 bool qps_execute(qps_t* qps, JSValueConst scope, JSValueConst code) {
   {
-    qps::JsValGuard engine(qps->ctx, JS_GetPropertyStr(qps->ctx, qps->paper, "PaperScript"));
-    qps::JsValGuard exec_fn(qps->ctx, JS_GetPropertyStr(qps->ctx, engine.get(), "execute"));
+    qps::JsValGuard engine(
+        qps->ctx, JS_GetPropertyStr(qps->ctx, qps->paper, "PaperScript"));
+    qps::JsValGuard exec_fn(
+        qps->ctx, JS_GetPropertyStr(qps->ctx, engine.get(), "execute"));
     qps::JsValGuard compiled(qps->ctx, JS_NewObject(qps->ctx));
     JS_SetPropertyStr(qps->ctx, compiled.get(), "code",
                       JS_DupValue(qps->ctx, code));
 
     JSValue args[2] = {compiled.get(), scope};
-    qps::JsValGuard ret(qps->ctx, JS_Call(qps->ctx, exec_fn.get(), engine.get(), 2, args));
+    qps::JsValGuard ret(
+        qps->ctx, JS_Call(qps->ctx, exec_fn.get(), engine.get(), 2, args));
     if (ret.is_exception()) {
       return false;
     }
   }
 
-  qps::JsValGuard project(qps->ctx, JS_GetPropertyStr(qps->ctx, scope, "project"));
-  qps::JsValGuard view(qps->ctx, JS_GetPropertyStr(qps->ctx, project.get(), "view"));
-  qps::JsValGuard draw_fn(qps->ctx, JS_GetPropertyStr(qps->ctx, view.get(), "draw"));
-  qps::JsValGuard ret(qps->ctx, JS_Call(qps->ctx, draw_fn.get(), view.get(), 0, nullptr));
+  qps::JsValGuard project(qps->ctx,
+                          JS_GetPropertyStr(qps->ctx, scope, "project"));
+  qps::JsValGuard view(qps->ctx,
+                       JS_GetPropertyStr(qps->ctx, project.get(), "view"));
+  qps::JsValGuard draw_fn(qps->ctx,
+                          JS_GetPropertyStr(qps->ctx, view.get(), "draw"));
+  qps::JsValGuard ret(qps->ctx,
+                      JS_Call(qps->ctx, draw_fn.get(), view.get(), 0, nullptr));
   return !ret.is_exception();
 }
 
 bool qps_export_svg(qps_t* qps, JSValueConst scope, char** out_svg) {
-  qps::JsValGuard project(qps->ctx, JS_GetPropertyStr(qps->ctx, scope, "project"));
-  qps::JsValGuard export_fn(qps->ctx, JS_GetPropertyStr(qps->ctx, project.get(), "exportSVG"));
+  qps::JsValGuard project(qps->ctx,
+                          JS_GetPropertyStr(qps->ctx, scope, "project"));
+  qps::JsValGuard export_fn(
+      qps->ctx, JS_GetPropertyStr(qps->ctx, project.get(), "exportSVG"));
   qps::JsValGuard options(qps->ctx, JS_NewObject(qps->ctx));
   JS_SetPropertyStr(qps->ctx, options.get(), "asString",
                     JS_NewBool(qps->ctx, 1));
   JSValue opt_arg = options.get();
-  qps::JsValGuard ret(qps->ctx, JS_Call(qps->ctx, export_fn.get(), project.get(), 1, &opt_arg));
+  qps::JsValGuard ret(
+      qps->ctx, JS_Call(qps->ctx, export_fn.get(), project.get(), 1, &opt_arg));
   if (ret.is_exception()) {
     return false;
   }

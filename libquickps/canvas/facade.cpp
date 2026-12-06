@@ -1,13 +1,13 @@
 #include <libquickps/canvas/facade.h>
 #include <libquickps/canvas/facade_ops_c.h>
 #include <libquickps/logger.h>
-#include <libquickps/qjs_raii.hpp>
-#include <libquickps/raii.hpp>
-
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+
+#include <libquickps/qjs_raii.hpp>
+#include <libquickps/raii.hpp>
 
 #ifdef __clang__
 #pragma clang diagnostic ignored "-Wc99-extensions"
@@ -61,8 +61,8 @@ static JSValue js_style_add_color_stop(JSContext *ctx, JSValueConst this_val,
   if (argc < 2) {
     return JS_ThrowTypeError(ctx, "addColorStop requires 2 arguments");
   }
-  qps_style_t *style = (qps_style_t *)JS_GetOpaque2(ctx, this_val,
-                                                    g_style_class_id);
+  qps_style_t *style =
+      (qps_style_t *)JS_GetOpaque2(ctx, this_val, g_style_class_id);
   if (style == NULL) {
     return JS_EXCEPTION;
   }
@@ -324,8 +324,7 @@ JSValue qps_register_image_class(JSContext *ctx) {
 
 static void context2d_finalizer(JSRuntime *rt, JSValue val) {
   (void)rt;
-  qps_context_t *c2d =
-      (qps_context_t *)JS_GetOpaque(val, g_context2d_class_id);
+  qps_context_t *c2d = (qps_context_t *)JS_GetOpaque(val, g_context2d_class_id);
   if (c2d != NULL) {
     qps_context_destroy(c2d);
   }
@@ -356,9 +355,9 @@ static JSValue js_c2d_ctor(JSContext *ctx, JSValueConst new_target, int argc,
   return obj;
 }
 
-#define GET_C2D()                                                              \
-  qps_context_t *c2d =                                                         \
-      (qps_context_t *)JS_GetOpaque2(ctx, this_val, g_context2d_class_id);     \
+#define GET_C2D()                                                          \
+  qps_context_t *c2d =                                                     \
+      (qps_context_t *)JS_GetOpaque2(ctx, this_val, g_context2d_class_id); \
   if (!c2d) return JS_EXCEPTION
 
 static JSValue js_c2d_get_fill_style(JSContext *ctx, JSValueConst this_val) {
@@ -1167,14 +1166,15 @@ static JSValue js_c2d_get_image_data(JSContext *ctx, JSValueConst this_val,
   size_t length = (size_t)sw * (size_t)sh * 4u;
   qps::JsValGuard len_val(ctx, JS_NewInt32(ctx, (int32_t)length));
   JSValue len_arg = len_val.get();
-  qps::JsValGuard ta(ctx, JS_NewTypedArray(ctx, 1, &len_arg, JS_TYPED_ARRAY_UINT8C));
+  qps::JsValGuard ta(ctx,
+                     JS_NewTypedArray(ctx, 1, &len_arg, JS_TYPED_ARRAY_UINT8C));
   if (ta.is_exception()) {
     return JS_EXCEPTION;
   }
 
   size_t byte_offset = 0, byte_length = 0, bpe = 0;
-  qps::JsValGuard ab(
-      ctx, JS_GetTypedArrayBuffer(ctx, ta.get(), &byte_offset, &byte_length, &bpe));
+  qps::JsValGuard ab(ctx, JS_GetTypedArrayBuffer(ctx, ta.get(), &byte_offset,
+                                                 &byte_length, &bpe));
   if (!ab.is_exception()) {
     size_t ab_size = 0;
     uint8_t *raw = JS_GetArrayBuffer(ctx, &ab_size, ab.get());
@@ -1232,9 +1232,9 @@ static JSValue js_c2d_put_image_data(JSContext *ctx, JSValueConst this_val,
   }
 
   size_t byte_offset = 0, byte_length = 0, bpe = 0;
-  qps::JsValGuard ab(ctx, JS_GetTypedArrayBuffer(ctx, data_arr.get(),
-                                                 &byte_offset, &byte_length,
-                                                 &bpe));
+  qps::JsValGuard ab(ctx,
+                     JS_GetTypedArrayBuffer(ctx, data_arr.get(), &byte_offset,
+                                            &byte_length, &bpe));
   if (!ab.is_exception()) {
     size_t ab_size = 0;
     uint8_t *raw = JS_GetArrayBuffer(ctx, &ab_size, ab.get());
@@ -1413,9 +1413,9 @@ static JSValue js_create_canvas(JSContext *ctx, JSValueConst this_val, int argc,
   return obj;
 }
 
-#define GET_CVS()                                                              \
-  qps_canvas_t *cvs =                                                          \
-      (qps_canvas_t *)JS_GetOpaque2(ctx, this_val, g_canvas_class_id);         \
+#define GET_CVS()                                                      \
+  qps_canvas_t *cvs =                                                  \
+      (qps_canvas_t *)JS_GetOpaque2(ctx, this_val, g_canvas_class_id); \
   if (!cvs) return JS_EXCEPTION
 
 static JSValue js_canvas_get_context(JSContext *ctx, JSValueConst this_val,

@@ -1,6 +1,6 @@
-#include <libquickps/canvas/facade_ops.hpp>
-
 #include <stdlib.h>
+
+#include <libquickps/canvas/facade_ops.hpp>
 
 namespace qps {
 
@@ -34,7 +34,8 @@ JsVal facade_c2d_create_image_data(JsCtx* ctx, int argc, const JsVal* argv) {
   }
 
   size_t length = static_cast<size_t>(w) * static_cast<size_t>(h) * 4u;
-  JsVal ta = JsBackend::new_uint8c_typed_array(ctx, static_cast<int32_t>(length));
+  JsVal ta =
+      JsBackend::new_uint8c_typed_array(ctx, static_cast<int32_t>(length));
   if (JsBackend::is_exception(ta)) {
     return JsBackend::exception_val();
   }
@@ -61,10 +62,10 @@ JsVal facade_c2d_set_line_dash(JsCtx* ctx, Context2dHandle* c2d, int argc,
     JsBackend::to_uint32(ctx, &len, len_val.get());
   }
 
-  OwnedBuf<double> segs(
-      len > 0 ? static_cast<double*>(malloc(static_cast<size_t>(len) *
-                                            sizeof(double)))
-              : nullptr);
+  OwnedBuf<double> segs(len > 0
+                            ? static_cast<double*>(malloc(
+                                  static_cast<size_t>(len) * sizeof(double)))
+                            : nullptr);
   if (len > 0 && !segs.ok()) {
     return JsBackend::throw_oom(ctx);
   }

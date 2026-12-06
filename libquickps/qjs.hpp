@@ -1,5 +1,5 @@
-#ifndef QUICKPS_QJS_RAII_HPP_
-#define QUICKPS_QJS_RAII_HPP_
+#ifndef QUICKPS_QJS_HPP_
+#define QUICKPS_QJS_HPP_
 
 #include <quickjs.h>
 
@@ -75,4 +75,4 @@ class JsStrGuard {
 
 }  // namespace qps
 
-#endif  // QUICKPS_QJS_RAII_HPP_
+#endif  // QUICKPS_QJS_HPP_

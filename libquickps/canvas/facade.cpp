@@ -6,8 +6,8 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include <libquickps/qjs_raii.hpp>
-#include <libquickps/raii.hpp>
+#include <libquickps/owned.hpp>
+#include <libquickps/qjs.hpp>
 
 #ifdef __clang__
 #pragma clang diagnostic ignored "-Wc99-extensions"

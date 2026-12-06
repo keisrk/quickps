@@ -5,7 +5,7 @@
 #include <stdint.h>
 #include <stdlib.h>
 
-#include <libquickps/raii.hpp>
+#include <libquickps/owned.hpp>
 
 namespace qps {
 

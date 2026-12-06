@@ -6,8 +6,8 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include <libquickps/canvas/bl_raii.hpp>
-#include <libquickps/raii.hpp>
+#include <libquickps/canvas/bl.hpp>
+#include <libquickps/owned.hpp>
 
 #define QPS_PI 3.14159265358979323846
 #define QPS_TWO_PI (2.0 * QPS_PI)

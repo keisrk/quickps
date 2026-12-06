@@ -6,8 +6,8 @@
 #include <string.h>
 #include <sys/stat.h>
 
-#include <libquickps/canvas/bl_raii.hpp>
-#include <libquickps/raii.hpp>
+#include <libquickps/canvas/bl.hpp>
+#include <libquickps/owned.hpp>
 
 #ifdef __clang__
 #pragma clang diagnostic ignored "-Wc23-extensions"

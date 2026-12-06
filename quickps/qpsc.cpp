@@ -5,8 +5,8 @@
 #include <string.h>
 #include <sys/stat.h>
 
-#include <libquickps/qjs_raii.hpp>
-#include <libquickps/raii.hpp>
+#include <libquickps/owned.hpp>
+#include <libquickps/qjs.hpp>
 
 static const char* kUsage =
     "qpsc PaperScript compiler\n"

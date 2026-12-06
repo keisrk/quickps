@@ -8,10 +8,7 @@ namespace {
 
 class QuickPsTest : public ::testing::Test {
  protected:
-  void SetUp() override {
-    ASSERT_TRUE(qps_init(&qps_));
-    JS_SetMaxStackSize(qps_.rt, 2u * 1024u * 1024u);
-  }
+  void SetUp() override { ASSERT_TRUE(qps_init(&qps_)); }
   void TearDown() override { qps_terminate(&qps_); }
 
   qps_t qps_{};

@@ -210,7 +210,6 @@ static bool run_compiler(FILE* input, const char* output_path, int width,
     qps_log_error("Failed to initialize QuickPS");
     return false;
   }
-  JS_SetMaxStackSize(qps.rt(), 2u * 1024u * 1024u);
 
   qps::OwnedBuf<qps_image_spec_t> specs;
   if (images.size() > 0) {

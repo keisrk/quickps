@@ -84,6 +84,17 @@ bool qps_init(qps_t* qps) {
   if (qps->rt == nullptr) {
     return false;
   }
+#if defined(__SANITIZE_ADDRESS__)
+  JS_SetMaxStackSize(qps->rt, 0);
+#elif defined(__has_feature)
+#if __has_feature(address_sanitizer)
+  JS_SetMaxStackSize(qps->rt, 0);
+#else
+  JS_SetMaxStackSize(qps->rt, 2u * 1024u * 1024u);
+#endif
+#else
+  JS_SetMaxStackSize(qps->rt, 2u * 1024u * 1024u);
+#endif
   qps->ctx = JS_NewContext(qps->rt);
   if (qps->ctx == nullptr) {
     JS_FreeRuntime(qps->rt);

@@ -9,6 +9,17 @@ class PaperJsTest : public ::testing::Test {
  protected:
   void SetUp() override {
     rt_ = JS_NewRuntime();
+#if defined(__SANITIZE_ADDRESS__)
+    JS_SetMaxStackSize(rt_, 0);
+#elif defined(__has_feature)
+#if __has_feature(address_sanitizer)
+    JS_SetMaxStackSize(rt_, 0);
+#else
+    JS_SetMaxStackSize(rt_, 2u * 1024u * 1024u);
+#endif
+#else
+    JS_SetMaxStackSize(rt_, 2u * 1024u * 1024u);
+#endif
     ctx_ = JS_NewContext(rt_);
     qps_register_canvas_module(ctx_);
   }

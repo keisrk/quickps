@@ -40,6 +40,8 @@ if cbmc.found() and goto_cc.found()
         cbmc,
         args: cbmc_common_args + ['--unwind', '16', base64_gb],
         suite: 'cbmc',
+        is_parallel: false,
+        priority: -10,
         timeout: 60,
     )
 
@@ -95,6 +97,8 @@ if cbmc.found() and goto_cc.found()
             font_parse_gb,
         ],
         suite: 'cbmc',
+        is_parallel: false,
+        priority: -10,
         timeout: 90,
     )
 
@@ -181,6 +185,8 @@ if cbmc.found() and goto_cc.found()
             image_gb,
         ],
         suite: 'cbmc',
+        is_parallel: false,
+        priority: -10,
         timeout: 90,
     )
 endif

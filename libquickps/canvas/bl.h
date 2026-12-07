@@ -3,12 +3,14 @@
 
 #include <blend2d/blend2d.h>
 
+#include "libquickps/status.h"
+
 namespace qps {
 
 /* Production definition of the opaque RenderCtxHandle used by context_ops. */
 struct RenderCtxHandle {
-  BLContextCore* bl_ctx;
-  BLImageCore* bl_surface;
+  BLContextCore* QPS_NONNULL bl_ctx;
+  BLImageCore* QPS_NONNULL bl_surface;
 };
 
 /* Zero-overhead stack-allocated RAII wrappers for Blend2D C handles. */
@@ -23,8 +25,8 @@ class BlImage {
   BlImage(const BlImage&) = delete;
   BlImage& operator=(const BlImage&) = delete;
 
-  BLImageCore* raw() { return &core_; }
-  const BLImageCore* raw() const { return &core_; }
+  BLImageCore* QPS_NONNULL raw() { return &core_; }
+  const BLImageCore* QPS_NONNULL raw() const { return &core_; }
 };
 
 class BlContext {
@@ -32,8 +34,8 @@ class BlContext {
 
  public:
   BlContext() { bl_context_init(&core_); }
-  explicit BlContext(BLImageCore* img,
-                     const BLContextCreateInfo* cci = nullptr) {
+  explicit BlContext(BLImageCore* QPS_NONNULL img,
+                     const BLContextCreateInfo* QPS_NULLABLE cci = nullptr) {
     bl_context_init_as(&core_, img, cci);
   }
   ~BlContext() {
@@ -43,8 +45,8 @@ class BlContext {
   BlContext(const BlContext&) = delete;
   BlContext& operator=(const BlContext&) = delete;
 
-  BLContextCore* raw() { return &core_; }
-  const BLContextCore* raw() const { return &core_; }
+  BLContextCore* QPS_NONNULL raw() { return &core_; }
+  const BLContextCore* QPS_NONNULL raw() const { return &core_; }
 };
 
 class BlPath {
@@ -56,8 +58,8 @@ class BlPath {
   BlPath(const BlPath&) = delete;
   BlPath& operator=(const BlPath&) = delete;
 
-  BLPathCore* raw() { return &core_; }
-  const BLPathCore* raw() const { return &core_; }
+  BLPathCore* QPS_NONNULL raw() { return &core_; }
+  const BLPathCore* QPS_NONNULL raw() const { return &core_; }
 };
 
 class BlFont {
@@ -69,8 +71,8 @@ class BlFont {
   BlFont(const BlFont&) = delete;
   BlFont& operator=(const BlFont&) = delete;
 
-  BLFontCore* raw() { return &core_; }
-  const BLFontCore* raw() const { return &core_; }
+  BLFontCore* QPS_NONNULL raw() { return &core_; }
+  const BLFontCore* QPS_NONNULL raw() const { return &core_; }
 };
 
 class BlFontData {
@@ -82,8 +84,8 @@ class BlFontData {
   BlFontData(const BlFontData&) = delete;
   BlFontData& operator=(const BlFontData&) = delete;
 
-  BLFontDataCore* raw() { return &core_; }
-  const BLFontDataCore* raw() const { return &core_; }
+  BLFontDataCore* QPS_NONNULL raw() { return &core_; }
+  const BLFontDataCore* QPS_NONNULL raw() const { return &core_; }
 };
 
 class BlFontFace {
@@ -95,8 +97,8 @@ class BlFontFace {
   BlFontFace(const BlFontFace&) = delete;
   BlFontFace& operator=(const BlFontFace&) = delete;
 
-  BLFontFaceCore* raw() { return &core_; }
-  const BLFontFaceCore* raw() const { return &core_; }
+  BLFontFaceCore* QPS_NONNULL raw() { return &core_; }
+  const BLFontFaceCore* QPS_NONNULL raw() const { return &core_; }
 };
 
 class BlArray {
@@ -108,8 +110,8 @@ class BlArray {
   BlArray(const BlArray&) = delete;
   BlArray& operator=(const BlArray&) = delete;
 
-  BLArrayCore* raw() { return &core_; }
-  const BLArrayCore* raw() const { return &core_; }
+  BLArrayCore* QPS_NONNULL raw() { return &core_; }
+  const BLArrayCore* QPS_NONNULL raw() const { return &core_; }
 };
 
 class BlImageCodec {
@@ -121,8 +123,8 @@ class BlImageCodec {
   BlImageCodec(const BlImageCodec&) = delete;
   BlImageCodec& operator=(const BlImageCodec&) = delete;
 
-  BLImageCodecCore* raw() { return &core_; }
-  const BLImageCodecCore* raw() const { return &core_; }
+  BLImageCodecCore* QPS_NONNULL raw() { return &core_; }
+  const BLImageCodecCore* QPS_NONNULL raw() const { return &core_; }
 };
 
 class BlGlyphBuffer {
@@ -134,8 +136,8 @@ class BlGlyphBuffer {
   BlGlyphBuffer(const BlGlyphBuffer&) = delete;
   BlGlyphBuffer& operator=(const BlGlyphBuffer&) = delete;
 
-  BLGlyphBufferCore* raw() { return &core_; }
-  const BLGlyphBufferCore* raw() const { return &core_; }
+  BLGlyphBufferCore* QPS_NONNULL raw() { return &core_; }
+  const BLGlyphBufferCore* QPS_NONNULL raw() const { return &core_; }
 };
 
 class BlVar {
@@ -147,8 +149,8 @@ class BlVar {
   BlVar(const BlVar&) = delete;
   BlVar& operator=(const BlVar&) = delete;
 
-  BLVarCore* raw() { return &core_; }
-  const BLVarCore* raw() const { return &core_; }
+  BLVarCore* QPS_NONNULL raw() { return &core_; }
+  const BLVarCore* QPS_NONNULL raw() const { return &core_; }
 };
 
 class BlStrokeOptions {
@@ -160,8 +162,8 @@ class BlStrokeOptions {
   BlStrokeOptions(const BlStrokeOptions&) = delete;
   BlStrokeOptions& operator=(const BlStrokeOptions&) = delete;
 
-  BLStrokeOptionsCore* raw() { return &core_; }
-  const BLStrokeOptionsCore* raw() const { return &core_; }
+  BLStrokeOptionsCore* QPS_NONNULL raw() { return &core_; }
+  const BLStrokeOptionsCore* QPS_NONNULL raw() const { return &core_; }
 };
 
 }  // namespace qps

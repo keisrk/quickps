@@ -13,7 +13,7 @@ namespace qps {
 struct RenderCtxHandle;
 
 struct SurfaceView {
-  uint8_t* pixels;
+  uint8_t* QPS_NULLABLE pixels;
   int width;
   int height;
   ptrdiff_t stride;
@@ -29,7 +29,7 @@ struct RectI {
 struct PixelData {
   int width;
   int height;
-  uint8_t* data;
+  uint8_t* QPS_NULLABLE data;
   size_t data_len;
 };
 
@@ -38,22 +38,27 @@ class DashArray;
 
 class RenderBackend {
  public:
-  static void* DashCreate();
-  static void DashDestroy(void* impl);
-  static void DashReserve(void* impl, size_t n);
-  static void DashAppend(void* impl, const double* items, size_t n);
-  static void DashAssign(void* impl, const double* items, size_t n);
-  static size_t DashSize(const void* impl);
-  static const double* DashData(const void* impl);
+  static void* QPS_NULLABLE DashCreate();
+  static void DashDestroy(void* QPS_NULLABLE impl);
+  static void DashReserve(void* QPS_NULLABLE impl, size_t n);
+  static void DashAppend(void* QPS_NULLABLE impl,
+                         const double* QPS_NULLABLE items, size_t n);
+  static void DashAssign(void* QPS_NULLABLE impl,
+                         const double* QPS_NULLABLE items, size_t n);
+  static size_t DashSize(const void* QPS_NULLABLE impl);
+  static const double* QPS_NULLABLE DashData(const void* QPS_NULLABLE impl);
 
-  static void* SurfaceCreateHandle();
-  static void SurfaceDestroyHandle(void* impl);
-  static bool SurfaceAlloc(void* impl, int w, int h);
-  static void SurfaceReset(void* impl);
-  static void SurfaceClearAll(void* impl);
-  static bool SurfaceReadFromFile(void* impl, const char* path);
-  static bool SurfaceReadFromData(void* impl, const uint8_t* data, size_t len);
-  static bool SurfaceGetSize(const void* impl, int& out_w, int& out_h);
+  static void* QPS_NULLABLE SurfaceCreateHandle();
+  static void SurfaceDestroyHandle(void* QPS_NULLABLE impl);
+  static bool SurfaceAlloc(void* QPS_NULLABLE impl, int w, int h);
+  static void SurfaceReset(void* QPS_NULLABLE impl);
+  static void SurfaceClearAll(void* QPS_NULLABLE impl);
+  static bool SurfaceReadFromFile(void* QPS_NULLABLE impl,
+                                  const char* QPS_NULLABLE path);
+  static bool SurfaceReadFromData(void* QPS_NULLABLE impl,
+                                  const uint8_t* QPS_NULLABLE data, size_t len);
+  static bool SurfaceGetSize(const void* QPS_NULLABLE impl, int& out_w,
+                             int& out_h);
 
   static bool LockSurfaceRead(RenderCtxHandle& ctx, SurfaceView& out);
   static bool LockSurfaceWrite(RenderCtxHandle& ctx, SurfaceView& out);
@@ -64,7 +69,7 @@ class RenderBackend {
 // RAII wrapper for a Blend2D float64 dash array (prod: BLArrayCore,
 // stub: 1-byte malloc sentinel + bounded fake data).
 class DashArray {
-  void* impl_;
+  void* QPS_NULLABLE impl_;
 
  public:
   DashArray() : impl_(RenderBackend::DashCreate()) {}
@@ -73,23 +78,25 @@ class DashArray {
   DashArray& operator=(const DashArray&) = delete;
 
   void Reserve(size_t n) { RenderBackend::DashReserve(impl_, n); }
-  void Append(const double* items, size_t n) {
+  void Append(const double* QPS_NULLABLE items, size_t n) {
     RenderBackend::DashAppend(impl_, items, n);
   }
-  void Assign(const double* items, size_t n) {
+  void Assign(const double* QPS_NULLABLE items, size_t n) {
     RenderBackend::DashAssign(impl_, items, n);
   }
   size_t size() const { return RenderBackend::DashSize(impl_); }
-  const double* data() const { return RenderBackend::DashData(impl_); }
+  const double* QPS_NULLABLE data() const {
+    return RenderBackend::DashData(impl_);
+  }
 
-  void* raw_impl() { return impl_; }
-  const void* raw_impl() const { return impl_; }
+  void* QPS_NULLABLE raw_impl() { return impl_; }
+  const void* QPS_NULLABLE raw_impl() const { return impl_; }
 };
 
 // RAII wrapper for a Blend2D offscreen surface (prod: BLImageCore,
 // stub: 1-byte malloc sentinel with nondet OOM on create).
 class RenderSurface {
-  void* impl_;
+  void* QPS_NULLABLE impl_;
   int width_;
   int height_;
 

@@ -1,6 +1,8 @@
 #ifndef QUICKPS_LOGGER_H_
 #define QUICKPS_LOGGER_H_
 
+#include "libquickps/status.h"
+
 namespace qps {
 
 enum class LogLevel {
@@ -14,10 +16,10 @@ enum class LogLevel {
 void SetLogLevel(LogLevel level);
 LogLevel GetLogLevel();
 
-void LogDebug(const char* fmt, ...);
-void LogInfo(const char* fmt, ...);
-void LogWarn(const char* fmt, ...);
-void LogError(const char* fmt, ...);
+void LogDebug(const char* QPS_NONNULL fmt, ...);
+void LogInfo(const char* QPS_NONNULL fmt, ...);
+void LogWarn(const char* QPS_NONNULL fmt, ...);
+void LogError(const char* QPS_NONNULL fmt, ...);
 
 }  // namespace qps
 

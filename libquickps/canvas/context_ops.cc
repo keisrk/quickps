@@ -174,14 +174,14 @@ qps::Status ContextGetLineDash(const RenderCtxHandle& ctx,
   DashArray dash;
   RenderBackend::GetStrokeDash(ctx, dash);
   size_t n = dash.size();
-  if (n == 0) {
+  const double* src = dash.data();
+  if (n == 0 || src == nullptr) {
     return qps::kOk;
   }
   LineDashBuf tmp(static_cast<double*>(malloc(n * sizeof(double))), n);
   if (!tmp.ok()) {
     return qps::kErrOom;
   }
-  const double* src = dash.data();
   for (size_t i = 0; i < n; i++) {
     tmp[i] = src[i];
   }

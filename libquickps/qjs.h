@@ -3,6 +3,8 @@
 
 #include <quickjs.h>
 
+#include "libquickps/status.h"
+
 namespace qps {
 
 inline JSValue JsMakeVal(int64_t tag, uint64_t u64 = 0) {
@@ -49,7 +51,7 @@ class JsValGuard {
 /* RAII guard for QuickJS C-strings (JS_ToCString / JS_FreeCString). */
 class JsStrGuard {
   JSContext& ctx_;
-  const char* ptr_;
+  const char* QPS_NULLABLE ptr_;
 
  public:
   JsStrGuard(JSContext& ctx, JSValueConst v)
@@ -62,7 +64,7 @@ class JsStrGuard {
   JsStrGuard(const JsStrGuard&) = delete;
   JsStrGuard& operator=(const JsStrGuard&) = delete;
 
-  const char* c_str() const { return ptr_; }
+  const char* QPS_NULLABLE c_str() const { return ptr_; }
   bool ok() const { return ptr_ != nullptr; }
 };
 

@@ -37,10 +37,11 @@ class JsBackend {
   static bool ToUint32(JsCtx& ctx, JsVal v, uint32_t& out);
   static bool ToFloat64(JsCtx& ctx, JsVal v, double& out);
 
-  static JsVal GetPropertyStr(JsCtx& ctx, JsVal obj, const char* prop);
+  static JsVal GetPropertyStr(JsCtx& ctx, JsVal obj,
+                              const char* QPS_NONNULL prop);
   static JsVal GetPropertyU32(JsCtx& ctx, JsVal obj, uint32_t idx);
-  static void SetPropertyStr(JsCtx& ctx, JsVal obj, const char* prop,
-                             JsVal val);
+  static void SetPropertyStr(JsCtx& ctx, JsVal obj,
+                             const char* QPS_NONNULL prop, JsVal val);
   static void SetPropertyU32(JsCtx& ctx, JsVal obj, uint32_t idx, JsVal val);
 
   static JsVal NewObject(JsCtx& ctx);
@@ -48,22 +49,23 @@ class JsBackend {
   static JsVal NewUint8cTypedArray(JsCtx& ctx, int32_t length);
   static JsVal NewInt32(JsCtx& ctx, int32_t v);
   static JsVal NewFloat64(JsCtx& ctx, double v);
-  static JsVal NewString(JsCtx& ctx, const char* s);
+  static JsVal NewString(JsCtx& ctx, const char* QPS_NONNULL s);
 
-  static JsVal ThrowTypeError(JsCtx& ctx, const char* msg);
-  static JsVal ThrowRangeError(JsCtx& ctx, const char* msg);
-  static JsVal ThrowInternalError(JsCtx& ctx, const char* fmt, const char* arg);
+  static JsVal ThrowTypeError(JsCtx& ctx, const char* QPS_NONNULL msg);
+  static JsVal ThrowRangeError(JsCtx& ctx, const char* QPS_NONNULL msg);
+  static JsVal ThrowInternalError(JsCtx& ctx, const char* QPS_NONNULL fmt,
+                                  const char* QPS_NONNULL arg);
   static JsVal ThrowOom(JsCtx& ctx);
 
-  static const char* ToCString(JsCtx& ctx, JsVal v);
-  static void FreeCString(JsCtx& ctx, const char* s);
+  static const char* QPS_NULLABLE ToCString(JsCtx& ctx, JsVal v);
+  static void FreeCString(JsCtx& ctx, const char* QPS_NULLABLE s);
   static void FreeValue(JsCtx& ctx, JsVal v);
 };
 
 /* RAII guard for QuickJS C-strings (calls JsBackend::FreeCString on exit). */
 class JsString {
-  JsCtx* ctx_;  // Pointer (not ref) for CBMC C++11 compatibility.
-  const char* ptr_;
+  JsCtx* QPS_NONNULL ctx_;  // Pointer (not ref) for CBMC C++11 compatibility.
+  const char* QPS_NULLABLE ptr_;
 
  public:
   JsString(JsCtx& ctx, JsVal v)
@@ -76,14 +78,14 @@ class JsString {
   JsString(const JsString&) = delete;
   JsString& operator=(const JsString&) = delete;
 
-  const char* c_str() const { return ptr_; }
+  const char* QPS_NULLABLE c_str() const { return ptr_; }
   bool ok() const { return ptr_ != nullptr; }
 };
 
 /* RAII guard for owned JSValue references (frees on scope exit unless released
  * to caller or transferred into set_property_*). */
 class JsOwnedVal {
-  JsCtx* ctx_;  // Pointer (not ref) for CBMC C++11 compatibility.
+  JsCtx* QPS_NONNULL ctx_;  // Pointer (not ref) for CBMC C++11 compatibility.
   JsVal val_;
   bool owned_;
 
@@ -105,22 +107,22 @@ class JsOwnedVal {
 };
 
 class JsDashBuf {
-  double* data_;
+  double* QPS_NULLABLE data_;
   size_t count_;
 
  public:
   JsDashBuf() : data_(nullptr), count_(0) {}
-  JsDashBuf(double* p, size_t count) : data_(p), count_(count) {}
+  JsDashBuf(double* QPS_NULLABLE p, size_t count) : data_(p), count_(count) {}
   ~JsDashBuf() { free(data_); }
   JsDashBuf(const JsDashBuf&) = delete;
   JsDashBuf& operator=(const JsDashBuf&) = delete;
 
-  double* data() const { return data_; }
+  double* QPS_NULLABLE data() const { return data_; }
   size_t size() const { return count_; }
   bool ok() const { return data_ != nullptr; }
   double& operator[](size_t i) const { return data_[i]; }
 
-  void reset(double* p = nullptr, size_t count = 0) {
+  void reset(double* QPS_NULLABLE p = nullptr, size_t count = 0) {
     if (data_ != p) {
       free(data_);
       data_ = p;
@@ -139,21 +141,21 @@ class JsDashBuf {
 };
 
 class JsDataUrl {
-  char* ptr_;
+  char* QPS_NULLABLE ptr_;
 
  public:
   JsDataUrl() : ptr_(nullptr) {}
-  explicit JsDataUrl(char* p) : ptr_(p) {}
+  explicit JsDataUrl(char* QPS_NULLABLE p) : ptr_(p) {}
   ~JsDataUrl() { free(ptr_); }
   JsDataUrl(const JsDataUrl&) = delete;
   JsDataUrl& operator=(const JsDataUrl&) = delete;
 
-  char* get() const { return ptr_; }
-  const char* c_str() const { return ptr_; }
+  char* QPS_NULLABLE get() const { return ptr_; }
+  const char* QPS_NULLABLE c_str() const { return ptr_; }
   bool ok() const { return ptr_ != nullptr; }
   char& operator[](size_t i) const { return ptr_[i]; }
 
-  void reset(char* p = nullptr) {
+  void reset(char* QPS_NULLABLE p = nullptr) {
     if (ptr_ != p) {
       free(ptr_);
       ptr_ = p;
@@ -170,15 +172,15 @@ class JsDataUrl {
 /* Narrow Canvas/Context2D backend operations (zero Blend2D headers). */
 class CanvasBackend {
  public:
-  static void SetLineDash(Context2dHandle& c2d, const double* segments,
-                          size_t count);
+  static void SetLineDash(Context2dHandle& c2d,
+                          const double* QPS_NULLABLE segments, size_t count);
   QPS_NODISCARD static qps::Status GetLineDash(const Context2dHandle& c2d,
                                                JsDashBuf& out_segs);
   QPS_NODISCARD static qps::Status ToDataUrl(const CanvasHandle& cvs,
-                                             const char* type,
+                                             const char* QPS_NULLABLE type,
                                              JsDataUrl& out_url);
   QPS_NODISCARD static qps::Status WriteFile(const CanvasHandle& cvs,
-                                             const char* path);
+                                             const char* QPS_NONNULL path);
 };
 
 }  // namespace qps

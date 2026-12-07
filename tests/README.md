@@ -1,8 +1,8 @@
 # C-with-Classes Subset of C++ — Profile Definition & CBMC Constraints
 
-Technical reference for contributors and coding agents working in `quickps`.
-This document states the language subset, pointer conventions, empirical CBMC
-6.11.0 parser limits, and known verification blind spots.
+Technical reference for `quickps` development. This document defines the
+language subset, pointer conventions, empirical CBMC 6.11.0 parser limits, and
+known verification blind spots.
 
 ---
 
@@ -11,13 +11,16 @@ This document states the language subset, pointer conventions, empirical CBMC
 - **Production build:** Meson compiles with `-std=c++20` (`clang++-20` or
   `g++` 15+) for Blend2D/AsmJit, GoogleTest, and C23 `#embed`.
 - **CBMC build:** `tests/cbmc/meson.build` compiles verified translation units
-  with `goto-cc --native-compiler c++ -std=c++11 -D__CPROVER__`.
+  with `goto-cc --native-compiler <cxx> -std=c++11 -D__CPROVER__` (using the
+  configured Meson C++ compiler).
 
 ---
 
 ## 2. Language Subset Rules
 
-Applies to `libquickps/`, `quickps/`, and `tests/cbmc/`:
+Applies to production code in `libquickps/` and `quickps/`, and to CBMC
+harnesses and stubs in `tests/cbmc/`. Unit and E2E tests (`*_test.cc`) are not
+parsed by CBMC and may use full C++20 STL.
 
 - **STL is prohibited wholesale** (`<memory>`, `<utility>`, `<type_traits>`,
   `<optional>`, `<vector>`, `<string>`, `<algorithm>`, etc. — including
@@ -25,28 +28,28 @@ Applies to `libquickps/`, `quickps/`, and `tests/cbmc/`:
   - *Cause:* CBMC's `goto-cc` uses a hand-written C++ parser that fails on
     modern host `libstdc++` headers. Use C standard headers only (`<stddef.h>`,
     `<stdint.h>`, `<stdlib.h>`, `<string.h>`, `<stdio.h>`, `<assert.h>`) and
-    colocated, non-template RAII newtype classes (e.g., `SvgText`, `Base64Bytes`,
-    `PixelBuf`, `OwnedCanvas`, `ScopedFile`) defined directly alongside their
-    domain APIs or call sites.
+    colocated, non-template RAII newtype classes (e.g., `SvgText`,
+    `Base64Bytes`, `PixelBuf`, `OwnedCanvas`, `ScopedFile`) defined alongside
+    their domain APIs or call sites.
   - *No `#ifdef __CPROVER__` STL swaps:* Do not swap custom RAII types for
     `std::unique_ptr` in production builds; minor semantic differences (e.g.,
     self-reset safety vs. double-free UB in `std::unique_ptr::reset(u.get())`)
     make CBMC proofs diverge from production.
 - **No generic smart-pointer headers or third-party C++ polyfills**
   (`nonstd-lite`, `ETL`, `Boost.Move`, `pw::UniquePtr`, etc.).
-  - *Cause:* Third-party polyfills either include STL headers rejected by
-    `goto-cc`, require C++17/move semantics, or hit `goto-cc` parser bugs.
-    Colocated non-template newtypes give stronger nominal type safety, bundle
-    domain metadata (`ptr` + `len`), and avoid all template/EBO parser quirks.
+  - *Cause:* Third-party polyfills either pull in STL headers rejected by
+    `goto-cc`, require C++17/move semantics, or trigger `goto-cc` template/EBO
+    parser bugs. Colocated non-template newtypes also provide stronger nominal
+    type safety and can bundle domain metadata (such as `ptr` + `len`).
 - **No rvalue references or move semantics** (`T&&`, `std::move`, move
   constructors, move assignment).
   - *Cause:* Rvalue references in templates/overloads are fragile in `goto-cc`.
-    Keeping the codebase Lvalue-only enforces one uniform dialect and makes
+    Keeping the codebase lvalue-only enforces one uniform dialect and makes
     ownership transfer explicit (`swap`, `reset`, `release`).
 - **No `Optional<T>` / `std::optional`.**
   - *Cause:* Without move semantics, heap-owning types cannot be returned in an
-    `Optional<T>`. Use `QPS_NODISCARD qps::Status` + Lvalue owning-newtype
-    out-ref for fallible allocations, and `QPS_NODISCARD bool` + Lvalue out-ref
+    `Optional<T>`. Use `QPS_NODISCARD qps::Status` + lvalue owning-newtype
+    out-ref for fallible allocations, and `QPS_NODISCARD bool` + lvalue out-ref
     for fallible value parsers (`TryParseColor`, `TryParseCssFont`, etc.).
 - **No exceptions or RTTI** (`try`, `catch`, `throw`, `dynamic_cast`, `typeid`).
 
@@ -54,11 +57,11 @@ Applies to `libquickps/`, `quickps/`, and `tests/cbmc/`:
 
 ## 3. Pointer Ownership & Nullability Conventions
 
-Every pointer in a public header must state both ownership and nullability:
+Every pointer in a header must state both ownership and nullability:
 
 | Meaning | Type | Checked By |
 | :--- | :--- | :--- |
-| Owning resource (`malloc`, `FILE*`, `Canvas`, `Context`, `Image`) | Colocated non-template RAII newtype (`SvgText`, `Base64Text`, `Base64Bytes`, `PixelBuf`, `LineDashBuf`, `DataUrl`, `OwnedCanvas`, `OwnedContext`, `OwnedImage`, `ScopedFile`) | Compiler (deleted copy, no move), CBMC `--memory-leak-check`, LSAN |
+| Owning resource (`malloc`, `FILE*`, `Canvas`, `Context`, `Image`, backend handles) | Colocated non-template RAII newtype (e.g., `SvgText`, `Base64Text`, `Base64Bytes`, `PixelBuf`, `LineDashBuf`, `DataUrl`, `OwnedCanvas`, `OwnedContext`, `OwnedImage`, `ScopedFile`) | Compiler (deleted copy, no move), CBMC `--memory-leak-check`, LSAN |
 | Non-owning, non-null | `T&` / `const T&` | Compiler |
 | Non-owning, non-null (C API pointer) | `T* QPS_NONNULL` (e.g., `FILE* QPS_NONNULL`) | `clang++-20`, `clang-tidy-20` (`clang-analyzer-nullability.*`) |
 | Non-owning, nullable | `T* QPS_NULLABLE` (e.g., `JsGetCanvas`) | `clang++-20`, `clang-tidy-20`, CBMC `--pointer-check` |
@@ -76,7 +79,7 @@ Every pointer in a public header must state both ownership and nullability:
 
 ## 4. Empirical CBMC 6.11.0 Parser Constraints
 
-Observed failures in `goto-cc --native-compiler c++ -std=c++11`. Follow these
+Observed failures in `goto-cc --native-compiler <cxx> -std=c++11`. Follow these
 replacements in any file parsed by CBMC:
 
 | Do Not Use | Use Instead | Observed `goto-cc` Failure |
@@ -88,7 +91,7 @@ replacements in any file parsed by CBMC:
 | Member template constructors | Non-template constructors | Overload resolution failure on copy-initialization |
 | `__CPROVER_requires` / `__CPROVER_ensures` | `assert(...)` / `__CPROVER_assert` + harness `__CPROVER_assume` | C-only syntax; C++ parse error |
 | `__attribute__((nonnull))` | `QPS_NONNULL` (for `clang-tidy`) + explicit null check / `assert` | Parsed but silently ignored by CBMC |
-| `<math.h>` `isfinite` | `qps::IsFinite` (`libquickps/canvas/strutil.h`) | Uses `__CPROVER_isfinited` under `__CPROVER__`, IEEE-754 bit check otherwise |
+| `<math.h>` `isfinite` | `qps::IsFiniteDouble` / `qps::IsFiniteFloat` (`libquickps/canvas/strutil.h`) | Host `<math.h>` `isfinite` macro/overloads fail under `goto-cc` (`strutil.h` uses `__CPROVER_isfinited` / `__CPROVER_isfinitef` under `__CPROVER__`) |
 | Reference members in CBMC-parsed structs | Pointer members (e.g., `JsCtx* ctx_` in `js_backend.h`) | C++11 reference-member initialization error |
 | Anonymous `namespace { ... }` | Named `namespace foo_detail { ... }` (without `static`) | `unique namespace not supported yet` |
 | Assigning through `operator->()` (`owner->field = v`) | `T* raw = owner.get(); raw->field = v;` | `assignment error: 'operator->(...)' not an lvalue` |
@@ -102,13 +105,12 @@ treat a passing `cbmc` suite as a proof of the entire binary:
 
 1. **Unverified code (stubs hide real backends):** CBMC-verified modules
    (`base64.cc`, `color.cc`, `font_parse.cc`, `context_ops.cc`, `facade_ops.cc`,
-   `image.cc`)
-   cannot include `<blend2d/blend2d.h>` or `<quickjs.h>`. They call narrow seam
-   interfaces (`render_backend.h`, `js_backend.h`) backed by stubs in
-   `tests/cbmc/stubs/`. CBMC checks **zero** lines of `*_bl.cc`, `*_qjs.cc`,
-   `context.cc`, `facade.cc`, `font.cc`, `quickps.cc`, `qpsc.cc`,
-   Blend2D, or QuickJS. Those files rely on `clang-tidy`, ASAN/UBSAN/LSAN, and
-   unit/E2E tests.
+   `image.cc`) cannot include `<blend2d/blend2d.h>` or `<quickjs.h>`. They call
+   narrow seam interfaces (`render_backend.h`, `js_backend.h`) backed by stubs
+   in `tests/cbmc/stubs/`. CBMC checks **zero** lines of non-seam files (e.g.,
+   `*_bl.cc`, `*_qjs.cc`, `context.cc`, `facade.cc`, `font.cc`, `style.cc`,
+   `quickps.cc`, `qpsc.cc`), Blend2D, or QuickJS. Those files rely on
+   `clang-tidy`, ASAN/UBSAN/LSAN, and unit/E2E tests.
 2. **Stub mismatch can produce false passes:** If a stub in `tests/cbmc/stubs/`
    assumes a backend call always succeeds when the real adapter (`*_bl.cc`,
    `*_qjs.cc`) can fail or return `nullptr`, CBMC will report `VERIFICATION
@@ -134,7 +136,9 @@ treat a passing `cbmc` suite as a proof of the entire binary:
 
 ## 6. Verification Commands
 
-Run all checks before committing:
+Run all checks before committing (`--setup=leakcheck` requires `build` to be
+configured with `-Db_sanitize=address,undefined` for ASAN/UBSAN/LSAN to be
+active):
 
 ```bash
 meson compile -C build

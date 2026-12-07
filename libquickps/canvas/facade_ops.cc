@@ -7,12 +7,12 @@ namespace qps {
 JsVal FacadeC2dCreateImageData(JsCtx& ctx, int argc, const JsVal* argv) {
   int32_t w = 0;
   int32_t h = 0;
-  if (argc == 1) {
+  if (argc == 1 && argv != nullptr) {
     JsOwnedVal wv(ctx, JsBackend::GetPropertyStr(ctx, argv[0], "width"));
     JsOwnedVal hv(ctx, JsBackend::GetPropertyStr(ctx, argv[0], "height"));
     JsBackend::ToInt32(ctx, wv.get(), w);
     JsBackend::ToInt32(ctx, hv.get(), h);
-  } else if (argc >= 2) {
+  } else if (argc >= 2 && argv != nullptr) {
     if (!JsBackend::ToInt32(ctx, argv[0], w) ||
         !JsBackend::ToInt32(ctx, argv[1], h)) {
       return JsBackend::ExceptionVal();
@@ -51,7 +51,7 @@ JsVal FacadeC2dCreateImageData(JsCtx& ctx, int argc, const JsVal* argv) {
 
 JsVal FacadeC2dSetLineDash(JsCtx& ctx, Context2dHandle& c2d, int argc,
                            const JsVal* argv) {
-  if (argc != 1 || !JsBackend::IsArray(ctx, argv[0])) {
+  if (argc != 1 || argv == nullptr || !JsBackend::IsArray(ctx, argv[0])) {
     return JsBackend::ThrowTypeError(ctx, "setLineDash requires an array");
   }
 
@@ -100,7 +100,7 @@ JsVal FacadeC2dGetLineDash(JsCtx& ctx, const Context2dHandle& c2d, int argc) {
 JsVal FacadeCanvasToDataUrl(JsCtx& ctx, const CanvasHandle& cvs, int argc,
                             const JsVal* argv) {
   const char* type = "image/png";
-  if (argc >= 1 && JsBackend::IsString(argv[0])) {
+  if (argc >= 1 && argv != nullptr && JsBackend::IsString(argv[0])) {
     JsString type_str(ctx, argv[0]);
     if (type_str.ok()) {
       type = type_str.c_str();
@@ -123,7 +123,7 @@ JsVal FacadeCanvasToDataUrl(JsCtx& ctx, const CanvasHandle& cvs, int argc,
 
 JsVal FacadeCanvasWrite(JsCtx& ctx, const CanvasHandle& cvs, int argc,
                         const JsVal* argv) {
-  if (argc < 1) {
+  if (argc < 1 || argv == nullptr) {
     return JsBackend::NullVal();
   }
   JsString path(ctx, argv[0]);

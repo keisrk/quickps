@@ -7,6 +7,8 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "libquickps/status.h"
+
 namespace qps {
 
 inline bool IsFiniteDouble(double v) {
@@ -26,11 +28,11 @@ inline bool IsFiniteFloat(float v) {
 }
 
 struct StringView {
-  const char* data;
+  const char* QPS_NULLABLE data;
   size_t len;
 };
 
-inline StringView MakeStringView(const char* data, size_t len) {
+inline StringView MakeStringView(const char* QPS_NULLABLE data, size_t len) {
   StringView sv = {data, len};
   return sv;
 }
@@ -59,7 +61,7 @@ inline StringView Trim(StringView sv) {
   return sv;
 }
 
-inline bool EqualsIgnoreCase(StringView a, const char* lit) {
+inline bool EqualsIgnoreCase(StringView a, const char* QPS_NONNULL lit) {
   size_t i = 0;
   while (i < a.len && lit[i] != '\0') {
     if (ToLowerAscii(a.data[i]) != ToLowerAscii(lit[i])) {

@@ -5,14 +5,15 @@
 
 namespace qps {
 
-JsVal FacadeC2dCreateImageData(JsCtx& ctx, int argc, const JsVal* argv);
+JsVal FacadeC2dCreateImageData(JsCtx& ctx, int argc,
+                               const JsVal* QPS_NULLABLE argv);
 JsVal FacadeC2dSetLineDash(JsCtx& ctx, Context2dHandle& c2d, int argc,
-                           const JsVal* argv);
+                           const JsVal* QPS_NULLABLE argv);
 JsVal FacadeC2dGetLineDash(JsCtx& ctx, const Context2dHandle& c2d, int argc);
 JsVal FacadeCanvasToDataUrl(JsCtx& ctx, const CanvasHandle& cvs, int argc,
-                            const JsVal* argv);
+                            const JsVal* QPS_NULLABLE argv);
 JsVal FacadeCanvasWrite(JsCtx& ctx, const CanvasHandle& cvs, int argc,
-                        const JsVal* argv);
+                        const JsVal* QPS_NULLABLE argv);
 
 }  // namespace qps
 

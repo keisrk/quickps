@@ -45,7 +45,7 @@ TEST_F(E2eTest, AllTheWay) {
   ASSERT_EQ(qps_.Compile(kSource, code), qps::kOk);
   ASSERT_EQ(qps_.Execute(scope, code), qps::kOk);
 
-  EXPECT_TRUE(qps::CanvasWrite(*cvs, "output.png"));
+  EXPECT_TRUE(cvs->Write("output.png"));
 }
 
 TEST_F(E2eTest, ExportSvg) {
@@ -97,7 +97,7 @@ TEST_F(E2eTest, PointTextFillAndStroke) {
   ASSERT_EQ(qps_.Execute(scope, code), qps::kOk);
 
   BLImageData data{};
-  ASSERT_EQ(bl_image_get_data(qps::CanvasSurface(*cvs), &data), BL_SUCCESS);
+  ASSERT_EQ(bl_image_get_data(cvs->surface(), &data), BL_SUCCESS);
   const auto* pixels = static_cast<const uint32_t*>(data.pixel_data);
   const auto stride = data.stride / sizeof(uint32_t);
 

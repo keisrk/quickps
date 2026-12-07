@@ -20,13 +20,13 @@ struct Style {
     BLGradientCore gradient;
     BLPatternCore pattern;
   } u;
-};
 
-void StyleInitColor(Style& style, Color color);
-void StyleInitGradient(Style& style, const BLGradientCore& grad);
-void StyleInitPattern(Style& style, const BLPatternCore& pat);
-void StyleInitCopy(Style& dst, const Style& src);
-void StyleDestroy(Style& style);
+  void InitColor(Color color);
+  void InitGradient(const BLGradientCore& grad);
+  void InitPattern(const BLPatternCore& pat);
+  void InitCopy(const Style& src);
+  void Destroy();
+};
 
 }  // namespace qps
 

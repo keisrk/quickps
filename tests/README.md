@@ -52,6 +52,23 @@ parsed by CBMC and may use full C++20 STL.
     out-ref for fallible allocations, and `QPS_NODISCARD bool` + lvalue out-ref
     for fallible value parsers (`TryParseColor`, `TryParseCssFont`, etc.).
 - **No exceptions or RTTI** (`try`, `catch`, `throw`, `dynamic_cast`, `typeid`).
+- **CBMC acceptance is the law for uniform style:** If a C++ construct is rejected
+  by `goto-cc`, ban it uniformly across the repository rather than splitting
+  dialects between CBMC-parsed and non-CBMC files.
+- **No `operator->()` or `operator*()` anywhere in the repository.**
+  - *Cause:* `goto-cc` rejects `operator->()` on both field assignment (`not an
+    lvalue`) and method calls (`symbol 'operator->' is unknown`). Because
+    `operator->()` and `operator*()` are a paired smart-pointer idiom in C++,
+    dropping `operator->()` leaves `operator*()` as an incomplete half-pattern,
+    so both are banned repo-wide. Owning RAII newtypes expose `T& value()` /
+    `const T& value() const` instead (pairing with `ok()` per Google C++ Style);
+    access via `owner.value().Method()` or `T& ref = owner.value();`.
+- **No `T* get()` on owning RAII newtypes.**
+  - *Cause:* Returning a nullable raw pointer from an owning object wrapper
+    breaks the non-null `T&` borrow contract. Use `value()` (after checking
+    `ok()`) for owning object wrappers (`OwnedCanvas`, `OwnedContext`,
+    `OwnedImage`), `data()` / `c_str()` for contiguous buffers and strings, and
+    `raw()` only for C-library handle guards (`BlImage`, `BlContext`, etc.).
 
 ---
 
@@ -94,7 +111,9 @@ replacements in any file parsed by CBMC:
 | `<math.h>` `isfinite` | `qps::IsFiniteDouble` / `qps::IsFiniteFloat` (`libquickps/canvas/strutil.h`) | Host `<math.h>` `isfinite` macro/overloads fail under `goto-cc` (`strutil.h` uses `__CPROVER_isfinited` / `__CPROVER_isfinitef` under `__CPROVER__`) |
 | Reference members in CBMC-parsed structs | Pointer members (e.g., `JsCtx* ctx_` in `js_backend.h`) | C++11 reference-member initialization error |
 | Anonymous `namespace { ... }` | Named `namespace foo_detail { ... }` (without `static`) | `unique namespace not supported yet` |
-| Assigning through `operator->()` (`owner->field = v`) | `T* raw = owner.get(); raw->field = v;` | `assignment error: 'operator->(...)' not an lvalue` |
+| `operator->()` and `operator*()` on RAII wrappers (`owner->field`, `owner->Method()`, `*owner`) | `T& value()` / `const T& value() const` (`owner.value().Method()` or `T& ref = owner.value();`); ban `operator->()`, `operator*()`, and `T* get()` repo-wide | `assignment error: 'operator->(...)' not an lvalue` / `symbol 'operator->' is unknown` (and `operator*()` is removed alongside it as the other half of the smart-pointer pair) |
+| Unqualified `T` in `static_cast<T*>` / `sizeof(T)` inside a static method of `T` | `qps::T* raw = static_cast<qps::T*>(calloc(1, sizeof(*raw)));` | `symbol 'T' does not uniquely resolve` (collides with constructors) |
+| Returning `static_cast<const ForwardStruct*>(void_ptr)` from a member function | `static_cast<ForwardStruct*>(void_ptr)` (implicitly converts to `const ForwardStruct*`) | `invalid implicit conversion from 'const struct ... *' to 'struct ... *'` |
 
 ---
 

@@ -22,8 +22,8 @@ char* dup_str(const char* val) {
 }
 
 char* replace_str(char* old, const char* val) {
-  // Allocate before freeing `old` so self-aliasing (e.g., ImageSetSrc(img,
-  // ImageGetSrc(img))) cannot read freed memory.
+  // Allocate before freeing `old` so self-aliasing (e.g., img.SetSrc(
+  // img.src())) cannot read freed memory.
   char* copy = dup_str(val);
   free(old);
   return copy;
@@ -40,119 +40,113 @@ const char* find_char(const char* s, char ch) {
 
 }  // namespace image_detail
 
-Status ImageCreate(int width, int height, OwnedImage& out) {
+Status Image::Create(int width, int height, OwnedImage& out) {
   out.reset();
-  Image* raw = static_cast<Image*>(calloc(1, sizeof(Image)));
+  qps::Image* raw = static_cast<qps::Image*>(calloc(1, sizeof(*raw)));
   if (raw == nullptr) {
     return kErrOom;
   }
   OwnedImage img(raw);
-  raw->surface = RenderBackend::SurfaceCreateHandle();
-  raw->src = image_detail::dup_str("");
-  raw->cross_origin = image_detail::dup_str("");
-  if (raw->surface == nullptr || raw->src == nullptr ||
-      raw->cross_origin == nullptr) {
+  raw->surface_ = RenderBackend::SurfaceCreateHandle();
+  raw->src_ = image_detail::dup_str("");
+  raw->cross_origin_ = image_detail::dup_str("");
+  if (raw->surface_ == nullptr || raw->src_ == nullptr ||
+      raw->cross_origin_ == nullptr) {
     return kErrOom;
   }
-  raw->width = width;
-  raw->height = height;
-  raw->complete = true;
+  raw->width_ = width;
+  raw->height_ = height;
+  raw->complete_ = true;
   out.swap(img);
   return kOk;
 }
 
-const BLImageCore* ImageSurfaceConst(const Image& img) {
-  return static_cast<const BLImageCore*>(img.surface);
-}
-
-void ImageDestroy(Image* img) {
+void Image::Destroy(Image* img) {
   if (img == nullptr) {
     return;
   }
-  RenderBackend::SurfaceDestroyHandle(img->surface);
-  free(img->src);
-  free(img->cross_origin);
+  RenderBackend::SurfaceDestroyHandle(img->surface_);
+  free(img->src_);
+  free(img->cross_origin_);
   free(img);
 }
 
-bool ImageLoadFromFile(Image& img, const char* path) {
+bool Image::LoadFromFile(const char* path) {
   if (path == nullptr) {
     return false;
   }
-  img.src = image_detail::replace_str(img.src, path);
-  img.complete = RenderBackend::SurfaceReadFromFile(img.surface, path);
-  return img.complete;
+  src_ = image_detail::replace_str(src_, path);
+  complete_ = RenderBackend::SurfaceReadFromFile(surface_, path);
+  return complete_;
 }
 
-void ImageSetSrc(Image& img, const char* src) {
-  img.src = image_detail::replace_str(img.src, src);
-  if (img.src != nullptr && strncmp(img.src, "data:", 5) == 0) {
-    const char* comma = image_detail::find_char(img.src, ',');
+void Image::SetSrc(const char* src) {
+  src_ = image_detail::replace_str(src_, src);
+  if (src_ != nullptr && strncmp(src_, "data:", 5) == 0) {
+    const char* comma = image_detail::find_char(src_, ',');
     if (comma != nullptr) {
       const char* payload = comma + 1;
       qps::Base64Bytes decoded;
       if (qps::Base64Decode(payload, strlen(payload), decoded) == qps::kOk &&
           decoded.size() > 0) {
-        (void)RenderBackend::SurfaceReadFromData(img.surface, decoded.data(),
+        (void)RenderBackend::SurfaceReadFromData(surface_, decoded.data(),
                                                  decoded.size());
       }
     }
-    img.complete = true;
+    complete_ = true;
   } else {
     // Direct filesystem access via src assignment is disallowed from JS.
-    RenderBackend::SurfaceReset(img.surface);
-    img.complete = false;
+    RenderBackend::SurfaceReset(surface_);
+    complete_ = false;
   }
 }
 
-const char* ImageGetSrc(const Image& img) {
-  return img.src != nullptr ? img.src : "";
-}
+const char* Image::src() const { return src_ != nullptr ? src_ : ""; }
 
-int ImageNaturalWidth(const Image& img) {
+int Image::natural_width() const {
   int w = 0;
   int h = 0;
-  if (!RenderBackend::SurfaceGetSize(img.surface, w, h)) {
+  if (!RenderBackend::SurfaceGetSize(surface_, w, h)) {
     return 0;
   }
   return w;
 }
 
-int ImageNaturalHeight(const Image& img) {
+int Image::natural_height() const {
   int w = 0;
   int h = 0;
-  if (!RenderBackend::SurfaceGetSize(img.surface, w, h)) {
+  if (!RenderBackend::SurfaceGetSize(surface_, w, h)) {
     return 0;
   }
   return h;
 }
 
-int ImageWidth(const Image& img) {
-  if (img.width > 0) {
-    return img.width;
+int Image::width() const {
+  if (width_ > 0) {
+    return width_;
   }
-  return ImageNaturalWidth(img);
+  return natural_width();
 }
 
-void ImageSetWidth(Image& img, int w) { img.width = w; }
+void Image::SetWidth(int w) { width_ = w; }
 
-int ImageHeight(const Image& img) {
-  if (img.height > 0) {
-    return img.height;
+int Image::height() const {
+  if (height_ > 0) {
+    return height_;
   }
-  return ImageNaturalHeight(img);
+  return natural_height();
 }
 
-void ImageSetHeight(Image& img, int h) { img.height = h; }
+void Image::SetHeight(int h) { height_ = h; }
 
-bool ImageComplete(const Image& img) { return img.complete; }
+bool Image::complete() const { return complete_; }
 
-const char* ImageCrossOrigin(const Image& img) {
-  return img.cross_origin != nullptr ? img.cross_origin : "";
+const char* Image::cross_origin() const {
+  return cross_origin_ != nullptr ? cross_origin_ : "";
 }
 
-void ImageSetCrossOrigin(Image& img, const char* co) {
-  img.cross_origin = image_detail::replace_str(img.cross_origin, co);
+void Image::SetCrossOrigin(const char* co) {
+  cross_origin_ = image_detail::replace_str(cross_origin_, co);
 }
 
 }  // namespace qps

@@ -20,7 +20,7 @@ JSValue on_draw_trampoline(JSContext* ctx, JSValueConst this_val, int argc,
   }
   Canvas* cvs = JsGetCanvas(*ctx, argv[0]);
   if (cvs != nullptr) {
-    CanvasInvokeOnDraw(*cvs);
+    cvs->InvokeOnDraw();
   }
   return JsUndef();
 }
@@ -185,7 +185,7 @@ qps::Status QuickPs::RegisterImage(const char* id, const char* path) {
   }
 
   Image* img = JsGetImage(*ctx_, js_img.get());
-  if (img == nullptr || !ImageLoadFromFile(*img, load_path)) {
+  if (img == nullptr || !img->LoadFromFile(load_path)) {
     qps::LogError("[%s] Failed to load image file: %s",
                   qps::StatusName(qps::kCanvasErrImageLoad), path);
     return qps::kCanvasErrImageLoad;
@@ -257,7 +257,7 @@ qps::Status QuickPs::DefineScope(const ScopeConfig& config,
   if (config.on_draw != nullptr) {
     Canvas* cvs = JsGetCanvas(*ctx_, canvas.get());
     if (cvs != nullptr) {
-      CanvasSetOnDraw(*cvs, config.on_draw, config.on_draw_user_data);
+      cvs->SetOnDraw(config.on_draw, config.on_draw_user_data);
       JSValue fn = JS_NewCFunction(ctx_, on_draw_trampoline, "_onDraw", 1);
       JS_SetPropertyStr(ctx_, canvas.get(), "_onDraw", fn);
     }

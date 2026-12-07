@@ -45,32 +45,34 @@ class CanvasRenderingContext2dTest : public ::testing::Test {
 
 TEST_F(CanvasRenderingContext2dTest, Blend2dApi) {
   qps::OwnedCanvas canvas;
-  ASSERT_EQ(qps::CanvasCreate(600, 480, canvas), qps::kOk);
+  ASSERT_EQ(qps::Canvas::Create(600, 480, canvas), qps::kOk);
   qps::OwnedContext ctx;
-  ASSERT_EQ(qps::ContextCreate(*canvas, ctx), qps::kOk);
+  ASSERT_EQ(qps::Context::Create(canvas.value(), ctx), qps::kOk);
 }
 
 TEST_F(CanvasRenderingContext2dTest, ClipShim) {
-  qps::OwnedCanvas canvas;
-  ASSERT_EQ(qps::CanvasCreate(100, 100, canvas), qps::kOk);
-  qps::OwnedContext ctx;
-  ASSERT_EQ(qps::ContextCreate(*canvas, ctx), qps::kOk);
+  qps::OwnedCanvas owned_canvas;
+  ASSERT_EQ(qps::Canvas::Create(100, 100, owned_canvas), qps::kOk);
+  qps::Canvas& canvas = owned_canvas.value();
+  qps::OwnedContext owned_ctx;
+  ASSERT_EQ(qps::Context::Create(canvas, owned_ctx), qps::kOk);
+  qps::Context& ctx = owned_ctx.value();
 
-  ASSERT_TRUE(qps::ContextSave(*ctx));
-  qps::ContextBeginPath(*ctx);
-  qps::ContextMoveTo(*ctx, 50, 20);
-  qps::ContextLineTo(*ctx, 80, 80);
-  qps::ContextLineTo(*ctx, 20, 80);
-  qps::ContextClosePath(*ctx);
-  qps::ContextClip(*ctx, nullptr);
+  ASSERT_TRUE(ctx.Save());
+  ctx.BeginPath();
+  ctx.MoveTo(50, 20);
+  ctx.LineTo(80, 80);
+  ctx.LineTo(20, 80);
+  ctx.ClosePath();
+  ctx.Clip(nullptr);
 
   qps::Color red = {1.0f, 0.0f, 0.0f, 1.0f};
-  qps::ContextSetFillColor(*ctx, red);
-  qps::ContextFillRect(*ctx, 0, 0, 100, 100);
-  qps::ContextRestore(*ctx);
+  ctx.SetFillColor(red);
+  ctx.FillRect(0, 0, 100, 100);
+  ctx.Restore();
 
   BLImageData data{};
-  ASSERT_EQ(bl_image_get_data(qps::CanvasSurface(*canvas), &data), BL_SUCCESS);
+  ASSERT_EQ(bl_image_get_data(canvas.surface(), &data), BL_SUCCESS);
   const auto* pixels = static_cast<const uint32_t*>(data.pixel_data);
   const auto stride = data.stride / sizeof(uint32_t);
 
@@ -78,9 +80,9 @@ TEST_F(CanvasRenderingContext2dTest, ClipShim) {
   EXPECT_EQ(pixels[10 * stride + 10], 0x00000000U);
 
   qps::Color green = {0.0f, 1.0f, 0.0f, 1.0f};
-  qps::ContextSetFillColor(*ctx, green);
-  qps::ContextFillRect(*ctx, 0, 0, 20, 20);
-  ASSERT_EQ(bl_image_get_data(qps::CanvasSurface(*canvas), &data), BL_SUCCESS);
+  ctx.SetFillColor(green);
+  ctx.FillRect(0, 0, 20, 20);
+  ASSERT_EQ(bl_image_get_data(canvas.surface(), &data), BL_SUCCESS);
   pixels = static_cast<const uint32_t*>(data.pixel_data);
   EXPECT_EQ(pixels[10 * stride + 10], 0xFF00FF00U);
 }

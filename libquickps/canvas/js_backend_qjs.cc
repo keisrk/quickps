@@ -127,15 +127,14 @@ void JsBackend::FreeValue(JsCtx& ctx, JsVal v) {
 
 void CanvasBackend::SetLineDash(Context2dHandle& c2d, const double* segments,
                                 size_t count) {
-  ContextSetLineDash(reinterpret_cast<Context&>(c2d), segments, count);
+  reinterpret_cast<Context&>(c2d).SetLineDash(segments, count);
 }
 
 qps::Status CanvasBackend::GetLineDash(const Context2dHandle& c2d,
                                        JsDashBuf& out_segs) {
   out_segs.reset();
   LineDashBuf segs;
-  qps::Status err =
-      ContextGetLineDash(reinterpret_cast<const Context&>(c2d), segs);
+  qps::Status err = reinterpret_cast<const Context&>(c2d).GetLineDash(segs);
   if (err != qps::kOk) {
     return err;
   }
@@ -148,8 +147,7 @@ qps::Status CanvasBackend::ToDataUrl(const CanvasHandle& cvs, const char* type,
                                      JsDataUrl& out_url) {
   out_url.reset();
   DataUrl url;
-  qps::Status err =
-      CanvasToDataUrl(reinterpret_cast<const Canvas&>(cvs), type, url);
+  qps::Status err = reinterpret_cast<const Canvas&>(cvs).ToDataUrl(type, url);
   if (err != qps::kOk) {
     return err;
   }
@@ -159,8 +157,8 @@ qps::Status CanvasBackend::ToDataUrl(const CanvasHandle& cvs, const char* type,
 
 qps::Status CanvasBackend::WriteFile(const CanvasHandle& cvs,
                                      const char* path) {
-  return CanvasWrite(reinterpret_cast<const Canvas&>(cvs), path) ? qps::kOk
-                                                                 : qps::kErrIo;
+  return reinterpret_cast<const Canvas&>(cvs).Write(path) ? qps::kOk
+                                                          : qps::kErrIo;
 }
 
 }  // namespace qps

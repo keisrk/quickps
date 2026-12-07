@@ -150,7 +150,6 @@ class JsDataUrl {
   JsDataUrl(const JsDataUrl&) = delete;
   JsDataUrl& operator=(const JsDataUrl&) = delete;
 
-  char* QPS_NULLABLE get() const { return ptr_; }
   const char* QPS_NULLABLE c_str() const { return ptr_; }
   bool ok() const { return ptr_ != nullptr; }
   char& operator[](size_t i) const { return ptr_[i]; }

@@ -45,17 +45,6 @@ class FontPathBuf {
 const uint8_t kEmbeddedFallbackTtf[] = {
 #embed "subprojects/blend2d/blend2d-testing/resources/ABeeZee-Regular.ttf"
 };
-struct FontRegistry {
-  BLFontManagerCore manager;
-  BLFontFaceCore fallback_face;
-  bool initialized;
-  bool fallback_loaded;
-  bool dirs_scanned;
-  bool all_files_indexed;
-  char** unindexed_files;
-  size_t unindexed_count;
-  size_t unindexed_cap;
-};
 FontRegistry g_font_registry;
 
 bool is_font_extension(const char* path) {
@@ -79,24 +68,24 @@ bool is_directory(const char* path) {
   return stat(path, &st) == 0 && S_ISDIR(st.st_mode);
 }
 
-void push_unindexed_file(FontRegistry* reg, const char* path) {
-  if (reg->unindexed_count == reg->unindexed_cap) {
-    size_t new_cap = reg->unindexed_cap == 0 ? 64u : reg->unindexed_cap * 2u;
-    char** new_arr = static_cast<char**>(realloc(
-        static_cast<void*>(reg->unindexed_files), new_cap * sizeof(char*)));
+void FontRegistry::PushUnindexedFile(const char* path) {
+  if (unindexed_count_ == unindexed_cap_) {
+    size_t new_cap = unindexed_cap_ == 0 ? 64u : unindexed_cap_ * 2u;
+    char** new_arr = static_cast<char**>(
+        realloc(static_cast<void*>(unindexed_files_), new_cap * sizeof(char*)));
     if (new_arr == nullptr) {
       return;
     }
-    reg->unindexed_files = new_arr;
-    reg->unindexed_cap = new_cap;
+    unindexed_files_ = new_arr;
+    unindexed_cap_ = new_cap;
   }
   char* dup = strdup(path);
   if (dup != nullptr) {
-    reg->unindexed_files[reg->unindexed_count++] = dup;
+    unindexed_files_[unindexed_count_++] = dup;
   }
 }
 
-void scan_dir_recursive(FontRegistry* reg, const char* dir_path, int depth) {
+void FontRegistry::ScanDirRecursive(const char* dir_path, int depth) {
   if (depth > 16) {
     return;
   }
@@ -118,51 +107,52 @@ void scan_dir_recursive(FontRegistry* reg, const char* dir_path, int depth) {
     }
     snprintf(full.get(), full_len, "%s/%s", dir_path, ent->d_name);
     if (is_directory(full.get())) {
-      scan_dir_recursive(reg, full.get(), depth + 1);
+      ScanDirRecursive(full.get(), depth + 1);
     } else if (is_regular_file(full.get()) && is_font_extension(full.get())) {
-      push_unindexed_file(reg, full.get());
+      PushUnindexedFile(full.get());
     }
   }
 }
-void scan_root(FontRegistry* reg, const char* root) {
+
+void FontRegistry::ScanRoot(const char* root) {
   if (root == nullptr || root[0] == '\0') {
     return;
   }
   if (is_regular_file(root)) {
     if (is_font_extension(root)) {
-      push_unindexed_file(reg, root);
+      PushUnindexedFile(root);
     }
     return;
   }
   if (is_directory(root)) {
-    scan_dir_recursive(reg, root, 0);
+    ScanDirRecursive(root, 0);
   }
 }
 
-void ensure_fallback_loaded(FontRegistry* reg) {
-  if (reg->fallback_loaded) {
+void FontRegistry::EnsureFallbackLoaded() {
+  if (fallback_loaded_) {
     return;
   }
   qps::BlFontData font_data;
   if (bl_font_data_create_from_data(font_data.raw(), kEmbeddedFallbackTtf,
                                     sizeof(kEmbeddedFallbackTtf), nullptr,
                                     nullptr) == BL_SUCCESS) {
-    if (bl_font_face_create_from_data(&reg->fallback_face, font_data.raw(),
-                                      0) == BL_SUCCESS) {
-      bl_font_manager_add_face(&reg->manager, &reg->fallback_face);
-      reg->fallback_loaded = true;
+    if (bl_font_face_create_from_data(&fallback_face_, font_data.raw(), 0) ==
+        BL_SUCCESS) {
+      bl_font_manager_add_face(&manager_, &fallback_face_);
+      fallback_loaded_ = true;
     }
   }
 }
 
-void ensure_directories_scanned(FontRegistry* reg) {
-  if (reg->dirs_scanned) {
+void FontRegistry::EnsureDirectoriesScanned() {
+  if (dirs_scanned_) {
     return;
   }
-  reg->dirs_scanned = true;
+  dirs_scanned_ = true;
 
-  scan_root(reg, "/usr/share/fonts");
-  scan_root(reg, "/usr/local/share/fonts");
+  ScanRoot("/usr/share/fonts");
+  ScanRoot("/usr/local/share/fonts");
 
   const char* home = getenv("HOME");
   if (home != nullptr && home[0] != '\0') {
@@ -170,9 +160,9 @@ void ensure_directories_scanned(FontRegistry* reg) {
     char* p1 = static_cast<char*>(malloc(hlen + 32u));
     if (p1 != nullptr) {
       snprintf(p1, hlen + 32u, "%s/.local/share/fonts", home);
-      scan_root(reg, p1);
+      ScanRoot(p1);
       snprintf(p1, hlen + 32u, "%s/.fonts", home);
-      scan_root(reg, p1);
+      ScanRoot(p1);
       free(p1);
     }
   }
@@ -188,7 +178,7 @@ void ensure_directories_scanned(FontRegistry* reg) {
         if (part != nullptr) {
           memcpy(part, p, len);
           part[len] = '\0';
-          scan_root(reg, part);
+          ScanRoot(part);
           free(part);
         }
       }
@@ -227,11 +217,11 @@ bool font_face_is_valid(const BLFontFaceCore* face) {
   return info.face_type != BL_FONT_FACE_TYPE_NONE;
 }
 
-bool query_single_family(FontRegistry* reg, const char* family,
-                         const BLFontQueryProperties* props,
-                         BLFontFaceCore* out) {
+bool FontRegistry::QuerySingleFamily(const char* family,
+                                     const BLFontQueryProperties* props,
+                                     BLFontFaceCore* out) {
   size_t fam_len = strlen(family);
-  if (bl_font_manager_query_face(&reg->manager, family, fam_len, props, out) ==
+  if (bl_font_manager_query_face(&manager_, family, fam_len, props, out) ==
       BL_SUCCESS) {
     return true;
   }
@@ -246,7 +236,7 @@ bool query_single_family(FontRegistry* reg, const char* family,
           BL_FILE_READ_MMAP_ENABLED | BL_FILE_READ_MMAP_AVOID_SMALL);
       if (bl_font_face_create_from_file(&direct_face, family, flags) ==
           BL_SUCCESS) {
-        bl_font_manager_add_face(&reg->manager, &direct_face);
+        bl_font_manager_add_face(&manager_, &direct_face);
         bl_font_face_assign_move(out, &direct_face);
         bl_font_face_destroy(&direct_face);
         return true;
@@ -255,45 +245,44 @@ bool query_single_family(FontRegistry* reg, const char* family,
     }
   }
 
-  ensure_directories_scanned(reg);
+  EnsureDirectoriesScanned();
 
   /* Tier 2A: stem match */
   char target_stem[128];
   normalize_stem(family, fam_len, target_stem, sizeof(target_stem));
-  if (target_stem[0] != '\0' && reg->unindexed_count > 0) {
+  if (target_stem[0] != '\0' && unindexed_count_ > 0) {
     bool loaded_candidate = false;
     size_t write_idx = 0;
-    for (size_t i = 0; i < reg->unindexed_count; i++) {
+    for (size_t i = 0; i < unindexed_count_; i++) {
       char file_stem[128];
-      get_file_stem_normalized(reg->unindexed_files[i], file_stem,
+      get_file_stem_normalized(unindexed_files_[i], file_stem,
                                sizeof(file_stem));
       if (file_stem[0] != '\0' && (starts_with(file_stem, target_stem) ||
                                    starts_with(target_stem, file_stem))) {
-        loaded_candidate |=
-            FontRegistryRegisterFile(*reg, reg->unindexed_files[i]);
-        free(reg->unindexed_files[i]);
+        loaded_candidate |= RegisterFile(unindexed_files_[i]);
+        free(unindexed_files_[i]);
       } else {
-        reg->unindexed_files[write_idx++] = reg->unindexed_files[i];
+        unindexed_files_[write_idx++] = unindexed_files_[i];
       }
     }
-    reg->unindexed_count = write_idx;
+    unindexed_count_ = write_idx;
     if (loaded_candidate &&
-        bl_font_manager_query_face(&reg->manager, family, fam_len, props,
-                                   out) == BL_SUCCESS) {
+        bl_font_manager_query_face(&manager_, family, fam_len, props, out) ==
+            BL_SUCCESS) {
       return true;
     }
   }
 
   /* Tier 2B: full scan once */
-  if (!reg->all_files_indexed && reg->unindexed_count > 0) {
-    for (size_t i = 0; i < reg->unindexed_count; i++) {
-      FontRegistryRegisterFile(*reg, reg->unindexed_files[i]);
-      free(reg->unindexed_files[i]);
+  if (!all_files_indexed_ && unindexed_count_ > 0) {
+    for (size_t i = 0; i < unindexed_count_; i++) {
+      RegisterFile(unindexed_files_[i]);
+      free(unindexed_files_[i]);
     }
-    reg->unindexed_count = 0;
-    reg->all_files_indexed = true;
-    if (bl_font_manager_query_face(&reg->manager, family, fam_len, props,
-                                   out) == BL_SUCCESS) {
+    unindexed_count_ = 0;
+    all_files_indexed_ = true;
+    if (bl_font_manager_query_face(&manager_, family, fam_len, props, out) ==
+        BL_SUCCESS) {
       return true;
     }
   }
@@ -301,16 +290,16 @@ bool query_single_family(FontRegistry* reg, const char* family,
   return false;
 }
 
-FontRegistry& FontRegistryGet() {
-  if (!g_font_registry.initialized) {
-    bl_font_manager_init_new(&g_font_registry.manager);
-    bl_font_face_init(&g_font_registry.fallback_face);
-    g_font_registry.initialized = true;
+FontRegistry& FontRegistry::Get() {
+  if (!g_font_registry.initialized_) {
+    bl_font_manager_init_new(&g_font_registry.manager_);
+    bl_font_face_init(&g_font_registry.fallback_face_);
+    g_font_registry.initialized_ = true;
   }
   return g_font_registry;
 }
 
-bool FontRegistryRegisterFile(FontRegistry& reg, const char* path) {
+bool FontRegistry::RegisterFile(const char* path) {
   if (path == nullptr) {
     return false;
   }
@@ -328,7 +317,7 @@ bool FontRegistryRegisterFile(FontRegistry& reg, const char* path) {
     qps::BlFontFace face;
     if (bl_font_face_create_from_data(face.raw(), font_data.raw(), i) ==
         BL_SUCCESS) {
-      if (bl_font_manager_add_face(&reg.manager, face.raw()) == BL_SUCCESS) {
+      if (bl_font_manager_add_face(&manager_, face.raw()) == BL_SUCCESS) {
         added_any = true;
       }
     }
@@ -336,8 +325,7 @@ bool FontRegistryRegisterFile(FontRegistry& reg, const char* path) {
   return added_any;
 }
 
-bool FontRegistryRegisterMemory(FontRegistry& reg, const void* data,
-                                size_t size) {
+bool FontRegistry::RegisterMemory(const void* data, size_t size) {
   if (data == nullptr || size == 0) {
     return false;
   }
@@ -353,7 +341,7 @@ bool FontRegistryRegisterMemory(FontRegistry& reg, const void* data,
     qps::BlFontFace face;
     if (bl_font_face_create_from_data(face.raw(), font_data.raw(), i) ==
         BL_SUCCESS) {
-      if (bl_font_manager_add_face(&reg.manager, face.raw()) == BL_SUCCESS) {
+      if (bl_font_manager_add_face(&manager_, face.raw()) == BL_SUCCESS) {
         added_any = true;
       }
     }
@@ -361,9 +349,9 @@ bool FontRegistryRegisterMemory(FontRegistry& reg, const void* data,
   return added_any;
 }
 
-void FontRegistryResolve(FontRegistry& reg, const qps::ParsedFontSpec& spec,
-                         BLFontCore& out_font) {
-  ensure_fallback_loaded(&reg);
+void FontRegistry::Resolve(const qps::ParsedFontSpec& spec,
+                           BLFontCore& out_font) {
+  EnsureFallbackLoaded();
 
   BLFontQueryProperties props;
   props.style = spec.style;
@@ -393,24 +381,24 @@ void FontRegistryResolve(FontRegistry& reg, const qps::ParsedFontSpec& spec,
         qps::EqualsIgnoreCase(fam, "cursive") ||
         qps::EqualsIgnoreCase(fam, "fantasy")) {
       for (const char* cand : kSansSerifCandidates) {
-        if (query_single_family(&reg, cand, &props, resolved_face.raw())) {
+        if (QuerySingleFamily(cand, &props, resolved_face.raw())) {
           break;
         }
       }
     } else if (qps::EqualsIgnoreCase(fam, "serif")) {
       for (const char* cand : kSerifCandidates) {
-        if (query_single_family(&reg, cand, &props, resolved_face.raw())) {
+        if (QuerySingleFamily(cand, &props, resolved_face.raw())) {
           break;
         }
       }
     } else if (qps::EqualsIgnoreCase(fam, "monospace")) {
       for (const char* cand : kMonospaceCandidates) {
-        if (query_single_family(&reg, cand, &props, resolved_face.raw())) {
+        if (QuerySingleFamily(cand, &props, resolved_face.raw())) {
           break;
         }
       }
     } else {
-      query_single_family(&reg, spec.families[i], &props, resolved_face.raw());
+      QuerySingleFamily(spec.families[i], &props, resolved_face.raw());
     }
 
     if (font_face_is_valid(resolved_face.raw())) {
@@ -419,18 +407,18 @@ void FontRegistryResolve(FontRegistry& reg, const qps::ParsedFontSpec& spec,
   }
 
   if (!font_face_is_valid(resolved_face.raw())) {
-    bl_font_face_assign_weak(resolved_face.raw(), &reg.fallback_face);
+    bl_font_face_assign_weak(resolved_face.raw(), &fallback_face_);
   }
 
   bl_font_create_from_face(&out_font, resolved_face.raw(), spec.size_px);
 }
 
-size_t FontRegistryFaceCount(const FontRegistry& reg) {
-  return bl_font_manager_get_face_count(&reg.manager);
+size_t FontRegistry::face_count() const {
+  return bl_font_manager_get_face_count(&manager_);
 }
 
-size_t FontRegistryFamilyCount(const FontRegistry& reg) {
-  return bl_font_manager_get_family_count(&reg.manager);
+size_t FontRegistry::family_count() const {
+  return bl_font_manager_get_family_count(&manager_);
 }
 
 }  // namespace qps

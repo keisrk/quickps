@@ -68,7 +68,7 @@ Status Base64Encode(const uint8_t* data, size_t len, Base64Text& out) {
   if (!tmp.ok()) {
     return kErrOom;
   }
-  Base64EncodeBuf(data, len, tmp.get(), enc_len + 1u);
+  Base64EncodeBuf(data, len, tmp.data(), enc_len + 1u);
   out.swap(tmp);
   return kOk;
 }

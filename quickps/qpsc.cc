@@ -226,7 +226,7 @@ struct DrawCtx {
 void OnDrawCallback(qps::Canvas& cvs, void* user_data) {
   DrawCtx* dc = static_cast<DrawCtx*>(user_data);
   if (!HasSvgExtension(dc->output_path)) {
-    if (!qps::CanvasWrite(cvs, dc->output_path)) {
+    if (!cvs.Write(dc->output_path)) {
       qps::LogError("Failed to write image file: %s", dc->output_path);
       dc->write_failed = true;
     }

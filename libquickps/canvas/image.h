@@ -7,16 +7,38 @@ struct BLImageCore;
 
 namespace qps {
 
-struct Image {
-  void* QPS_NULLABLE surface;
-  char* QPS_NULLABLE src;
-  char* QPS_NULLABLE cross_origin;
-  int width;
-  int height;
-  bool complete;
-};
+class OwnedImage;
 
-void ImageDestroy(Image* QPS_NULLABLE img);
+class Image {
+  void* QPS_NULLABLE surface_;
+  char* QPS_NULLABLE src_;
+  char* QPS_NULLABLE cross_origin_;
+  int width_;
+  int height_;
+  bool complete_;
+
+ public:
+  QPS_NODISCARD static Status Create(int width, int height, OwnedImage& out);
+  static void Destroy(Image* QPS_NULLABLE img);
+
+  const BLImageCore* QPS_NULLABLE surface_const() const {
+    return static_cast<BLImageCore*>(surface_);
+  }
+
+  bool LoadFromFile(const char* QPS_NULLABLE path);
+  void SetSrc(const char* QPS_NULLABLE src);
+  const char* QPS_NONNULL src() const;
+
+  int width() const;
+  void SetWidth(int w);
+  int height() const;
+  void SetHeight(int h);
+  int natural_width() const;
+  int natural_height() const;
+  bool complete() const;
+  const char* QPS_NONNULL cross_origin() const;
+  void SetCrossOrigin(const char* QPS_NULLABLE co);
+};
 
 class OwnedImage {
   Image* QPS_NULLABLE ptr_;
@@ -26,16 +48,15 @@ class OwnedImage {
   explicit OwnedImage(Image* QPS_NULLABLE p) : ptr_(p) {}
   ~OwnedImage() {
     if (ptr_ != nullptr) {
-      ImageDestroy(ptr_);
+      Image::Destroy(ptr_);
     }
   }
   OwnedImage(const OwnedImage&) = delete;
   OwnedImage& operator=(const OwnedImage&) = delete;
 
-  Image* QPS_NULLABLE get() const { return ptr_; }
   bool ok() const { return ptr_ != nullptr; }
-  Image& operator*() const { return *ptr_; }
-  Image* QPS_NULLABLE operator->() const { return ptr_; }
+  Image& value() { return *ptr_; }
+  const Image& value() const { return *ptr_; }
 
   Image* QPS_NULLABLE release() {
     Image* out = ptr_;
@@ -46,7 +67,7 @@ class OwnedImage {
   void reset(Image* QPS_NULLABLE p = nullptr) {
     if (ptr_ != p) {
       if (ptr_ != nullptr) {
-        ImageDestroy(ptr_);
+        Image::Destroy(ptr_);
       }
       ptr_ = p;
     }
@@ -58,24 +79,6 @@ class OwnedImage {
     other.ptr_ = tmp;
   }
 };
-
-QPS_NODISCARD Status ImageCreate(int width, int height, OwnedImage& out);
-
-const BLImageCore* QPS_NULLABLE ImageSurfaceConst(const Image& img);
-
-bool ImageLoadFromFile(Image& img, const char* QPS_NULLABLE path);
-void ImageSetSrc(Image& img, const char* QPS_NULLABLE src);
-const char* QPS_NONNULL ImageGetSrc(const Image& img);
-
-int ImageWidth(const Image& img);
-void ImageSetWidth(Image& img, int w);
-int ImageHeight(const Image& img);
-void ImageSetHeight(Image& img, int h);
-int ImageNaturalWidth(const Image& img);
-int ImageNaturalHeight(const Image& img);
-bool ImageComplete(const Image& img);
-const char* QPS_NONNULL ImageCrossOrigin(const Image& img);
-void ImageSetCrossOrigin(Image& img, const char* QPS_NULLABLE co);
 
 }  // namespace qps
 

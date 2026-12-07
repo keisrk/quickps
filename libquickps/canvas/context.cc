@@ -14,60 +14,17 @@
 
 namespace qps {
 
-struct Canvas {
-  int width;
-  int height;
-  BLImageCore surface;
-  Context* active_context;
-  OnDrawFn on_draw;
-  void* on_draw_user_data;
-};
-
-typedef struct {
-  char font_str[256];
-  qps::ParsedFontSpec font_spec;
-  BLFontCore font;
-  bool font_valid;
-  char text_align[16];
-  char text_baseline[16];
-  char direction[16];
-  char letter_spacing_str[64];
-  double letter_spacing_px;
-} text_state_t;
-
-typedef struct {
+struct ContextClipEntry {
   bool has_mask;
   BLImageCore mask;
-} clip_entry_t;
+};
 
-typedef struct {
+struct ContextFontCacheEntry {
   char* key;
   qps::ParsedFontSpec spec;
   BLFontCore font;
-} font_cache_entry_t;
-
-struct Context {
-  Canvas* canvas;
-  BLContextCore context;
-  BLPathCore path;
-
-  bool has_clip_mask;
-  BLImageCore clip_mask;
-  clip_entry_t* clip_stack;
-  size_t clip_stack_len;
-  size_t clip_stack_cap;
-
-  text_state_t text_state;
-  text_state_t* text_stack;
-  size_t text_stack_len;
-  size_t text_stack_cap;
-
-  font_cache_entry_t* font_cache;
-  size_t font_cache_len;
-  size_t font_cache_cap;
-
-  bool image_smoothing_enabled;
 };
+
 bool bl_image_is_empty(const BLImageCore* img) {
   BLImageData data;
   if (bl_image_get_data(img, &data) != BL_SUCCESS) {
@@ -76,7 +33,7 @@ bool bl_image_is_empty(const BLImageCore* img) {
   return data.size.w <= 0 || data.size.h <= 0;
 }
 
-void text_state_init(text_state_t* ts) {
+void text_state_init(ContextTextState* ts) {
   memset(ts, 0, sizeof(*ts));
   memcpy(ts->font_str, "10px sans-serif", sizeof("10px sans-serif"));
   qps::InitDefaultFontSpec(ts->font_spec);
@@ -89,7 +46,7 @@ void text_state_init(text_state_t* ts) {
   ts->letter_spacing_px = 0.0;
 }
 
-void text_state_copy(text_state_t* dst, const text_state_t* src) {
+void text_state_copy(ContextTextState* dst, const ContextTextState* src) {
   memcpy(dst->font_str, src->font_str, sizeof(dst->font_str));
   dst->font_spec = src->font_spec;
   bl_font_assign_weak(&dst->font, &src->font);
@@ -102,7 +59,7 @@ void text_state_copy(text_state_t* dst, const text_state_t* src) {
   dst->letter_spacing_px = src->letter_spacing_px;
 }
 
-void text_state_destroy(text_state_t* ts) {
+void text_state_destroy(ContextTextState* ts) {
   bl_font_destroy(&ts->font);
   ts->font_valid = false;
 }
@@ -130,33 +87,33 @@ BLExtendMode parse_extend_mode(const char* repetition) {
   return BL_EXTEND_MODE_REPEAT;
 }
 
-void context_clear_stacks(Context* ctx) {
-  for (size_t i = 0; i < ctx->clip_stack_len; i++) {
-    if (ctx->clip_stack[i].has_mask) {
-      bl_image_destroy(&ctx->clip_stack[i].mask);
+void Context::ClearStacks() {
+  for (size_t i = 0; i < clip_stack_len_; i++) {
+    if (clip_stack_[i].has_mask) {
+      bl_image_destroy(&clip_stack_[i].mask);
     }
   }
-  ctx->clip_stack_len = 0;
+  clip_stack_len_ = 0;
 
-  for (size_t i = 0; i < ctx->text_stack_len; i++) {
-    text_state_destroy(&ctx->text_stack[i]);
+  for (size_t i = 0; i < text_stack_len_; i++) {
+    text_state_destroy(&text_stack_[i]);
   }
-  ctx->text_stack_len = 0;
+  text_stack_len_ = 0;
 
-  if (ctx->has_clip_mask) {
-    bl_image_destroy(&ctx->clip_mask);
-    ctx->has_clip_mask = false;
+  if (has_clip_mask_) {
+    bl_image_destroy(&clip_mask_);
+    has_clip_mask_ = false;
   }
 }
-typedef void (*draw_op_fn)(BLContextCore* bl_ctx, void* user_data);
-void draw_with_clip_mask(Context* ctx, draw_op_fn fn, void* user_data) {
-  if (!ctx->has_clip_mask) {
-    fn(&ctx->context, user_data);
+
+void Context::DrawWithClipMask(DrawOpFn fn, void* user_data) {
+  if (!has_clip_mask_) {
+    fn(&context_, user_data);
     return;
   }
 
   BLSize target_size = {0.0, 0.0};
-  bl_context_get_target_size(&ctx->context, &target_size);
+  bl_context_get_target_size(&context_, &target_size);
   int w = static_cast<int>(target_size.w);
   int h = static_cast<int>(target_size.h);
   if (w <= 0 || h <= 0) {
@@ -170,37 +127,37 @@ void draw_with_clip_mask(Context* ctx, draw_op_fn fn, void* user_data) {
     bl_context_clear_all(layer_ctx.raw());
 
     BLContextHints hints;
-    bl_context_get_hints(&ctx->context, &hints);
+    bl_context_get_hints(&context_, &hints);
     bl_context_set_hints(layer_ctx.raw(), &hints);
     bl_context_set_global_alpha(layer_ctx.raw(),
-                                bl_context_get_global_alpha(&ctx->context));
+                                bl_context_get_global_alpha(&context_));
     bl_context_set_fill_rule(layer_ctx.raw(),
-                             bl_context_get_fill_rule(&ctx->context));
+                             bl_context_get_fill_rule(&context_));
 
     {
       qps::BlStrokeOptions stroke_opts;
-      bl_context_get_stroke_options(&ctx->context, stroke_opts.raw());
+      bl_context_get_stroke_options(&context_, stroke_opts.raw());
       bl_context_set_stroke_options(layer_ctx.raw(), stroke_opts.raw());
     }
 
     {
       qps::BlVar fill_style;
-      bl_context_get_fill_style(&ctx->context, fill_style.raw());
+      bl_context_get_fill_style(&context_, fill_style.raw());
       bl_context_set_fill_style(layer_ctx.raw(), fill_style.raw());
     }
     bl_context_set_fill_alpha(layer_ctx.raw(),
-                              bl_context_get_fill_alpha(&ctx->context));
+                              bl_context_get_fill_alpha(&context_));
 
     {
       qps::BlVar stroke_style;
-      bl_context_get_stroke_style(&ctx->context, stroke_style.raw());
+      bl_context_get_stroke_style(&context_, stroke_style.raw());
       bl_context_set_stroke_style(layer_ctx.raw(), stroke_style.raw());
     }
     bl_context_set_stroke_alpha(layer_ctx.raw(),
-                                bl_context_get_stroke_alpha(&ctx->context));
+                                bl_context_get_stroke_alpha(&context_));
 
     BLMatrix2D user_tx;
-    bl_context_get_user_transform(&ctx->context, &user_tx);
+    bl_context_get_user_transform(&context_, &user_tx);
     bl_context_apply_transform_op(layer_ctx.raw(), BL_TRANSFORM_OP_ASSIGN,
                                   &user_tx);
 
@@ -210,19 +167,19 @@ void draw_with_clip_mask(Context* ctx, draw_op_fn fn, void* user_data) {
                                   nullptr);
     bl_context_set_comp_op(layer_ctx.raw(), BL_COMP_OP_DST_IN);
     BLPointI zero = {0, 0};
-    bl_context_blit_image_i(layer_ctx.raw(), &zero, &ctx->clip_mask, nullptr);
+    bl_context_blit_image_i(layer_ctx.raw(), &zero, &clip_mask_, nullptr);
   }
 
   BLPointI zero = {0, 0};
-  bl_context_save(&ctx->context, nullptr);
-  bl_context_apply_transform_op(&ctx->context, BL_TRANSFORM_OP_RESET, nullptr);
-  bl_context_set_global_alpha(&ctx->context, 1.0);
-  bl_context_blit_image_i(&ctx->context, &zero, layer.raw(), nullptr);
-  bl_context_restore(&ctx->context, nullptr);
+  bl_context_save(&context_, nullptr);
+  bl_context_apply_transform_op(&context_, BL_TRANSFORM_OP_RESET, nullptr);
+  bl_context_set_global_alpha(&context_, 1.0);
+  bl_context_blit_image_i(&context_, &zero, layer.raw(), nullptr);
+  bl_context_restore(&context_, nullptr);
 }
 
 /* --- Canvas implementation --- */
-Status CanvasCreate(int width, int height, OwnedCanvas& out) {
+Status Canvas::Create(int width, int height, OwnedCanvas& out) {
   out.reset();
   if (width > kMaxCanvasDim || height > kMaxCanvasDim) {
     return kErrInvalidArg;
@@ -231,96 +188,91 @@ Status CanvasCreate(int width, int height, OwnedCanvas& out) {
   if (!canvas.ok()) {
     return kErrOom;
   }
-  canvas->width = width;
-  canvas->height = height;
-  bl_image_init(&canvas->surface);
+  Canvas& ref = canvas.value();
+  ref.width_ = width;
+  ref.height_ = height;
+  bl_image_init(&ref.surface_);
   if (width > 0 && height > 0) {
-    if (bl_image_create(&canvas->surface, width, height, BL_FORMAT_PRGB32) !=
+    if (bl_image_create(&ref.surface_, width, height, BL_FORMAT_PRGB32) !=
         BL_SUCCESS) {
       return kErrOom;
     }
-    qps::BlContext tmp(&canvas->surface, nullptr);
+    qps::BlContext tmp(&ref.surface_, nullptr);
     bl_context_clear_all(tmp.raw());
   }
   out.swap(canvas);
   return kOk;
 }
 
-void CanvasDestroy(Canvas* canvas) {
+void Canvas::Destroy(Canvas* canvas) {
   if (canvas == nullptr) {
     return;
   }
-  if (canvas->active_context != nullptr) {
-    ContextDetachCanvas(*canvas->active_context);
-    canvas->active_context = nullptr;
+  if (canvas->active_context_ != nullptr) {
+    canvas->active_context_->DetachCanvas();
+    canvas->active_context_ = nullptr;
   }
-  bl_image_destroy(&canvas->surface);
+  bl_image_destroy(&canvas->surface_);
   free(canvas);
 }
 
-BLImageCore* CanvasSurface(Canvas& canvas) { return &canvas.surface; }
+BLImageCore* Canvas::surface() { return &surface_; }
 
-const BLImageCore* CanvasSurfaceConst(const Canvas& canvas) {
-  return &canvas.surface;
-}
+const BLImageCore* Canvas::surface_const() const { return &surface_; }
 
-int CanvasWidth(const Canvas& canvas) { return canvas.width; }
+int Canvas::width() const { return width_; }
 
-int CanvasHeight(const Canvas& canvas) { return canvas.height; }
+int Canvas::height() const { return height_; }
 
-void canvas_resize(Canvas& canvas) {
-  if (canvas.width > 0 && canvas.height > 0) {
-    bl_image_create(&canvas.surface, canvas.width, canvas.height,
-                    BL_FORMAT_PRGB32);
-    qps::BlContext tmp(&canvas.surface, nullptr);
+void Canvas::Resize() {
+  if (width_ > 0 && height_ > 0) {
+    bl_image_create(&surface_, width_, height_, BL_FORMAT_PRGB32);
+    qps::BlContext tmp(&surface_, nullptr);
     bl_context_clear_all(tmp.raw());
   } else {
-    bl_image_reset(&canvas.surface);
+    bl_image_reset(&surface_);
   }
-  if (canvas.active_context != nullptr) {
-    ContextRebind(*canvas.active_context);
+  if (active_context_ != nullptr) {
+    active_context_->Rebind();
   }
 }
 
-void CanvasSetWidth(Canvas& canvas, int width) {
-  if (canvas.width == width) {
+void Canvas::SetWidth(int width) {
+  if (width_ == width) {
     return;
   }
-  canvas.width = width < 0 ? 0 : width;
-  canvas_resize(canvas);
+  width_ = width < 0 ? 0 : width;
+  Resize();
 }
 
-void CanvasSetHeight(Canvas& canvas, int height) {
-  if (canvas.height == height) {
+void Canvas::SetHeight(int height) {
+  if (height_ == height) {
     return;
   }
-  canvas.height = height < 0 ? 0 : height;
-  canvas_resize(canvas);
+  height_ = height < 0 ? 0 : height;
+  Resize();
 }
 
-const char* CanvasGetAttribute(const Canvas& canvas, const char* attr) {
-  (void)canvas;
+const char* Canvas::GetAttribute(const char* attr) const {
   (void)attr;
   return "nope";
 }
 
-bool CanvasHasAttribute(const Canvas& canvas, const char* attr) {
-  (void)canvas;
+bool Canvas::HasAttribute(const char* attr) const {
   (void)attr;
   return false;
 }
 
-bool CanvasWrite(const Canvas& canvas, const char* path) {
+bool Canvas::Write(const char* path) const {
   if (path == nullptr) {
     return false;
   }
-  return bl_image_write_to_file(&canvas.surface, path, nullptr) == BL_SUCCESS;
+  return bl_image_write_to_file(&surface_, path, nullptr) == BL_SUCCESS;
 }
 
-Status CanvasToDataUrl(const Canvas& canvas, const char* type,
-                       DataUrl& out_url) {
+Status Canvas::ToDataUrl(const char* type, DataUrl& out_url) const {
   out_url.reset();
-  if (bl_image_is_empty(&canvas.surface)) {
+  if (bl_image_is_empty(&surface_)) {
     out_url.reset(strdup("data:image/png;base64,"));
     return out_url.ok() ? kOk : kErrOom;
   }
@@ -344,7 +296,7 @@ Status CanvasToDataUrl(const Canvas& canvas, const char* type,
   }
 
   qps::BlArray buffer(BL_OBJECT_TYPE_ARRAY_UINT8);
-  if (bl_image_write_to_data(&canvas.surface, buffer.raw(), codec.raw()) !=
+  if (bl_image_write_to_data(&surface_, buffer.raw(), codec.raw()) !=
       BL_SUCCESS) {
     out_url.reset(strdup(""));
     return out_url.ok() ? kOk : kErrOom;
@@ -365,231 +317,227 @@ Status CanvasToDataUrl(const Canvas& canvas, const char* type,
   if (!out.ok()) {
     return kErrOom;
   }
-  snprintf(out.get(), total, "data:%s;base64,%s", mime, b64.c_str());
+  snprintf(out.data(), total, "data:%s;base64,%s", mime, b64.c_str());
   out_url.swap(out);
   return kOk;
 }
 
-void CanvasSetOnDraw(Canvas& canvas, OnDrawFn fn, void* user_data) {
-  canvas.on_draw = fn;
-  canvas.on_draw_user_data = user_data;
+void Canvas::SetOnDraw(OnDrawFn fn, void* user_data) {
+  on_draw_ = fn;
+  on_draw_user_data_ = user_data;
 }
 
-void CanvasInvokeOnDraw(Canvas& canvas) {
-  if (canvas.on_draw != nullptr) {
-    canvas.on_draw(canvas, canvas.on_draw_user_data);
+void Canvas::InvokeOnDraw() {
+  if (on_draw_ != nullptr) {
+    on_draw_(*this, on_draw_user_data_);
   }
 }
 
 /* --- Context2D implementation --- */
 
-Status ContextCreate(Canvas& canvas, OwnedContext& out) {
+Status Context::Create(Canvas& canvas, OwnedContext& out) {
   out.reset();
   OwnedContext ctx(static_cast<Context*>(calloc(1, sizeof(Context))));
   if (!ctx.ok()) {
     return kErrOom;
   }
-  ctx->canvas = &canvas;
-  bl_context_init(&ctx->context);
-  bl_path_init(&ctx->path);
-  text_state_init(&ctx->text_state);
-  ctx->image_smoothing_enabled = true;
+  Context& ref = ctx.value();
+  ref.canvas_ = &canvas;
+  bl_context_init(&ref.context_);
+  bl_path_init(&ref.path_);
+  text_state_init(&ref.text_state_);
+  ref.image_smoothing_enabled_ = true;
 
-  if (!bl_image_is_empty(&canvas.surface)) {
-    bl_context_begin(&ctx->context, &canvas.surface, nullptr);
+  if (!bl_image_is_empty(&canvas.surface_)) {
+    bl_context_begin(&ref.context_, &canvas.surface_, nullptr);
     BLRgba black = {0.0f, 0.0f, 0.0f, 1.0f};
-    bl_context_set_fill_style_rgba(&ctx->context, &black);
-    bl_context_set_stroke_style_rgba(&ctx->context, &black);
+    bl_context_set_fill_style_rgba(&ref.context_, &black);
+    bl_context_set_stroke_style_rgba(&ref.context_, &black);
   }
-  canvas.active_context = ctx.get();
+  canvas.active_context_ = &ref;
   out.swap(ctx);
   return kOk;
 }
 
-void ContextDestroy(Context* ctx) {
+void Context::Destroy(Context* ctx) {
   if (ctx == nullptr) {
     return;
   }
-  if (ctx->canvas != nullptr) {
-    if (ctx->canvas->active_context == ctx) {
-      ctx->canvas->active_context = nullptr;
+  if (ctx->canvas_ != nullptr) {
+    if (ctx->canvas_->active_context_ == ctx) {
+      ctx->canvas_->active_context_ = nullptr;
     }
-    ctx->canvas = nullptr;
+    ctx->canvas_ = nullptr;
   }
-  context_clear_stacks(ctx);
-  free(ctx->clip_stack);
-  free(ctx->text_stack);
+  ctx->ClearStacks();
+  free(ctx->clip_stack_);
+  free(ctx->text_stack_);
 
-  for (size_t i = 0; i < ctx->font_cache_len; i++) {
-    free(ctx->font_cache[i].key);
-    bl_font_destroy(&ctx->font_cache[i].font);
+  for (size_t i = 0; i < ctx->font_cache_len_; i++) {
+    free(ctx->font_cache_[i].key);
+    bl_font_destroy(&ctx->font_cache_[i].font);
   }
-  free(ctx->font_cache);
+  free(ctx->font_cache_);
 
-  text_state_destroy(&ctx->text_state);
-  bl_path_destroy(&ctx->path);
+  text_state_destroy(&ctx->text_state_);
+  bl_path_destroy(&ctx->path_);
   /* Work around Blend2D rastercontext.cpp forgetting .dcast() on stroke_options
    * dtor. */
-  ContextSetLineDash(*ctx, nullptr, 0);
-  bl_context_end(&ctx->context);
-  bl_context_destroy(&ctx->context);
+  ctx->SetLineDash(nullptr, 0);
+  bl_context_end(&ctx->context_);
+  bl_context_destroy(&ctx->context_);
   free(ctx);
 }
 
-Canvas* ContextCanvas(const Context& ctx) { return ctx.canvas; }
+Canvas* Context::canvas() const { return canvas_; }
 
-void ContextDetachCanvas(Context& ctx) { ctx.canvas = nullptr; }
+void Context::DetachCanvas() { canvas_ = nullptr; }
 
-void ContextRebind(Context& ctx) {
-  bl_context_end(&ctx.context);
-  if (ctx.canvas != nullptr && !bl_image_is_empty(&ctx.canvas->surface)) {
-    bl_context_begin(&ctx.context, &ctx.canvas->surface, nullptr);
+void Context::Rebind() {
+  bl_context_end(&context_);
+  if (canvas_ != nullptr && !bl_image_is_empty(&canvas_->surface_)) {
+    bl_context_begin(&context_, &canvas_->surface_, nullptr);
     BLRgba black = {0.0f, 0.0f, 0.0f, 1.0f};
-    bl_context_set_fill_style_rgba(&ctx.context, &black);
-    bl_context_set_stroke_style_rgba(&ctx.context, &black);
+    bl_context_set_fill_style_rgba(&context_, &black);
+    bl_context_set_stroke_style_rgba(&context_, &black);
   }
-  bl_path_clear(&ctx.path);
-  context_clear_stacks(&ctx);
-  text_state_destroy(&ctx.text_state);
-  text_state_init(&ctx.text_state);
+  bl_path_clear(&path_);
+  ClearStacks();
+  text_state_destroy(&text_state_);
+  text_state_init(&text_state_);
 }
 
-BLContextCore* ContextBl(Context& ctx) { return &ctx.context; }
+BLContextCore* Context::bl() { return &context_; }
 
-bool ContextSave(Context& ctx) {
-  if (ctx.clip_stack_len >= kMaxSaveDepth) {
+bool Context::Save() {
+  if (clip_stack_len_ >= kMaxSaveDepth) {
     return false;
   }
-  if (ctx.clip_stack_len == ctx.clip_stack_cap) {
-    size_t new_cap = ctx.clip_stack_cap == 0 ? 16u : ctx.clip_stack_cap * 2u;
+  if (clip_stack_len_ == clip_stack_cap_) {
+    size_t new_cap = clip_stack_cap_ == 0 ? 16u : clip_stack_cap_ * 2u;
     if (new_cap > kMaxSaveDepth) {
       new_cap = kMaxSaveDepth;
     }
-    clip_entry_t* new_clip = static_cast<clip_entry_t*>(
-        realloc(ctx.clip_stack, new_cap * sizeof(clip_entry_t)));
+    ContextClipEntry* new_clip = static_cast<ContextClipEntry*>(
+        realloc(clip_stack_, new_cap * sizeof(ContextClipEntry)));
     if (new_clip == nullptr) {
       return false;
     }
-    ctx.clip_stack = new_clip;
-    ctx.clip_stack_cap = new_cap;
+    clip_stack_ = new_clip;
+    clip_stack_cap_ = new_cap;
   }
-  if (ctx.text_stack_len == ctx.text_stack_cap) {
-    size_t new_cap = ctx.text_stack_cap == 0 ? 16u : ctx.text_stack_cap * 2u;
+  if (text_stack_len_ == text_stack_cap_) {
+    size_t new_cap = text_stack_cap_ == 0 ? 16u : text_stack_cap_ * 2u;
     if (new_cap > kMaxSaveDepth) {
       new_cap = kMaxSaveDepth;
     }
-    text_state_t* new_text = static_cast<text_state_t*>(
-        realloc(ctx.text_stack, new_cap * sizeof(text_state_t)));
+    ContextTextState* new_text = static_cast<ContextTextState*>(
+        realloc(text_stack_, new_cap * sizeof(ContextTextState)));
     if (new_text == nullptr) {
       return false;
     }
-    ctx.text_stack = new_text;
-    ctx.text_stack_cap = new_cap;
+    text_stack_ = new_text;
+    text_stack_cap_ = new_cap;
   }
 
-  clip_entry_t* ce = &ctx.clip_stack[ctx.clip_stack_len++];
-  ce->has_mask = ctx.has_clip_mask;
-  if (ctx.has_clip_mask) {
-    bl_image_init_weak(&ce->mask, &ctx.clip_mask);
+  ContextClipEntry* ce = &clip_stack_[clip_stack_len_++];
+  ce->has_mask = has_clip_mask_;
+  if (has_clip_mask_) {
+    bl_image_init_weak(&ce->mask, &clip_mask_);
   }
 
-  text_state_t* ts = &ctx.text_stack[ctx.text_stack_len++];
+  ContextTextState* ts = &text_stack_[text_stack_len_++];
   bl_font_init(&ts->font);
-  text_state_copy(ts, &ctx.text_state);
+  text_state_copy(ts, &text_state_);
 
-  bl_context_save(&ctx.context, nullptr);
+  bl_context_save(&context_, nullptr);
   return true;
 }
 
-void ContextRestore(Context& ctx) {
-  if (ctx.clip_stack_len > 0) {
-    clip_entry_t* ce = &ctx.clip_stack[--ctx.clip_stack_len];
-    if (ctx.has_clip_mask) {
-      bl_image_destroy(&ctx.clip_mask);
-      ctx.has_clip_mask = false;
+void Context::Restore() {
+  if (clip_stack_len_ > 0) {
+    ContextClipEntry* ce = &clip_stack_[--clip_stack_len_];
+    if (has_clip_mask_) {
+      bl_image_destroy(&clip_mask_);
+      has_clip_mask_ = false;
     }
     if (ce->has_mask) {
-      bl_image_init_move(&ctx.clip_mask, &ce->mask);
-      ctx.has_clip_mask = true;
+      bl_image_init_move(&clip_mask_, &ce->mask);
+      has_clip_mask_ = true;
     }
   }
-  if (ctx.text_stack_len > 0) {
-    text_state_t* ts = &ctx.text_stack[--ctx.text_stack_len];
-    text_state_copy(&ctx.text_state, ts);
+  if (text_stack_len_ > 0) {
+    ContextTextState* ts = &text_stack_[--text_stack_len_];
+    text_state_copy(&text_state_, ts);
     text_state_destroy(ts);
   }
-  bl_context_restore(&ctx.context, nullptr);
+  bl_context_restore(&context_, nullptr);
 }
 
-void ContextScale(Context& ctx, double x, double y) {
+void Context::Scale(double x, double y) {
   double params[2] = {x, y};
-  bl_context_apply_transform_op(&ctx.context, BL_TRANSFORM_OP_SCALE, params);
+  bl_context_apply_transform_op(&context_, BL_TRANSFORM_OP_SCALE, params);
 }
 
-void ContextRotate(Context& ctx, double angle) {
-  bl_context_apply_transform_op(&ctx.context, BL_TRANSFORM_OP_ROTATE, &angle);
+void Context::Rotate(double angle) {
+  bl_context_apply_transform_op(&context_, BL_TRANSFORM_OP_ROTATE, &angle);
 }
 
-void ContextTranslate(Context& ctx, double x, double y) {
+void Context::Translate(double x, double y) {
   double params[2] = {x, y};
-  bl_context_apply_transform_op(&ctx.context, BL_TRANSFORM_OP_TRANSLATE,
-                                params);
+  bl_context_apply_transform_op(&context_, BL_TRANSFORM_OP_TRANSLATE, params);
 }
 
-void ContextTransform(Context& ctx, double a, double b, double c, double d,
-                      double e, double f) {
+void Context::Transform(double a, double b, double c, double d, double e,
+                        double f) {
   BLMatrix2D m(a, b, c, d, e, f);
-  bl_context_apply_transform_op(&ctx.context, BL_TRANSFORM_OP_TRANSFORM, &m);
+  bl_context_apply_transform_op(&context_, BL_TRANSFORM_OP_TRANSFORM, &m);
 }
 
-void ContextSetTransform(Context& ctx, double a, double b, double c, double d,
-                         double e, double f) {
+void Context::SetTransform(double a, double b, double c, double d, double e,
+                           double f) {
   BLMatrix2D m(a, b, c, d, e, f);
-  bl_context_apply_transform_op(&ctx.context, BL_TRANSFORM_OP_ASSIGN, &m);
+  bl_context_apply_transform_op(&context_, BL_TRANSFORM_OP_ASSIGN, &m);
 }
 
-void ContextCreateLinearGradient(Context& ctx, double x0, double y0, double x1,
-                                 double y1, Style& out_style) {
-  (void)ctx;
+void Context::CreateLinearGradient(double x0, double y0, double x1, double y1,
+                                   Style& out_style) {
   BLLinearGradientValues vals = {x0, y0, x1, y1};
   BLGradientCore grad;
   bl_gradient_init_as(&grad, BL_GRADIENT_TYPE_LINEAR, &vals, BL_EXTEND_MODE_PAD,
                       nullptr, 0, nullptr);
-  StyleInitGradient(out_style, grad);
+  out_style.InitGradient(grad);
   bl_gradient_destroy(&grad);
 }
 
-void ContextCreateRadialGradient(Context& ctx, double x0, double y0, double r0,
-                                 double x1, double y1, double r1,
-                                 Style& out_style) {
-  (void)ctx;
+void Context::CreateRadialGradient(double x0, double y0, double r0, double x1,
+                                   double y1, double r1, Style& out_style) {
   BLRadialGradientValues vals = {x1, y1, x0, y0, r1, r0};
   BLGradientCore grad;
   bl_gradient_init_as(&grad, BL_GRADIENT_TYPE_RADIAL, &vals, BL_EXTEND_MODE_PAD,
                       nullptr, 0, nullptr);
-  StyleInitGradient(out_style, grad);
+  out_style.InitGradient(grad);
   bl_gradient_destroy(&grad);
 }
 
-void ContextCreatePattern(Context& ctx, const Canvas& image,
-                          const char* repetition, Style& out_style) {
-  (void)ctx;
+void Context::CreatePattern(const Canvas& image, const char* repetition,
+                            Style& out_style) {
   BLPatternCore pat;
-  bl_pattern_init_as(&pat, &image.surface, nullptr,
+  bl_pattern_init_as(&pat, &image.surface_, nullptr,
                      parse_extend_mode(repetition), nullptr);
-  StyleInitPattern(out_style, pat);
+  out_style.InitPattern(pat);
   bl_pattern_destroy(&pat);
 }
 
-void ContextClearRect(Context& ctx, double x, double y, double w, double h) {
+void Context::ClearRect(double x, double y, double w, double h) {
   BLRect rect = {x, y, w, h};
-  if (!ctx.has_clip_mask) {
-    bl_context_clear_rect_d(&ctx.context, &rect);
+  if (!has_clip_mask_) {
+    bl_context_clear_rect_d(&context_, &rect);
     return;
   }
 
   BLSize target_size = {0.0, 0.0};
-  bl_context_get_target_size(&ctx.context, &target_size);
+  bl_context_get_target_size(&context_, &target_size);
   int tw = static_cast<int>(target_size.w);
   int th = static_cast<int>(target_size.h);
   if (tw <= 0 || th <= 0) {
@@ -603,22 +551,22 @@ void ContextClearRect(Context& ctx, double x, double y, double w, double h) {
   bl_context_clear_all(&layer_ctx);
 
   BLMatrix2D user_tx;
-  bl_context_get_user_transform(&ctx.context, &user_tx);
+  bl_context_get_user_transform(&context_, &user_tx);
   bl_context_apply_transform_op(&layer_ctx, BL_TRANSFORM_OP_ASSIGN, &user_tx);
   bl_context_set_fill_style_rgba32(&layer_ctx, 0xFFFFFFFFu);
   bl_context_fill_rect_d(&layer_ctx, &rect);
   bl_context_apply_transform_op(&layer_ctx, BL_TRANSFORM_OP_RESET, nullptr);
   bl_context_set_comp_op(&layer_ctx, BL_COMP_OP_DST_IN);
   BLPointI zero = {0, 0};
-  bl_context_blit_image_i(&layer_ctx, &zero, &ctx.clip_mask, nullptr);
+  bl_context_blit_image_i(&layer_ctx, &zero, &clip_mask_, nullptr);
   bl_context_end(&layer_ctx);
   bl_context_destroy(&layer_ctx);
 
-  bl_context_save(&ctx.context, nullptr);
-  bl_context_apply_transform_op(&ctx.context, BL_TRANSFORM_OP_RESET, nullptr);
-  bl_context_set_comp_op(&ctx.context, BL_COMP_OP_DST_OUT);
-  bl_context_blit_image_i(&ctx.context, &zero, &layer, nullptr);
-  bl_context_restore(&ctx.context, nullptr);
+  bl_context_save(&context_, nullptr);
+  bl_context_apply_transform_op(&context_, BL_TRANSFORM_OP_RESET, nullptr);
+  bl_context_set_comp_op(&context_, BL_COMP_OP_DST_OUT);
+  bl_context_blit_image_i(&context_, &zero, &layer, nullptr);
+  bl_context_restore(&context_, nullptr);
 
   bl_image_destroy(&layer);
 }
@@ -629,46 +577,40 @@ void op_fill_rect(BLContextCore* c, void* ud) {
 void op_stroke_rect(BLContextCore* c, void* ud) {
   bl_context_stroke_rect_d(c, static_cast<const BLRect*>(ud));
 }
-void ContextFillRect(Context& ctx, double x, double y, double w, double h) {
+void Context::FillRect(double x, double y, double w, double h) {
   if (w == 0.0 || h == 0.0) {
     return;
   }
   BLRect r = {x, y, w, h};
-  draw_with_clip_mask(&ctx, op_fill_rect, &r);
+  DrawWithClipMask(op_fill_rect, &r);
 }
 
-void ContextStrokeRect(Context& ctx, double x, double y, double w, double h) {
+void Context::StrokeRect(double x, double y, double w, double h) {
   if (w == 0.0 || h == 0.0) {
     return;
   }
   BLRect r = {x, y, w, h};
-  draw_with_clip_mask(&ctx, op_stroke_rect, &r);
+  DrawWithClipMask(op_stroke_rect, &r);
 }
 
-void ContextBeginPath(Context& ctx) { bl_path_clear(&ctx.path); }
+void Context::BeginPath() { bl_path_clear(&path_); }
 
-void ContextClosePath(Context& ctx) { bl_path_close(&ctx.path); }
+void Context::ClosePath() { bl_path_close(&path_); }
 
-void ContextMoveTo(Context& ctx, double x, double y) {
-  bl_path_move_to(&ctx.path, x, y);
+void Context::MoveTo(double x, double y) { bl_path_move_to(&path_, x, y); }
+
+void Context::LineTo(double x, double y) { bl_path_line_to(&path_, x, y); }
+
+void Context::QuadraticCurveTo(double cpx, double cpy, double x, double y) {
+  bl_path_quad_to(&path_, cpx, cpy, x, y);
 }
 
-void ContextLineTo(Context& ctx, double x, double y) {
-  bl_path_line_to(&ctx.path, x, y);
+void Context::BezierCurveTo(double cp1x, double cp1y, double cp2x, double cp2y,
+                            double x, double y) {
+  bl_path_cubic_to(&path_, cp1x, cp1y, cp2x, cp2y, x, y);
 }
 
-void ContextQuadraticCurveTo(Context& ctx, double cpx, double cpy, double x,
-                             double y) {
-  bl_path_quad_to(&ctx.path, cpx, cpy, x, y);
-}
-
-void ContextBezierCurveTo(Context& ctx, double cp1x, double cp1y, double cp2x,
-                          double cp2y, double x, double y) {
-  bl_path_cubic_to(&ctx.path, cp1x, cp1y, cp2x, cp2y, x, y);
-}
-
-bool ContextArcTo(Context& ctx, double x1, double y1, double x2, double y2,
-                  double radius) {
+bool Context::ArcTo(double x1, double y1, double x2, double y2, double radius) {
   if (!isfinite(x1) || !isfinite(y1) || !isfinite(x2) || !isfinite(y2) ||
       !isfinite(radius)) {
     return true;
@@ -678,8 +620,8 @@ bool ContextArcTo(Context& ctx, double x1, double y1, double x2, double y2,
   }
 
   BLPoint p0;
-  if (bl_path_get_last_vertex(&ctx.path, &p0) != BL_SUCCESS) {
-    bl_path_move_to(&ctx.path, x1, y1);
+  if (bl_path_get_last_vertex(&path_, &p0) != BL_SUCCESS) {
+    bl_path_move_to(&path_, x1, y1);
     return true;
   }
 
@@ -692,7 +634,7 @@ bool ContextArcTo(Context& ctx, double x1, double y1, double x2, double y2,
   double len1 = hypot(dx1, dy1);
 
   if (len0 < 1e-9 || len1 < 1e-9 || radius == 0.0) {
-    bl_path_line_to(&ctx.path, x1, y1);
+    bl_path_line_to(&path_, x1, y1);
     return true;
   }
 
@@ -703,7 +645,7 @@ bool ContextArcTo(Context& ctx, double x1, double y1, double x2, double y2,
 
   double cross = ux0 * uy1 - uy0 * ux1;
   if (fabs(cross) < 1e-9) {
-    bl_path_line_to(&ctx.path, x1, y1);
+    bl_path_line_to(&path_, x1, y1);
     return true;
   }
 
@@ -713,7 +655,7 @@ bool ContextArcTo(Context& ctx, double x1, double y1, double x2, double y2,
   double half_angle = 0.5 * acos(dot);
   double tan_half = tan(half_angle);
   if (fabs(tan_half) < 1e-9) {
-    bl_path_line_to(&ctx.path, x1, y1);
+    bl_path_line_to(&path_, x1, y1);
     return true;
   }
 
@@ -736,17 +678,17 @@ bool ContextArcTo(Context& ctx, double x1, double y1, double x2, double y2,
     if (sweep > 0.0) sweep -= QPS_TWO_PI;
   }
 
-  bl_path_arc_to(&ctx.path, cx, cy, radius, radius, start_angle, sweep, false);
+  bl_path_arc_to(&path_, cx, cy, radius, radius, start_angle, sweep, false);
   return true;
 }
 
-void ContextRect(Context& ctx, double x, double y, double w, double h) {
+void Context::Rect(double x, double y, double w, double h) {
   BLRect r = {x, y, w, h};
-  bl_path_add_rect_d(&ctx.path, &r, BL_GEOMETRY_DIRECTION_CW);
+  bl_path_add_rect_d(&path_, &r, BL_GEOMETRY_DIRECTION_CW);
 }
 
-bool ContextArc(Context& ctx, double x, double y, double radius,
-                double start_angle, double end_angle, bool anticlockwise) {
+bool Context::Arc(double x, double y, double radius, double start_angle,
+                  double end_angle, bool anticlockwise) {
   if (!isfinite(x) || !isfinite(y) || !isfinite(radius) ||
       !isfinite(start_angle) || !isfinite(end_angle)) {
     return true;
@@ -774,7 +716,7 @@ bool ContextArc(Context& ctx, double x, double y, double radius,
     }
   }
 
-  bl_path_arc_to(&ctx.path, x, y, radius, radius, start_angle, sweep, false);
+  bl_path_arc_to(&path_, x, y, radius, radius, start_angle, sweep, false);
   return true;
 }
 void op_fill_path(BLContextCore* c, void* ud) {
@@ -786,23 +728,21 @@ void op_stroke_path(BLContextCore* c, void* ud) {
   BLPoint origin = {0.0, 0.0};
   bl_context_stroke_path_d(c, &origin, static_cast<const BLPathCore*>(ud));
 }
-void ContextFill(Context& ctx, const char* fill_rule) {
+void Context::Fill(const char* fill_rule) {
   if (fill_rule != nullptr) {
-    bl_context_set_fill_rule(&ctx.context, parse_fill_rule(fill_rule));
+    bl_context_set_fill_rule(&context_, parse_fill_rule(fill_rule));
   }
-  draw_with_clip_mask(&ctx, op_fill_path, &ctx.path);
+  DrawWithClipMask(op_fill_path, &path_);
 }
 
-void ContextStroke(Context& ctx) {
-  draw_with_clip_mask(&ctx, op_stroke_path, &ctx.path);
-}
+void Context::Stroke() { DrawWithClipMask(op_stroke_path, &path_); }
 
-void ContextClip(Context& ctx, const char* fill_rule) {
+void Context::Clip(const char* fill_rule) {
   if (fill_rule != nullptr) {
-    bl_context_set_fill_rule(&ctx.context, parse_fill_rule(fill_rule));
+    bl_context_set_fill_rule(&context_, parse_fill_rule(fill_rule));
   }
   BLSize target_size = {0.0, 0.0};
-  bl_context_get_target_size(&ctx.context, &target_size);
+  bl_context_get_target_size(&context_, &target_size);
   int w = static_cast<int>(target_size.w);
   int h = static_cast<int>(target_size.h);
   if (w <= 0 || h <= 0) {
@@ -816,36 +756,34 @@ void ContextClip(Context& ctx, const char* fill_rule) {
   bl_context_clear_all(&mask_ctx);
 
   BLMatrix2D user_tx;
-  bl_context_get_user_transform(&ctx.context, &user_tx);
+  bl_context_get_user_transform(&context_, &user_tx);
   bl_context_apply_transform_op(&mask_ctx, BL_TRANSFORM_OP_ASSIGN, &user_tx);
-  bl_context_set_fill_rule(&mask_ctx, bl_context_get_fill_rule(&ctx.context));
+  bl_context_set_fill_rule(&mask_ctx, bl_context_get_fill_rule(&context_));
   bl_context_set_fill_style_rgba32(&mask_ctx, 0xFFFFFFFFu);
 
   BLPoint origin = {0.0, 0.0};
-  bl_context_fill_path_d(&mask_ctx, &origin, &ctx.path);
+  bl_context_fill_path_d(&mask_ctx, &origin, &path_);
 
-  if (ctx.has_clip_mask) {
+  if (has_clip_mask_) {
     bl_context_apply_transform_op(&mask_ctx, BL_TRANSFORM_OP_RESET, nullptr);
     bl_context_set_comp_op(&mask_ctx, BL_COMP_OP_DST_IN);
     BLPointI zero = {0, 0};
-    bl_context_blit_image_i(&mask_ctx, &zero, &ctx.clip_mask, nullptr);
-    bl_image_destroy(&ctx.clip_mask);
+    bl_context_blit_image_i(&mask_ctx, &zero, &clip_mask_, nullptr);
+    bl_image_destroy(&clip_mask_);
   }
   bl_context_end(&mask_ctx);
   bl_context_destroy(&mask_ctx);
 
-  bl_image_init_move(&ctx.clip_mask, &new_mask);
-  ctx.has_clip_mask = true;
+  bl_image_init_move(&clip_mask_, &new_mask);
+  has_clip_mask_ = true;
 }
 
-bool ContextIsPointInPath(Context& ctx, double x, double y,
-                          const char* fill_rule) {
+bool Context::IsPointInPath(double x, double y, const char* fill_rule) {
   if (fill_rule != nullptr) {
-    bl_context_set_fill_rule(&ctx.context, parse_fill_rule(fill_rule));
+    bl_context_set_fill_rule(&context_, parse_fill_rule(fill_rule));
   }
   BLPoint pt = {x, y};
-  return bl_path_hit_test(&ctx.path, &pt,
-                          bl_context_get_fill_rule(&ctx.context)) ==
+  return bl_path_hit_test(&path_, &pt, bl_context_get_fill_rule(&context_)) ==
          BL_HIT_TEST_IN;
 }
 
@@ -853,118 +791,116 @@ bool ContextIsPointInPath(Context& ctx, double x, double y,
 void var_to_style(BLVarCore* var, Style* out_style) {
   BLObjectType type = bl_var_get_type(var);
   if (type == BL_OBJECT_TYPE_GRADIENT) {
-    StyleInitGradient(*out_style,
-                      *reinterpret_cast<const BLGradientCore*>(var));
+    out_style->InitGradient(*reinterpret_cast<const BLGradientCore*>(var));
     return;
   }
   if (type == BL_OBJECT_TYPE_PATTERN) {
-    StyleInitPattern(*out_style, *reinterpret_cast<const BLPatternCore*>(var));
+    out_style->InitPattern(*reinterpret_cast<const BLPatternCore*>(var));
     return;
   }
   BLRgba rgba = {0.0f, 0.0f, 0.0f, 1.0f};
   if (bl_var_to_rgba(var, &rgba) == BL_SUCCESS) {
     qps::Color c = {rgba.r, rgba.g, rgba.b, rgba.a};
-    StyleInitColor(*out_style, c);
+    out_style->InitColor(c);
     return;
   }
-  StyleInitColor(*out_style, qps::MakeColor(0x000000FFu));
+  out_style->InitColor(qps::MakeColor(0x000000FFu));
 }
-void ContextGetFillStyle(const Context& ctx, Style& out_style) {
+void Context::GetFillStyle(Style& out_style) const {
   BLVarCore var;
   bl_var_init_null(&var);
-  bl_context_get_fill_style(&ctx.context, &var);
+  bl_context_get_fill_style(&context_, &var);
   var_to_style(&var, &out_style);
   bl_var_destroy(&var);
 }
 
-void ContextSetFillStyle(Context& ctx, const Style& style) {
+void Context::SetFillStyle(const Style& style) {
   switch (style.kind) {
     case StyleKind::kColor:
-      ContextSetFillColor(ctx, style.u.color);
+      SetFillColor(style.u.color);
       break;
     case StyleKind::kGradient:
-      bl_context_set_fill_style(&ctx.context, &style.u.gradient);
+      bl_context_set_fill_style(&context_, &style.u.gradient);
       break;
     case StyleKind::kPattern:
-      bl_context_set_fill_style(&ctx.context, &style.u.pattern);
+      bl_context_set_fill_style(&context_, &style.u.pattern);
       break;
   }
 }
 
-void ContextSetFillColor(Context& ctx, qps::Color color) {
+void Context::SetFillColor(qps::Color color) {
   BLRgba rgba = {color.r, color.g, color.b, color.a};
-  bl_context_set_fill_style_rgba(&ctx.context, &rgba);
+  bl_context_set_fill_style_rgba(&context_, &rgba);
 }
 
-void ContextGetStrokeStyle(const Context& ctx, Style& out_style) {
+void Context::GetStrokeStyle(Style& out_style) const {
   BLVarCore var;
   bl_var_init_null(&var);
-  bl_context_get_stroke_style(&ctx.context, &var);
+  bl_context_get_stroke_style(&context_, &var);
   var_to_style(&var, &out_style);
   bl_var_destroy(&var);
 }
 
-void ContextSetStrokeStyle(Context& ctx, const Style& style) {
+void Context::SetStrokeStyle(const Style& style) {
   switch (style.kind) {
     case StyleKind::kColor:
-      ContextSetStrokeColor(ctx, style.u.color);
+      SetStrokeColor(style.u.color);
       break;
     case StyleKind::kGradient:
-      bl_context_set_stroke_style(&ctx.context, &style.u.gradient);
+      bl_context_set_stroke_style(&context_, &style.u.gradient);
       break;
     case StyleKind::kPattern:
-      bl_context_set_stroke_style(&ctx.context, &style.u.pattern);
+      bl_context_set_stroke_style(&context_, &style.u.pattern);
       break;
   }
 }
 
-void ContextSetStrokeColor(Context& ctx, qps::Color color) {
+void Context::SetStrokeColor(qps::Color color) {
   BLRgba rgba = {color.r, color.g, color.b, color.a};
-  bl_context_set_stroke_style_rgba(&ctx.context, &rgba);
+  bl_context_set_stroke_style_rgba(&context_, &rgba);
 }
 
 /* --- Font cache & text --- */
-font_cache_entry_t* font_cache_find(Context* ctx, const char* key) {
-  for (size_t i = 0; i < ctx->font_cache_len; i++) {
-    if (strcmp(ctx->font_cache[i].key, key) == 0) {
-      return &ctx->font_cache[i];
+ContextFontCacheEntry* Context::FontCacheFind(const char* key) {
+  for (size_t i = 0; i < font_cache_len_; i++) {
+    if (strcmp(font_cache_[i].key, key) == 0) {
+      return &font_cache_[i];
     }
   }
   return nullptr;
 }
 
-void font_cache_put(Context* ctx, const char* key,
-                    const qps::ParsedFontSpec* spec, const BLFontCore* font) {
-  if (ctx->font_cache_len == ctx->font_cache_cap) {
-    size_t new_cap = ctx->font_cache_cap == 0 ? 16u : ctx->font_cache_cap * 2u;
-    font_cache_entry_t* new_arr = static_cast<font_cache_entry_t*>(
-        realloc(ctx->font_cache, new_cap * sizeof(font_cache_entry_t)));
+void Context::FontCachePut(const char* key, const qps::ParsedFontSpec* spec,
+                           const BLFontCore* font) {
+  if (font_cache_len_ == font_cache_cap_) {
+    size_t new_cap = font_cache_cap_ == 0 ? 16u : font_cache_cap_ * 2u;
+    ContextFontCacheEntry* new_arr = static_cast<ContextFontCacheEntry*>(
+        realloc(font_cache_, new_cap * sizeof(ContextFontCacheEntry)));
     if (new_arr == nullptr) {
       return;
     }
-    ctx->font_cache = new_arr;
-    ctx->font_cache_cap = new_cap;
+    font_cache_ = new_arr;
+    font_cache_cap_ = new_cap;
   }
-  font_cache_entry_t* e = &ctx->font_cache[ctx->font_cache_len++];
+  ContextFontCacheEntry* e = &font_cache_[font_cache_len_++];
   e->key = strdup(key);
   e->spec = *spec;
   bl_font_init_weak(&e->font, font);
 }
-const BLFontCore* ensure_font_resolved(Context* ctx) {
-  if (!ctx->text_state.font_valid) {
-    font_cache_entry_t* cached = font_cache_find(ctx, ctx->text_state.font_str);
+const BLFontCore* Context::EnsureFontResolved() {
+  if (!text_state_.font_valid) {
+    ContextFontCacheEntry* cached = FontCacheFind(text_state_.font_str);
     if (cached != nullptr) {
-      ctx->text_state.font_spec = cached->spec;
-      bl_font_assign_weak(&ctx->text_state.font, &cached->font);
+      text_state_.font_spec = cached->spec;
+      bl_font_assign_weak(&text_state_.font, &cached->font);
     } else {
-      FontRegistryResolve(FontRegistryGet(), ctx->text_state.font_spec,
-                          ctx->text_state.font);
-      font_cache_put(ctx, ctx->text_state.font_str, &ctx->text_state.font_spec,
-                     &ctx->text_state.font);
+      FontRegistry::Get().Resolve(text_state_.font_spec, text_state_.font);
+      FontCachePut(text_state_.font_str, &text_state_.font_spec,
+                   &text_state_.font);
     }
-    ctx->text_state.font_valid = true;
+    text_state_.font_valid = true;
   }
-  return &ctx->text_state.font;
+  return &text_state_.font;
 }
 typedef struct {
   BLGlyphBufferCore gb;
@@ -1000,7 +936,7 @@ void shape_text_run(const BLFontCore* font, double letter_spacing_px,
 
   bl_font_get_text_metrics(font, &out->gb, &out->text_metrics);
 }
-BLPoint compute_text_alignment_offset(const text_state_t* state,
+BLPoint compute_text_alignment_offset(const ContextTextState* state,
                                       const BLTextMetrics* tm,
                                       const BLFontMetrics* fm) {
   const char* align = state->text_align;
@@ -1068,8 +1004,8 @@ void op_draw_text(BLContextCore* c, void* ud) {
   }
 }
 
-void render_text(Context* ctx, const char* text, double x, double y,
-                 bool has_max_width, double max_width, bool is_stroke) {
+void Context::RenderText(const char* text, double x, double y,
+                         bool has_max_width, double max_width, bool is_stroke) {
   if (!isfinite(x) || !isfinite(y)) {
     return;
   }
@@ -1077,16 +1013,16 @@ void render_text(Context* ctx, const char* text, double x, double y,
     return;
   }
 
-  const BLFontCore* font = ensure_font_resolved(ctx);
+  const BLFontCore* font = EnsureFontResolved();
   shaped_text_t shaped;
-  shape_text_run(font, ctx->text_state.letter_spacing_px, text, &shaped);
+  shape_text_run(font, text_state_.letter_spacing_px, text, &shaped);
   if (bl_glyph_buffer_get_size(&shaped.gb) == 0) {
     bl_glyph_buffer_destroy(&shaped.gb);
     return;
   }
 
   BLPoint offset = compute_text_alignment_offset(
-      &ctx->text_state, &shaped.text_metrics, &shaped.font_metrics);
+      &text_state_, &shaped.text_metrics, &shaped.font_metrics);
   double scale_x = 1.0;
   if (has_max_width && shaped.text_metrics.advance.x > max_width &&
       shaped.text_metrics.advance.x > 0.0) {
@@ -1101,28 +1037,28 @@ void render_text(Context* ctx, const char* text, double x, double y,
   args.offset = offset;
   args.scale_x = scale_x;
   args.is_stroke = is_stroke;
-  draw_with_clip_mask(ctx, op_draw_text, &args);
+  DrawWithClipMask(op_draw_text, &args);
 
   bl_glyph_buffer_destroy(&shaped.gb);
 }
 
-void ContextFillText(Context& ctx, const char* text, double x, double y,
-                     bool has_max_width, double max_width) {
-  render_text(&ctx, text, x, y, has_max_width, max_width, false);
+void Context::FillText(const char* text, double x, double y, bool has_max_width,
+                       double max_width) {
+  RenderText(text, x, y, has_max_width, max_width, false);
 }
 
-void ContextStrokeText(Context& ctx, const char* text, double x, double y,
-                       bool has_max_width, double max_width) {
-  render_text(&ctx, text, x, y, has_max_width, max_width, true);
+void Context::StrokeText(const char* text, double x, double y,
+                         bool has_max_width, double max_width) {
+  RenderText(text, x, y, has_max_width, max_width, true);
 }
 
-TextMetrics ContextMeasureText(Context& ctx, const char* text) {
-  const BLFontCore* font = ensure_font_resolved(&ctx);
+TextMetrics Context::MeasureText(const char* text) {
+  const BLFontCore* font = EnsureFontResolved();
   shaped_text_t shaped;
-  shape_text_run(font, ctx.text_state.letter_spacing_px, text, &shaped);
+  shape_text_run(font, text_state_.letter_spacing_px, text, &shaped);
   const BLFontMetrics* fm = &shaped.font_metrics;
   const BLTextMetrics* tm = &shaped.text_metrics;
-  BLPoint offset = compute_text_alignment_offset(&ctx.text_state, tm, fm);
+  BLPoint offset = compute_text_alignment_offset(&text_state_, tm, fm);
 
   TextMetrics res;
   res.width = tm->advance.x;
@@ -1150,29 +1086,27 @@ void op_draw_image(BLContextCore* c, void* ud) {
   const draw_image_args_t* a = static_cast<const draw_image_args_t*>(ud);
   bl_context_blit_scaled_image_d(c, &a->dst, a->image, &a->src);
 }
-void ContextDrawImageSub(Context& ctx, const BLImageCore& image,
-                         const BLRect& dst, const BLRectI& src) {
+void Context::DrawImageSub(const BLImageCore& image, const BLRect& dst,
+                           const BLRectI& src) {
   if (bl_image_is_empty(&image) || dst.w <= 0.0 || dst.h <= 0.0 || src.w <= 0 ||
       src.h <= 0) {
     return;
   }
   draw_image_args_t args = {&image, dst, src};
-  draw_with_clip_mask(&ctx, op_draw_image, &args);
+  DrawWithClipMask(op_draw_image, &args);
 }
 
-void ContextDrawImageRect(Context& ctx, const BLImageCore& image,
-                          const BLRect& dst) {
+void Context::DrawImageRect(const BLImageCore& image, const BLRect& dst) {
   BLImageData data;
   if (bl_image_get_data(&image, &data) != BL_SUCCESS || data.size.w <= 0 ||
       data.size.h <= 0) {
     return;
   }
   BLRectI src = {0, 0, data.size.w, data.size.h};
-  ContextDrawImageSub(ctx, image, dst, src);
+  DrawImageSub(image, dst, src);
 }
 
-void ContextDrawImageXy(Context& ctx, const BLImageCore& image, double dx,
-                        double dy) {
+void Context::DrawImageXy(const BLImageCore& image, double dx, double dy) {
   BLImageData data;
   if (bl_image_get_data(&image, &data) != BL_SUCCESS || data.size.w <= 0 ||
       data.size.h <= 0) {
@@ -1181,20 +1115,20 @@ void ContextDrawImageXy(Context& ctx, const BLImageCore& image, double dx,
   BLRect dst = {dx, dy, static_cast<double>(data.size.w),
                 static_cast<double>(data.size.h)};
   BLRectI src = {0, 0, data.size.w, data.size.h};
-  ContextDrawImageSub(ctx, image, dst, src);
+  DrawImageSub(image, dst, src);
 }
 
-Status ContextGetImageData(Context& ctx, int sx, int sy, int sw, int sh,
-                           PixelBuf& out_pixels) {
+Status Context::GetImageData(int sx, int sy, int sw, int sh,
+                             PixelBuf& out_pixels) {
   qps::RenderCtxHandle ref = {
-      &ctx.context, ctx.canvas != nullptr ? &ctx.canvas->surface : nullptr};
+      &context_, canvas_ != nullptr ? &canvas_->surface_ : nullptr};
   return qps::ContextGetImageData(ref, sx, sy, sw, sh, out_pixels);
 }
 
-void ContextPutImageData(Context& ctx, const ImageData& data, int dx, int dy,
-                         const BLRectI& dirty_rect) {
+void Context::PutImageData(const ImageData& data, int dx, int dy,
+                           const BLRectI& dirty_rect) {
   qps::RenderCtxHandle ref = {
-      &ctx.context, ctx.canvas != nullptr ? &ctx.canvas->surface : nullptr};
+      &context_, canvas_ != nullptr ? &canvas_->surface_ : nullptr};
   qps::PixelData pd = {data.width, data.height, data.data, data.data_len};
   qps::RectI rect = {dirty_rect.x, dirty_rect.y, dirty_rect.w, dirty_rect.h};
   qps::ContextPutImageData(ref, pd, dx, dy, rect);
@@ -1202,52 +1136,50 @@ void ContextPutImageData(Context& ctx, const ImageData& data, int dx, int dy,
 
 /* --- Properties --- */
 
-bool ContextGetImageSmoothingEnabled(const Context& ctx) {
-  return ctx.image_smoothing_enabled;
+bool Context::image_smoothing_enabled() const {
+  return image_smoothing_enabled_;
 }
 
-void ContextSetImageSmoothingEnabled(Context& ctx, bool enabled) {
-  ctx.image_smoothing_enabled = enabled;
+void Context::SetImageSmoothingEnabled(bool enabled) {
+  image_smoothing_enabled_ = enabled;
   bl_context_set_hint(
-      &ctx.context, BL_CONTEXT_HINT_PATTERN_QUALITY,
+      &context_, BL_CONTEXT_HINT_PATTERN_QUALITY,
       enabled ? BL_PATTERN_QUALITY_BILINEAR : BL_PATTERN_QUALITY_NEAREST);
 }
 
-void ContextSetLineDash(Context& ctx, const double* segments, size_t count) {
+void Context::SetLineDash(const double* segments, size_t count) {
   qps::RenderCtxHandle ref = {
-      &ctx.context, ctx.canvas != nullptr ? &ctx.canvas->surface : nullptr};
+      &context_, canvas_ != nullptr ? &canvas_->surface_ : nullptr};
   qps::ContextSetLineDash(ref, segments, count);
 }
 
-Status ContextGetLineDash(const Context& ctx, LineDashBuf& out_segs) {
-  qps::RenderCtxHandle ref = {const_cast<BLContextCore*>(&ctx.context),
-                              nullptr};
+Status Context::GetLineDash(LineDashBuf& out_segs) const {
+  qps::RenderCtxHandle ref = {const_cast<BLContextCore*>(&context_), nullptr};
   return qps::ContextGetLineDash(ref, out_segs);
 }
 
-double ContextGetLineDashOffset(const Context& ctx) {
-  return bl_context_get_stroke_dash_offset(&ctx.context);
+double Context::line_dash_offset() const {
+  return bl_context_get_stroke_dash_offset(&context_);
 }
 
-void ContextSetLineDashOffset(Context& ctx, double offset) {
+void Context::SetLineDashOffset(double offset) {
   if (isfinite(offset)) {
-    bl_context_set_stroke_dash_offset(&ctx.context, offset);
+    bl_context_set_stroke_dash_offset(&context_, offset);
   }
 }
 
-double ContextGetLineWidth(const Context& ctx) {
-  return bl_context_get_stroke_width(&ctx.context);
+double Context::line_width() const {
+  return bl_context_get_stroke_width(&context_);
 }
 
-void ContextSetLineWidth(Context& ctx, double width) {
+void Context::SetLineWidth(double width) {
   if (isfinite(width) && width > 0.0) {
-    bl_context_set_stroke_width(&ctx.context, width);
+    bl_context_set_stroke_width(&context_, width);
   }
 }
 
-const char* ContextGetLineCap(const Context& ctx) {
-  switch (
-      bl_context_get_stroke_cap(&ctx.context, BL_STROKE_CAP_POSITION_START)) {
+const char* Context::line_cap() const {
+  switch (bl_context_get_stroke_cap(&context_, BL_STROKE_CAP_POSITION_START)) {
     case BL_STROKE_CAP_ROUND:
       return "round";
     case BL_STROKE_CAP_SQUARE:
@@ -1257,19 +1189,19 @@ const char* ContextGetLineCap(const Context& ctx) {
   }
 }
 
-void ContextSetLineCap(Context& ctx, const char* cap) {
+void Context::SetLineCap(const char* cap) {
   if (cap == nullptr) return;
   if (strcmp(cap, "butt") == 0) {
-    bl_context_set_stroke_caps(&ctx.context, BL_STROKE_CAP_BUTT);
+    bl_context_set_stroke_caps(&context_, BL_STROKE_CAP_BUTT);
   } else if (strcmp(cap, "round") == 0) {
-    bl_context_set_stroke_caps(&ctx.context, BL_STROKE_CAP_ROUND);
+    bl_context_set_stroke_caps(&context_, BL_STROKE_CAP_ROUND);
   } else if (strcmp(cap, "square") == 0) {
-    bl_context_set_stroke_caps(&ctx.context, BL_STROKE_CAP_SQUARE);
+    bl_context_set_stroke_caps(&context_, BL_STROKE_CAP_SQUARE);
   }
 }
 
-const char* ContextGetLineJoin(const Context& ctx) {
-  switch (bl_context_get_stroke_join(&ctx.context)) {
+const char* Context::line_join() const {
+  switch (bl_context_get_stroke_join(&context_)) {
     case BL_STROKE_JOIN_ROUND:
       return "round";
     case BL_STROKE_JOIN_BEVEL:
@@ -1279,34 +1211,34 @@ const char* ContextGetLineJoin(const Context& ctx) {
   }
 }
 
-void ContextSetLineJoin(Context& ctx, const char* join) {
+void Context::SetLineJoin(const char* join) {
   if (join == nullptr) return;
   if (strcmp(join, "round") == 0) {
-    bl_context_set_stroke_join(&ctx.context, BL_STROKE_JOIN_ROUND);
+    bl_context_set_stroke_join(&context_, BL_STROKE_JOIN_ROUND);
   } else if (strcmp(join, "bevel") == 0) {
-    bl_context_set_stroke_join(&ctx.context, BL_STROKE_JOIN_BEVEL);
+    bl_context_set_stroke_join(&context_, BL_STROKE_JOIN_BEVEL);
   } else if (strcmp(join, "miter") == 0) {
-    bl_context_set_stroke_join(&ctx.context, BL_STROKE_JOIN_MITER_CLIP);
+    bl_context_set_stroke_join(&context_, BL_STROKE_JOIN_MITER_CLIP);
   }
 }
 
-double ContextGetMiterLimit(const Context& ctx) {
-  return bl_context_get_stroke_miter_limit(&ctx.context);
+double Context::miter_limit() const {
+  return bl_context_get_stroke_miter_limit(&context_);
 }
 
-void ContextSetMiterLimit(Context& ctx, double limit) {
+void Context::SetMiterLimit(double limit) {
   if (isfinite(limit) && limit > 0.0) {
-    bl_context_set_stroke_miter_limit(&ctx.context, limit);
+    bl_context_set_stroke_miter_limit(&context_, limit);
   }
 }
 
-double ContextGetGlobalAlpha(const Context& ctx) {
-  return bl_context_get_global_alpha(&ctx.context);
+double Context::global_alpha() const {
+  return bl_context_get_global_alpha(&context_);
 }
 
-void ContextSetGlobalAlpha(Context& ctx, double alpha) {
+void Context::SetGlobalAlpha(double alpha) {
   if (isfinite(alpha) && alpha >= 0.0 && alpha <= 1.0) {
-    bl_context_set_global_alpha(&ctx.context, alpha);
+    bl_context_set_global_alpha(&context_, alpha);
   }
 }
 
@@ -1338,8 +1270,8 @@ const comp_op_entry_t kCompOps[] = {
     {"difference", BL_COMP_OP_DIFFERENCE},
     {"exclusion", BL_COMP_OP_EXCLUSION},
 };
-const char* ContextGetGlobalCompositeOperation(const Context& ctx) {
-  BLCompOp op = bl_context_get_comp_op(&ctx.context);
+const char* Context::global_composite_operation() const {
+  BLCompOp op = bl_context_get_comp_op(&context_);
   for (const auto& entry : kCompOps) {
     if (entry.op == op) {
       return entry.name;
@@ -1348,39 +1280,35 @@ const char* ContextGetGlobalCompositeOperation(const Context& ctx) {
   return "source-over";
 }
 
-void ContextSetGlobalCompositeOperation(Context& ctx, const char* op) {
+void Context::SetGlobalCompositeOperation(const char* op) {
   if (op == nullptr) {
     return;
   }
   for (const auto& entry : kCompOps) {
     if (strcmp(entry.name, op) == 0) {
-      bl_context_set_comp_op(&ctx.context, entry.op);
+      bl_context_set_comp_op(&context_, entry.op);
       return;
     }
   }
 }
 
-const char* ContextGetFont(const Context& ctx) {
-  return ctx.text_state.font_str;
-}
+const char* Context::font() const { return text_state_.font_str; }
 
-void ContextSetFont(Context& ctx, const char* font) {
-  if (font == nullptr || strcmp(font, ctx.text_state.font_str) == 0) {
+void Context::SetFont(const char* font) {
+  if (font == nullptr || strcmp(font, text_state_.font_str) == 0) {
     return;
   }
 
-  font_cache_entry_t* cached = font_cache_find(&ctx, font);
+  ContextFontCacheEntry* cached = FontCacheFind(font);
   if (cached != nullptr) {
-    snprintf(ctx.text_state.font_str, sizeof(ctx.text_state.font_str), "%s",
-             font);
-    ctx.text_state.font_spec = cached->spec;
-    bl_font_assign_weak(&ctx.text_state.font, &cached->font);
-    ctx.text_state.font_valid = true;
+    snprintf(text_state_.font_str, sizeof(text_state_.font_str), "%s", font);
+    text_state_.font_spec = cached->spec;
+    bl_font_assign_weak(&text_state_.font, &cached->font);
+    text_state_.font_valid = true;
     double spacing = 0.0;
-    if (qps::TryParseCssLetterSpacing(ctx.text_state.letter_spacing_str,
-                                      ctx.text_state.font_spec.size_px,
-                                      spacing)) {
-      ctx.text_state.letter_spacing_px = spacing;
+    if (qps::TryParseCssLetterSpacing(text_state_.letter_spacing_str,
+                                      text_state_.font_spec.size_px, spacing)) {
+      text_state_.letter_spacing_px = spacing;
     }
     return;
   }
@@ -1392,78 +1320,69 @@ void ContextSetFont(Context& ctx, const char* font) {
 
   BLFontCore resolved;
   bl_font_init(&resolved);
-  FontRegistryResolve(FontRegistryGet(), spec, resolved);
+  FontRegistry::Get().Resolve(spec, resolved);
 
-  snprintf(ctx.text_state.font_str, sizeof(ctx.text_state.font_str), "%s",
-           font);
-  ctx.text_state.font_spec = spec;
-  bl_font_assign_weak(&ctx.text_state.font, &resolved);
-  ctx.text_state.font_valid = true;
+  snprintf(text_state_.font_str, sizeof(text_state_.font_str), "%s", font);
+  text_state_.font_spec = spec;
+  bl_font_assign_weak(&text_state_.font, &resolved);
+  text_state_.font_valid = true;
 
-  font_cache_put(&ctx, font, &spec, &resolved);
+  FontCachePut(font, &spec, &resolved);
   bl_font_destroy(&resolved);
 
   double spacing = 0.0;
-  if (qps::TryParseCssLetterSpacing(ctx.text_state.letter_spacing_str,
-                                    ctx.text_state.font_spec.size_px,
-                                    spacing)) {
-    ctx.text_state.letter_spacing_px = spacing;
+  if (qps::TryParseCssLetterSpacing(text_state_.letter_spacing_str,
+                                    text_state_.font_spec.size_px, spacing)) {
+    text_state_.letter_spacing_px = spacing;
   }
 }
 
-const char* ContextGetTextAlign(const Context& ctx) {
-  return ctx.text_state.text_align;
-}
+const char* Context::text_align() const { return text_state_.text_align; }
 
-void ContextSetTextAlign(Context& ctx, const char* align) {
+void Context::SetTextAlign(const char* align) {
   if (align == nullptr) return;
   if (strcmp(align, "start") == 0 || strcmp(align, "end") == 0 ||
       strcmp(align, "left") == 0 || strcmp(align, "right") == 0 ||
       strcmp(align, "center") == 0) {
-    snprintf(ctx.text_state.text_align, sizeof(ctx.text_state.text_align), "%s",
+    snprintf(text_state_.text_align, sizeof(text_state_.text_align), "%s",
              align);
   }
 }
 
-const char* ContextGetTextBaseline(const Context& ctx) {
-  return ctx.text_state.text_baseline;
-}
+const char* Context::text_baseline() const { return text_state_.text_baseline; }
 
-void ContextSetTextBaseline(Context& ctx, const char* baseline) {
+void Context::SetTextBaseline(const char* baseline) {
   if (baseline == nullptr) return;
   if (strcmp(baseline, "top") == 0 || strcmp(baseline, "hanging") == 0 ||
       strcmp(baseline, "middle") == 0 || strcmp(baseline, "alphabetic") == 0 ||
       strcmp(baseline, "ideographic") == 0 || strcmp(baseline, "bottom") == 0) {
-    snprintf(ctx.text_state.text_baseline, sizeof(ctx.text_state.text_baseline),
-             "%s", baseline);
+    snprintf(text_state_.text_baseline, sizeof(text_state_.text_baseline), "%s",
+             baseline);
   }
 }
 
-const char* ContextGetDirection(const Context& ctx) {
-  return ctx.text_state.direction;
-}
+const char* Context::direction() const { return text_state_.direction; }
 
-void ContextSetDirection(Context& ctx, const char* dir) {
+void Context::SetDirection(const char* dir) {
   if (dir == nullptr) return;
   if (strcmp(dir, "ltr") == 0 || strcmp(dir, "rtl") == 0 ||
       strcmp(dir, "inherit") == 0) {
-    snprintf(ctx.text_state.direction, sizeof(ctx.text_state.direction), "%s",
-             dir);
+    snprintf(text_state_.direction, sizeof(text_state_.direction), "%s", dir);
   }
 }
 
-const char* ContextGetLetterSpacing(const Context& ctx) {
-  return ctx.text_state.letter_spacing_str;
+const char* Context::letter_spacing() const {
+  return text_state_.letter_spacing_str;
 }
 
-void ContextSetLetterSpacing(Context& ctx, const char* spacing) {
+void Context::SetLetterSpacing(const char* spacing) {
   if (spacing == nullptr) return;
   double px = 0.0;
-  if (qps::TryParseCssLetterSpacing(spacing, ctx.text_state.font_spec.size_px,
+  if (qps::TryParseCssLetterSpacing(spacing, text_state_.font_spec.size_px,
                                     px)) {
-    snprintf(ctx.text_state.letter_spacing_str,
-             sizeof(ctx.text_state.letter_spacing_str), "%s", spacing);
-    ctx.text_state.letter_spacing_px = px;
+    snprintf(text_state_.letter_spacing_str,
+             sizeof(text_state_.letter_spacing_str), "%s", spacing);
+    text_state_.letter_spacing_px = px;
   }
 }
 

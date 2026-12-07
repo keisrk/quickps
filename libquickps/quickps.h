@@ -35,7 +35,6 @@ class SvgText {
   SvgText(const SvgText&) = delete;
   SvgText& operator=(const SvgText&) = delete;
 
-  char* QPS_NULLABLE get() const { return ptr_; }
   const char* QPS_NULLABLE c_str() const { return ptr_; }
   bool ok() const { return ptr_ != nullptr; }
 

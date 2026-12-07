@@ -20,7 +20,7 @@ class Base64Text {
   Base64Text(const Base64Text&) = delete;
   Base64Text& operator=(const Base64Text&) = delete;
 
-  char* QPS_NULLABLE get() const { return ptr_; }
+  char* QPS_NULLABLE data() const { return ptr_; }
   const char* QPS_NULLABLE c_str() const { return ptr_; }
   size_t size() const { return len_; }
   bool ok() const { return ptr_ != nullptr; }

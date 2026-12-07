@@ -70,13 +70,13 @@ TEST(FontParserTest, LetterSpacingUnits) {
 }
 
 TEST(FontRegistryTest, ResolvesByFamilyNameAndFallback) {
-  qps::FontRegistry& registry = qps::FontRegistryGet();
+  qps::FontRegistry& registry = qps::FontRegistry::Get();
 
   qps::ParsedFontSpec abeezee_spec;
   ASSERT_TRUE(qps::TryParseCssFont("32px ABeeZee", abeezee_spec));
   BLFontCore font;
   bl_font_init(&font);
-  qps::FontRegistryResolve(registry, abeezee_spec, font);
+  registry.Resolve(abeezee_spec, font);
   EXPECT_FLOAT_EQ(bl_font_get_size(&font), 32.0f);
 
   BLFontFaceCore face;
@@ -95,7 +95,7 @@ TEST(FontRegistryTest, ResolvesByFamilyNameAndFallback) {
                                    fallback_spec));
   BLFontCore fallback_font;
   bl_font_init(&fallback_font);
-  qps::FontRegistryResolve(registry, fallback_spec, fallback_font);
+  registry.Resolve(fallback_spec, fallback_font);
   EXPECT_FLOAT_EQ(bl_font_get_size(&fallback_font), 20.0f);
   bl_font_destroy(&fallback_font);
 }

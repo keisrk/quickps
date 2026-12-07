@@ -29,11 +29,6 @@ class JsValGuard {
   JsValGuard& operator=(const JsValGuard&) = delete;
 
   JSValue get() const { return val_; }
-  JSValue* slot() {
-    JS_FreeValue(&ctx_, val_);
-    val_ = JsUndef();
-    return &val_;
-  }
   bool is_exception() const { return JS_IsException(val_) != 0; }
   bool is_null() const { return JS_IsNull(val_) != 0; }
   bool is_undefined() const { return JS_IsUndefined(val_) != 0; }

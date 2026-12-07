@@ -1261,7 +1261,7 @@ JSValue js_c2d_put_image_data(JSContext* ctx, JSValueConst this_val, int argc,
       buf.height = h;
       buf.data = raw + byte_offset;
       buf.data_len = byte_length;
-      ContextPutImageData(*c2d, buf, dx, dy, &dirty);
+      ContextPutImageData(*c2d, buf, dx, dy, dirty);
     }
   }
   return JS_UNDEFINED;

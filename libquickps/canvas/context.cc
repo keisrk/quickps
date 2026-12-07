@@ -371,7 +371,7 @@ void CanvasSetOnDraw(Canvas& canvas, OnDrawFn fn, void* user_data) {
 
 void CanvasInvokeOnDraw(Canvas& canvas) {
   if (canvas.on_draw != nullptr) {
-    canvas.on_draw(&canvas, canvas.on_draw_user_data);
+    canvas.on_draw(canvas, canvas.on_draw_user_data);
   }
 }
 
@@ -1192,15 +1192,11 @@ ImageData ContextGetImageData(Context& ctx, int sx, int sy, int sw, int sh) {
 }
 
 void ContextPutImageData(Context& ctx, const ImageData& data, int dx, int dy,
-                         const BLRectI* dirty_rect) {
-  if (dirty_rect == nullptr) {
-    return;
-  }
+                         const BLRectI& dirty_rect) {
   qps::RenderCtxHandle ref = {
       &ctx.context, ctx.canvas != nullptr ? &ctx.canvas->surface : nullptr};
   qps::PixelData pd = {data.width, data.height, data.data, data.data_len};
-  qps::RectI rect = {dirty_rect->x, dirty_rect->y, dirty_rect->w,
-                     dirty_rect->h};
+  qps::RectI rect = {dirty_rect.x, dirty_rect.y, dirty_rect.w, dirty_rect.h};
   qps::ContextPutImageData(ref, pd, dx, dy, rect);
 }
 

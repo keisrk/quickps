@@ -14,7 +14,7 @@ namespace qps {
 struct Canvas;
 struct Context;
 
-using OnDrawFn = void (*)(Canvas* canvas, void* user_data);
+using OnDrawFn = void (*)(Canvas& canvas, void* user_data);
 
 struct ImageData {
   int width;
@@ -121,7 +121,7 @@ void ContextDrawImageSub(Context& ctx, const BLImageCore& image,
 
 ImageData ContextGetImageData(Context& ctx, int sx, int sy, int sw, int sh);
 void ContextPutImageData(Context& ctx, const ImageData& data, int dx, int dy,
-                         const BLRectI* dirty_rect);
+                         const BLRectI& dirty_rect);
 
 bool ContextGetImageSmoothingEnabled(const Context& ctx);
 void ContextSetImageSmoothingEnabled(Context& ctx, bool enabled);

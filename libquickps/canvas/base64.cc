@@ -55,7 +55,7 @@ size_t Base64EncodeBuf(const uint8_t* data, size_t len, char* out,
   return o;
 }
 
-Status Base64Encode(const uint8_t* data, size_t len, UniqueCString& out) {
+Status Base64Encode(const uint8_t* data, size_t len, Base64Text& out) {
   out.reset();
   size_t enc_len = Base64EncodedLen(len);
   if (len > 0 && enc_len == 0) {
@@ -64,7 +64,7 @@ Status Base64Encode(const uint8_t* data, size_t len, UniqueCString& out) {
   if (enc_len == SIZE_MAX) {
     return kErrOom;
   }
-  UniqueCString tmp(static_cast<char*>(malloc(enc_len + 1u)));
+  Base64Text tmp(static_cast<char*>(malloc(enc_len + 1u)), enc_len);
   if (!tmp.ok()) {
     return kErrOom;
   }
@@ -122,19 +122,18 @@ size_t Base64DecodeBuf(const char* in, size_t in_len, uint8_t* out,
   return o;
 }
 
-Status Base64Decode(const char* in, size_t in_len, UniquePtr<uint8_t>& out,
-                    size_t& out_len) {
+Status Base64Decode(const char* in, size_t in_len, Base64Bytes& out) {
   out.reset();
-  out_len = 0;
   if (in == nullptr || in_len == 0) {
     return kErrInvalidArg;
   }
   size_t max_out = (in_len / 4u) * 3u + 3u;
-  UniquePtr<uint8_t> tmp(static_cast<uint8_t*>(malloc(max_out)));
-  if (!tmp.ok()) {
+  uint8_t* raw = static_cast<uint8_t*>(malloc(max_out));
+  if (raw == nullptr) {
     return kErrOom;
   }
-  out_len = Base64DecodeBuf(in, in_len, tmp.get(), max_out);
+  size_t decoded_len = Base64DecodeBuf(in, in_len, raw, max_out);
+  Base64Bytes tmp(raw, decoded_len);
   out.swap(tmp);
   return kOk;
 }

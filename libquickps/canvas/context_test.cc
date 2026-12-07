@@ -44,16 +44,16 @@ class CanvasRenderingContext2dTest : public ::testing::Test {
 };
 
 TEST_F(CanvasRenderingContext2dTest, Blend2dApi) {
-  qps::UniqueCanvas canvas;
+  qps::OwnedCanvas canvas;
   ASSERT_EQ(qps::CanvasCreate(600, 480, canvas), qps::kOk);
-  qps::UniqueContext ctx;
+  qps::OwnedContext ctx;
   ASSERT_EQ(qps::ContextCreate(*canvas, ctx), qps::kOk);
 }
 
 TEST_F(CanvasRenderingContext2dTest, ClipShim) {
-  qps::UniqueCanvas canvas;
+  qps::OwnedCanvas canvas;
   ASSERT_EQ(qps::CanvasCreate(100, 100, canvas), qps::kOk);
-  qps::UniqueContext ctx;
+  qps::OwnedContext ctx;
   ASSERT_EQ(qps::ContextCreate(*canvas, ctx), qps::kOk);
 
   ASSERT_TRUE(qps::ContextSave(*ctx));

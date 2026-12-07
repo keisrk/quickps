@@ -57,10 +57,10 @@ TEST_F(E2eTest, ExportSvg) {
   ASSERT_EQ(qps_.Compile(kSource, code), qps::kOk);
   ASSERT_EQ(qps_.Execute(scope, code), qps::kOk);
 
-  qps::UniqueCString svg_buf;
+  qps::SvgText svg_buf;
   ASSERT_EQ(qps_.ExportSvg(scope, svg_buf), qps::kOk);
   ASSERT_TRUE(svg_buf.ok());
-  std::string svg(svg_buf.get());
+  std::string svg(svg_buf.c_str());
 
   EXPECT_NE(svg.find("<svg"), std::string::npos);
   EXPECT_NE(svg.find("xmlns=\"http://www.w3.org/2000/svg\""),

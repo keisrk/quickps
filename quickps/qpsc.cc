@@ -4,7 +4,6 @@
 #include <sys/stat.h>
 
 #include "libquickps/logger.h"
-#include "libquickps/owned.h"
 #include "libquickps/qjs.h"
 #include "libquickps/quickps.h"
 
@@ -47,6 +46,66 @@ const char* MatchOptArg(int argc, char** argv, int& idx, const char* short_opt,
   return nullptr;
 }
 
+class ScopedFile {
+  FILE* fp_;
+
+ public:
+  explicit ScopedFile(FILE* fp) : fp_(fp) {}
+  ~ScopedFile() {
+    if (fp_ != nullptr) {
+      fclose(fp_);
+    }
+  }
+  ScopedFile(const ScopedFile&) = delete;
+  ScopedFile& operator=(const ScopedFile&) = delete;
+
+  FILE* get() const { return fp_; }
+  bool ok() const { return fp_ != nullptr; }
+};
+
+class HeapStr {
+  char* ptr_;
+
+ public:
+  HeapStr() : ptr_(nullptr) {}
+  explicit HeapStr(char* p) : ptr_(p) {}
+  ~HeapStr() { free(ptr_); }
+  HeapStr(const HeapStr&) = delete;
+  HeapStr& operator=(const HeapStr&) = delete;
+
+  char* get() const { return ptr_; }
+  bool ok() const { return ptr_ != nullptr; }
+  char& operator[](size_t i) const { return ptr_[i]; }
+
+  char* release() {
+    char* out = ptr_;
+    ptr_ = nullptr;
+    return out;
+  }
+
+  void reset(char* p = nullptr) {
+    if (ptr_ != p) {
+      free(ptr_);
+      ptr_ = p;
+    }
+  }
+
+  bool grow(size_t new_cap) {
+    char* next = static_cast<char*>(realloc(ptr_, new_cap));
+    if (next == nullptr) {
+      return false;
+    }
+    ptr_ = next;
+    return true;
+  }
+
+  void swap(HeapStr& other) noexcept {
+    char* tmp = ptr_;
+    ptr_ = other.ptr_;
+    other.ptr_ = tmp;
+  }
+};
+
 struct OwnedImageSpec {
   char* id;
   char* path;
@@ -84,8 +143,8 @@ class ImageList {
       cap_ = new_cap;
     }
 
-    qps::UniqueCString id;
-    qps::UniqueCString path;
+    HeapStr id;
+    HeapStr path;
 
     const char* eq = strchr(spec, '=');
     if (eq != nullptr) {
@@ -133,11 +192,11 @@ bool FileExists(const char* path) {
   return stat(path, &st) == 0;
 }
 
-qps::Status ReadAllStream(FILE* fp, qps::UniqueCString& out) {
+qps::Status ReadAllStream(FILE* fp, HeapStr& out) {
   out.reset();
   size_t cap = 4096u;
   size_t len = 0;
-  qps::UniqueCString buf(static_cast<char*>(malloc(cap)));
+  HeapStr buf(static_cast<char*>(malloc(cap)));
   if (!buf.ok()) {
     return qps::kErrOom;
   }
@@ -146,7 +205,7 @@ qps::Status ReadAllStream(FILE* fp, qps::UniqueCString& out) {
     len += n;
     if (cap - len - 1u == 0) {
       cap *= 2u;
-      if (!qps::ReallocateBuf(buf, cap)) {
+      if (!buf.grow(cap)) {
         return qps::kErrOom;
       }
     }
@@ -174,6 +233,27 @@ void OnDrawCallback(qps::Canvas& cvs, void* user_data) {
   }
 }
 
+class ImageSpecBuf {
+  qps::ImageSpec* ptr_ = nullptr;
+
+ public:
+  ImageSpecBuf() = default;
+  ~ImageSpecBuf() { free(ptr_); }
+  ImageSpecBuf(const ImageSpecBuf&) = delete;
+  ImageSpecBuf& operator=(const ImageSpecBuf&) = delete;
+
+  qps::ImageSpec* get() const { return ptr_; }
+  bool ok() const { return ptr_ != nullptr; }
+  qps::ImageSpec& operator[](size_t i) const { return ptr_[i]; }
+
+  void reset(qps::ImageSpec* p = nullptr) {
+    if (ptr_ != p) {
+      free(ptr_);
+      ptr_ = p;
+    }
+  }
+};
+
 bool RunCompiler(FILE* input, const char* output_path, int width, int height,
                  const ImageList& images) {
   for (size_t i = 0; i < images.size(); i++) {
@@ -183,7 +263,7 @@ bool RunCompiler(FILE* input, const char* output_path, int width, int height,
     }
   }
 
-  qps::UniqueCString source;
+  HeapStr source;
   qps::Status err = ReadAllStream(input, source);
   if (err != qps::kOk) {
     qps::LogError("[%s] Failed to read input", qps::StatusName(err));
@@ -197,7 +277,7 @@ bool RunCompiler(FILE* input, const char* output_path, int width, int height,
     return false;
   }
 
-  qps::UniquePtr<qps::ImageSpec> specs;
+  ImageSpecBuf specs;
   if (images.size() > 0) {
     specs.reset(static_cast<qps::ImageSpec*>(
         malloc(images.size() * sizeof(qps::ImageSpec))));
@@ -260,19 +340,19 @@ bool RunCompiler(FILE* input, const char* output_path, int width, int height,
   }
 
   if (HasSvgExtension(output_path)) {
-    qps::UniqueCString svg;
+    qps::SvgText svg;
     err = qps.ExportSvg(scope, svg);
     if (err != qps::kOk) {
       qps::LogError("[%s] ExportSvg failed", qps::StatusName(err));
       qps.DumpError(stderr);
       return false;
     }
-    qps::UniqueFile out(fopen(output_path, "wb"));
+    ScopedFile out(fopen(output_path, "wb"));
     if (!out.ok()) {
       qps::LogError("Failed to open output file: %s", output_path);
       return false;
     }
-    fputs(svg.get(), out.get());
+    fputs(svg.c_str(), out.get());
   }
 
   return true;
@@ -340,7 +420,7 @@ int main(int argc, char** argv) {
   if (strcmp(input_path, "-") == 0) {
     ok = RunCompiler(stdin, output_path, width, height, images);
   } else {
-    qps::UniqueFile fp(fopen(input_path, "rb"));
+    ScopedFile fp(fopen(input_path, "rb"));
     if (!fp.ok()) {
       qps::LogError("Failed to open input file: %s", input_path);
       return EXIT_FAILURE;

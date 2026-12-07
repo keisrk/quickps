@@ -6,7 +6,6 @@
 #include <stdlib.h>
 
 #include "libquickps/canvas/status.h"
-#include "libquickps/owned.h"
 
 namespace qps {
 
@@ -105,17 +104,79 @@ class JsOwnedVal {
   }
 };
 
+class JsDashBuf {
+  double* data_;
+  size_t count_;
+
+ public:
+  JsDashBuf() : data_(nullptr), count_(0) {}
+  JsDashBuf(double* p, size_t count) : data_(p), count_(count) {}
+  ~JsDashBuf() { free(data_); }
+  JsDashBuf(const JsDashBuf&) = delete;
+  JsDashBuf& operator=(const JsDashBuf&) = delete;
+
+  double* data() const { return data_; }
+  size_t size() const { return count_; }
+  bool ok() const { return data_ != nullptr; }
+  double& operator[](size_t i) const { return data_[i]; }
+
+  void reset(double* p = nullptr, size_t count = 0) {
+    if (data_ != p) {
+      free(data_);
+      data_ = p;
+    }
+    count_ = p != nullptr ? count : 0;
+  }
+
+  void swap(JsDashBuf& other) {
+    double* tmp_p = data_;
+    data_ = other.data_;
+    other.data_ = tmp_p;
+    size_t tmp_c = count_;
+    count_ = other.count_;
+    other.count_ = tmp_c;
+  }
+};
+
+class JsDataUrl {
+  char* ptr_;
+
+ public:
+  JsDataUrl() : ptr_(nullptr) {}
+  explicit JsDataUrl(char* p) : ptr_(p) {}
+  ~JsDataUrl() { free(ptr_); }
+  JsDataUrl(const JsDataUrl&) = delete;
+  JsDataUrl& operator=(const JsDataUrl&) = delete;
+
+  char* get() const { return ptr_; }
+  const char* c_str() const { return ptr_; }
+  bool ok() const { return ptr_ != nullptr; }
+  char& operator[](size_t i) const { return ptr_[i]; }
+
+  void reset(char* p = nullptr) {
+    if (ptr_ != p) {
+      free(ptr_);
+      ptr_ = p;
+    }
+  }
+
+  void swap(JsDataUrl& other) {
+    char* tmp = ptr_;
+    ptr_ = other.ptr_;
+    other.ptr_ = tmp;
+  }
+};
+
 /* Narrow Canvas/Context2D backend operations (zero Blend2D headers). */
 class CanvasBackend {
  public:
   static void SetLineDash(Context2dHandle& c2d, const double* segments,
                           size_t count);
   QPS_NODISCARD static qps::Status GetLineDash(const Context2dHandle& c2d,
-                                               UniquePtr<double>& out_segs,
-                                               size_t& out_count);
+                                               JsDashBuf& out_segs);
   QPS_NODISCARD static qps::Status ToDataUrl(const CanvasHandle& cvs,
                                              const char* type,
-                                             UniqueCString& out_url);
+                                             JsDataUrl& out_url);
   QPS_NODISCARD static qps::Status WriteFile(const CanvasHandle& cvs,
                                              const char* path);
 };

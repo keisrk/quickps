@@ -197,18 +197,16 @@ void CanvasBackend::SetLineDash(Context2dHandle& c2d, const double* segments,
 }
 
 qps::Status CanvasBackend::GetLineDash(const Context2dHandle& c2d,
-                                       UniquePtr<double>& out_segs,
-                                       size_t& out_count) {
+                                       JsDashBuf& out_segs) {
   (void)c2d;
   out_segs.reset();
-  out_count = 0;
   uint32_t n = nondet_uint32();
   verify_assume(n <= 4u);
   if (n == 0) {
     return qps::kOk;
   }
-  UniquePtr<double> tmp(
-      static_cast<double*>(malloc(static_cast<size_t>(n) * sizeof(double))));
+  JsDashBuf tmp(
+      static_cast<double*>(malloc(static_cast<size_t>(n) * sizeof(double))), n);
   if (!tmp.ok()) {
     return qps::kErrOom;
   }
@@ -216,16 +214,15 @@ qps::Status CanvasBackend::GetLineDash(const Context2dHandle& c2d,
     tmp[i] = 1.0;
   }
   out_segs.swap(tmp);
-  out_count = n;
   return qps::kOk;
 }
 
 qps::Status CanvasBackend::ToDataUrl(const CanvasHandle& cvs, const char* type,
-                                     UniqueCString& out_url) {
+                                     JsDataUrl& out_url) {
   (void)cvs;
   (void)type;
   out_url.reset();
-  UniqueCString tmp(static_cast<char*>(malloc(8u)));
+  JsDataUrl tmp(static_cast<char*>(malloc(8u)));
   if (!tmp.ok()) {
     return qps::kErrOom;
   }

@@ -61,10 +61,10 @@ JsVal FacadeC2dSetLineDash(JsCtx& ctx, Context2dHandle& c2d, int argc,
     JsBackend::ToUint32(ctx, len_val.get(), len);
   }
 
-  UniquePtr<double> segs(len > 0
-                             ? static_cast<double*>(malloc(
-                                   static_cast<size_t>(len) * sizeof(double)))
-                             : nullptr);
+  JsDashBuf segs(len > 0 ? static_cast<double*>(malloc(
+                               static_cast<size_t>(len) * sizeof(double)))
+                         : nullptr,
+                 len);
   if (len > 0 && !segs.ok()) {
     return JsBackend::ThrowOom(ctx);
   }
@@ -76,7 +76,7 @@ JsVal FacadeC2dSetLineDash(JsCtx& ctx, Context2dHandle& c2d, int argc,
     }
   }
 
-  CanvasBackend::SetLineDash(c2d, segs.get(), len);
+  CanvasBackend::SetLineDash(c2d, segs.data(), len);
   return JsBackend::Undef();
 }
 
@@ -84,14 +84,13 @@ JsVal FacadeC2dGetLineDash(JsCtx& ctx, const Context2dHandle& c2d, int argc) {
   if (argc != 0) {
     return JsBackend::ThrowTypeError(ctx, "getLineDash takes 0 arguments");
   }
-  UniquePtr<double> segs;
-  size_t count = 0;
-  qps::Status err = CanvasBackend::GetLineDash(c2d, segs, count);
+  JsDashBuf segs;
+  qps::Status err = CanvasBackend::GetLineDash(c2d, segs);
   if (err != qps::kOk) {
     return JsBackend::ThrowOom(ctx);
   }
   JsOwnedVal arr(ctx, JsBackend::NewArray(ctx));
-  for (size_t i = 0; i < count; i++) {
+  for (size_t i = 0; i < segs.size(); i++) {
     JsBackend::SetPropertyU32(ctx, arr.get(), static_cast<uint32_t>(i),
                               JsBackend::NewFloat64(ctx, segs[i]));
   }
@@ -106,20 +105,20 @@ JsVal FacadeCanvasToDataUrl(JsCtx& ctx, const CanvasHandle& cvs, int argc,
     if (type_str.ok()) {
       type = type_str.c_str();
     }
-    UniqueCString url;
+    JsDataUrl url;
     qps::Status err = CanvasBackend::ToDataUrl(cvs, type, url);
     if (err != qps::kOk || !url.ok()) {
       return JsBackend::ThrowOom(ctx);
     }
-    return JsBackend::NewString(ctx, url.get());
+    return JsBackend::NewString(ctx, url.c_str());
   }
 
-  UniqueCString url;
+  JsDataUrl url;
   qps::Status err = CanvasBackend::ToDataUrl(cvs, type, url);
   if (err != qps::kOk || !url.ok()) {
     return JsBackend::ThrowOom(ctx);
   }
-  return JsBackend::NewString(ctx, url.get());
+  return JsBackend::NewString(ctx, url.c_str());
 }
 
 JsVal FacadeCanvasWrite(JsCtx& ctx, const CanvasHandle& cvs, int argc,

@@ -3,7 +3,6 @@
 #include <stdlib.h>
 
 #include "libquickps/canvas/base64.h"
-#include "libquickps/owned.h"
 
 #ifdef __CPROVER__
 extern "C" uint8_t nondet_uint8(void);
@@ -14,21 +13,21 @@ static size_t nondet_size_t(void) { return 3; }
 #endif
 
 static void verify_heap_roundtrip(const uint8_t* input, size_t len) {
-  qps::UniqueCString enc;
+  qps::Base64Text enc;
   if (qps::Base64Encode(input, len, enc) != qps::kOk) {
     return; /* malloc may fail */
   }
 
   size_t enc_len = qps::Base64EncodedLen(len);
+  assert(enc.size() == enc_len);
   assert(enc[enc_len] == '\0');
 
-  size_t dec_len = 0;
-  qps::UniquePtr<uint8_t> dec;
-  if (qps::Base64Decode(enc.get(), enc_len, dec, dec_len) != qps::kOk) {
+  qps::Base64Bytes dec;
+  if (qps::Base64Decode(enc.c_str(), enc.size(), dec) != qps::kOk) {
     return; /* empty input or malloc may fail */
   }
 
-  assert(dec_len == len);
+  assert(dec.size() == len);
   for (size_t i = 0; i < len; i++) {
     assert(dec[i] == input[i]);
   }

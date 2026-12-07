@@ -3,7 +3,6 @@
 
 #include <blend2d/blend2d.h>
 
-#include "libquickps/owned.h"
 #include "libquickps/status.h"
 
 namespace qps {
@@ -19,13 +18,48 @@ struct Image {
 
 void ImageDestroy(Image* QPS_NULLABLE img);
 
-struct ImageDeleter {
-  static void Destroy(Image* QPS_NONNULL img) { ImageDestroy(img); }
+class OwnedImage {
+  Image* QPS_NULLABLE ptr_;
+
+ public:
+  OwnedImage() : ptr_(nullptr) {}
+  explicit OwnedImage(Image* QPS_NULLABLE p) : ptr_(p) {}
+  ~OwnedImage() {
+    if (ptr_ != nullptr) {
+      ImageDestroy(ptr_);
+    }
+  }
+  OwnedImage(const OwnedImage&) = delete;
+  OwnedImage& operator=(const OwnedImage&) = delete;
+
+  Image* QPS_NULLABLE get() const { return ptr_; }
+  bool ok() const { return ptr_ != nullptr; }
+  Image& operator*() const { return *ptr_; }
+  Image* QPS_NULLABLE operator->() const { return ptr_; }
+
+  Image* QPS_NULLABLE release() {
+    Image* out = ptr_;
+    ptr_ = nullptr;
+    return out;
+  }
+
+  void reset(Image* QPS_NULLABLE p = nullptr) {
+    if (ptr_ != p) {
+      if (ptr_ != nullptr) {
+        ImageDestroy(ptr_);
+      }
+      ptr_ = p;
+    }
+  }
+
+  void swap(OwnedImage& other) {
+    Image* tmp = ptr_;
+    ptr_ = other.ptr_;
+    other.ptr_ = tmp;
+  }
 };
 
-typedef UniquePtr<Image, ImageDeleter> UniqueImage;
-
-QPS_NODISCARD Status ImageCreate(int width, int height, UniqueImage& out);
+QPS_NODISCARD Status ImageCreate(int width, int height, OwnedImage& out);
 
 bool ImageLoadFromFile(Image& img, const char* QPS_NULLABLE path);
 void ImageSetSrc(Image& img, const char* QPS_NULLABLE src);

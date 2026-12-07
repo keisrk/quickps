@@ -4,7 +4,6 @@
 #include <string.h>
 
 #include "libquickps/canvas/base64.h"
-#include "libquickps/owned.h"
 
 namespace qps {
 
@@ -17,9 +16,9 @@ char* replace_str(char* old, const char* val) {
 
 }  // namespace
 
-Status ImageCreate(int width, int height, UniqueImage& out) {
+Status ImageCreate(int width, int height, OwnedImage& out) {
   out.reset();
-  UniqueImage img(static_cast<Image*>(calloc(1, sizeof(Image))));
+  OwnedImage img(static_cast<Image*>(calloc(1, sizeof(Image))));
   if (!img.ok()) {
     return kErrOom;
   }
@@ -59,12 +58,11 @@ void ImageSetSrc(Image& img, const char* src) {
     const char* comma = strchr(img.src, ',');
     if (comma != nullptr) {
       const char* payload = comma + 1;
-      size_t dec_len = 0;
-      qps::UniquePtr<uint8_t> decoded;
-      if (qps::Base64Decode(payload, strlen(payload), decoded, dec_len) ==
-              qps::kOk &&
-          dec_len > 0) {
-        bl_image_read_from_data(&img.surface, decoded.get(), dec_len, nullptr);
+      qps::Base64Bytes decoded;
+      if (qps::Base64Decode(payload, strlen(payload), decoded) == qps::kOk &&
+          decoded.size() > 0) {
+        bl_image_read_from_data(&img.surface, decoded.data(), decoded.size(),
+                                nullptr);
       }
     }
     img.complete = true;

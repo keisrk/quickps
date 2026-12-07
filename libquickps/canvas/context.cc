@@ -8,7 +8,6 @@
 #include "libquickps/canvas/base64.h"
 #include "libquickps/canvas/bl.h"
 #include "libquickps/canvas/context_ops.h"
-#include "libquickps/owned.h"
 
 #define QPS_PI 3.14159265358979323846
 #define QPS_TWO_PI (2.0 * QPS_PI)
@@ -223,12 +222,12 @@ void draw_with_clip_mask(Context* ctx, draw_op_fn fn, void* user_data) {
 }
 
 /* --- Canvas implementation --- */
-Status CanvasCreate(int width, int height, UniqueCanvas& out) {
+Status CanvasCreate(int width, int height, OwnedCanvas& out) {
   out.reset();
   if (width > kMaxCanvasDim || height > kMaxCanvasDim) {
     return kErrInvalidArg;
   }
-  UniqueCanvas canvas(static_cast<Canvas*>(calloc(1, sizeof(Canvas))));
+  OwnedCanvas canvas(static_cast<Canvas*>(calloc(1, sizeof(Canvas))));
   if (!canvas.ok()) {
     return kErrOom;
   }
@@ -319,7 +318,7 @@ bool CanvasWrite(const Canvas& canvas, const char* path) {
 }
 
 Status CanvasToDataUrl(const Canvas& canvas, const char* type,
-                       UniqueCString& out_url) {
+                       DataUrl& out_url) {
   out_url.reset();
   if (bl_image_is_empty(&canvas.surface)) {
     out_url.reset(strdup("data:image/png;base64,"));
@@ -354,19 +353,19 @@ Status CanvasToDataUrl(const Canvas& canvas, const char* type,
   const uint8_t* raw =
       static_cast<const uint8_t*>(bl_array_get_data(buffer.raw()));
   size_t raw_size = bl_array_get_size(buffer.raw());
-  qps::UniqueCString b64;
+  qps::Base64Text b64;
   if (qps::Base64Encode(raw, raw_size, b64) != qps::kOk) {
     out_url.reset(strdup(""));
     return out_url.ok() ? kOk : kErrOom;
   }
 
-  size_t total = strlen("data:") + strlen(mime) + strlen(";base64,") +
-                 strlen(b64.get()) + 1u;
-  UniqueCString out(static_cast<char*>(malloc(total)));
+  size_t total =
+      strlen("data:") + strlen(mime) + strlen(";base64,") + b64.size() + 1u;
+  DataUrl out(static_cast<char*>(malloc(total)));
   if (!out.ok()) {
     return kErrOom;
   }
-  snprintf(out.get(), total, "data:%s;base64,%s", mime, b64.get());
+  snprintf(out.get(), total, "data:%s;base64,%s", mime, b64.c_str());
   out_url.swap(out);
   return kOk;
 }
@@ -384,9 +383,9 @@ void CanvasInvokeOnDraw(Canvas& canvas) {
 
 /* --- Context2D implementation --- */
 
-Status ContextCreate(Canvas& canvas, UniqueContext& out) {
+Status ContextCreate(Canvas& canvas, OwnedContext& out) {
   out.reset();
-  UniqueContext ctx(static_cast<Context*>(calloc(1, sizeof(Context))));
+  OwnedContext ctx(static_cast<Context*>(calloc(1, sizeof(Context))));
   if (!ctx.ok()) {
     return kErrOom;
   }
@@ -1186,10 +1185,10 @@ void ContextDrawImageXy(Context& ctx, const BLImageCore& image, double dx,
 }
 
 Status ContextGetImageData(Context& ctx, int sx, int sy, int sw, int sh,
-                           UniquePtr<uint8_t>& out_pixels, size_t& out_len) {
+                           PixelBuf& out_pixels) {
   qps::RenderCtxHandle ref = {
       &ctx.context, ctx.canvas != nullptr ? &ctx.canvas->surface : nullptr};
-  return qps::ContextGetImageData(ref, sx, sy, sw, sh, out_pixels, out_len);
+  return qps::ContextGetImageData(ref, sx, sy, sw, sh, out_pixels);
 }
 
 void ContextPutImageData(Context& ctx, const ImageData& data, int dx, int dy,
@@ -1220,11 +1219,10 @@ void ContextSetLineDash(Context& ctx, const double* segments, size_t count) {
   qps::ContextSetLineDash(ref, segments, count);
 }
 
-Status ContextGetLineDash(const Context& ctx, UniquePtr<double>& out_segs,
-                          size_t& out_count) {
+Status ContextGetLineDash(const Context& ctx, LineDashBuf& out_segs) {
   qps::RenderCtxHandle ref = {const_cast<BLContextCore*>(&ctx.context),
                               nullptr};
-  return qps::ContextGetLineDash(ref, out_segs, out_count);
+  return qps::ContextGetLineDash(ref, out_segs);
 }
 
 double ContextGetLineDashOffset(const Context& ctx) {

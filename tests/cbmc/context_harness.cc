@@ -45,19 +45,20 @@ static void verify_get_image_data() {
   ctx.dummy = 0;
   int sx = nondet_int();
   int sy = nondet_int();
-  qps::UniquePtr<uint8_t> pixels;
-  size_t len = 0;
-  qps::Status err = qps::ContextGetImageData(ctx, sx, sy, 1, 1, pixels, len);
+  qps::PixelBuf pixels;
+  qps::Status err = qps::ContextGetImageData(ctx, sx, sy, 1, 1, pixels);
   if (err == qps::kOk) {
-    VERIFY_ASSERT(pixels.ok() && len == 4u, "qps::kOk yields valid 4-byte buf");
+    VERIFY_ASSERT(pixels.ok() && pixels.size() == 4u,
+                  "qps::kOk yields valid 4-byte buf");
   } else {
-    VERIFY_ASSERT(err == qps::kErrOom && !pixels.ok() && len == 0u,
+    VERIFY_ASSERT(err == qps::kErrOom && !pixels.ok() && pixels.size() == 0u,
                   "OOM leaves out_pixels empty");
   }
 
-  qps::Status bad = qps::ContextGetImageData(ctx, sx, sy, 0, 1, pixels, len);
-  VERIFY_ASSERT(bad == qps::kCanvasErrInvalidDim && !pixels.ok() && len == 0u,
-                "zero width returns qps::kCanvasErrInvalidDim");
+  qps::Status bad = qps::ContextGetImageData(ctx, sx, sy, 0, 1, pixels);
+  VERIFY_ASSERT(
+      bad == qps::kCanvasErrInvalidDim && !pixels.ok() && pixels.size() == 0u,
+      "zero width returns qps::kCanvasErrInvalidDim");
 }
 
 static void verify_put_image_data() {
@@ -86,12 +87,12 @@ static void verify_line_dash() {
   double segs[2] = {3.0, 5.0};
   qps::ContextSetLineDash(ctx, segs, 2u);
 
-  qps::UniquePtr<double> dash_out;
-  size_t dash_cnt = 0;
-  qps::Status err = qps::ContextGetLineDash(ctx, dash_out, dash_cnt);
+  qps::LineDashBuf dash_out;
+  qps::Status err = qps::ContextGetLineDash(ctx, dash_out);
   if (err != qps::kOk) {
-    VERIFY_ASSERT(err == qps::kErrOom && !dash_out.ok() && dash_cnt == 0u,
-                  "dash OOM leaves out_segs empty");
+    VERIFY_ASSERT(
+        err == qps::kErrOom && !dash_out.ok() && dash_out.size() == 0u,
+        "dash OOM leaves out_segs empty");
   }
 }
 

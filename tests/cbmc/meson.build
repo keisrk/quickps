@@ -29,7 +29,6 @@ if cbmc.found() and goto_cc.found()
         ],
         depend_files: files(
             '../../libquickps/canvas/base64.h',
-            '../../libquickps/owned.h',
             '../../libquickps/status.h',
         ),
         output: 'cbmc_base64.gb',
@@ -110,7 +109,6 @@ if cbmc.found() and goto_cc.found()
             '../../libquickps/canvas/facade_ops.h',
             '../../libquickps/canvas/js_backend.h',
             '../../libquickps/canvas/status.h',
-            '../../libquickps/owned.h',
             '../../libquickps/status.h',
         ),
         output: 'cbmc_facade.gb',
@@ -139,7 +137,6 @@ if cbmc.found() and goto_cc.found()
             '../../libquickps/canvas/context_ops.h',
             '../../libquickps/canvas/render_backend.h',
             '../../libquickps/canvas/status.h',
-            '../../libquickps/owned.h',
             '../../libquickps/status.h',
         ),
         output: 'cbmc_context.gb',

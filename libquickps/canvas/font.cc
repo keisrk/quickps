@@ -8,7 +8,6 @@
 
 #include "libquickps/canvas/bl.h"
 #include "libquickps/canvas/strutil.h"
-#include "libquickps/owned.h"
 
 #ifdef __clang__
 #pragma clang diagnostic ignored "-Wc23-extensions"
@@ -30,6 +29,18 @@ class DirGuard {
   DirGuard& operator=(const DirGuard&) = delete;
   DIR* get() const { return dir_; }
   bool ok() const { return dir_ != nullptr; }
+};
+
+class FontPathBuf {
+  char* ptr_;
+
+ public:
+  explicit FontPathBuf(char* p) : ptr_(p) {}
+  ~FontPathBuf() { free(ptr_); }
+  FontPathBuf(const FontPathBuf&) = delete;
+  FontPathBuf& operator=(const FontPathBuf&) = delete;
+  char* get() const { return ptr_; }
+  bool ok() const { return ptr_ != nullptr; }
 };
 const uint8_t kEmbeddedFallbackTtf[] = {
 #embed "subprojects/blend2d/blend2d-testing/resources/ABeeZee-Regular.ttf"
@@ -101,7 +112,7 @@ void scan_dir_recursive(FontRegistry* reg, const char* dir_path, int depth) {
     size_t dlen = strlen(dir_path);
     size_t nlen = strlen(ent->d_name);
     size_t full_len = dlen + 1u + nlen + 1u;
-    qps::UniqueCString full(static_cast<char*>(malloc(full_len)));
+    FontPathBuf full(static_cast<char*>(malloc(full_len)));
     if (!full.ok()) {
       continue;
     }

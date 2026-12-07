@@ -7,7 +7,6 @@
 
 #include "libquickps/canvas/facade_ops.h"
 #include "libquickps/logger.h"
-#include "libquickps/owned.h"
 #include "libquickps/qjs.h"
 
 #ifdef __clang__
@@ -166,7 +165,7 @@ JSValue js_image_ctor(JSContext* ctx, JSValueConst new_target, int argc,
   JS_FreeValue(ctx, proto);
   if (JS_IsException(obj)) return JS_EXCEPTION;
 
-  UniqueImage img;
+  OwnedImage img;
   if (ImageCreate(w, h, img) != kOk) {
     JS_FreeValue(ctx, obj);
     return JS_ThrowOutOfMemory(ctx);
@@ -347,7 +346,7 @@ JSValue js_c2d_ctor(JSContext* ctx, JSValueConst new_target, int argc,
   JS_FreeValue(ctx, proto);
   if (JS_IsException(obj)) return JS_EXCEPTION;
 
-  UniqueContext c2d;
+  OwnedContext c2d;
   if (ContextCreate(*canvas, c2d) != kOk) {
     JS_FreeValue(ctx, obj);
     return JS_ThrowOutOfMemory(ctx);
@@ -1170,9 +1169,8 @@ JSValue js_c2d_get_image_data(JSContext* ctx, JSValueConst this_val, int argc,
     return JS_ThrowRangeError(ctx, "Invalid getImageData dimensions");
   }
 
-  qps::UniquePtr<uint8_t> pixels;
-  size_t pixels_len = 0;
-  (void)ContextGetImageData(*c2d, sx, sy, sw, sh, pixels, pixels_len);
+  qps::PixelBuf pixels;
+  (void)ContextGetImageData(*c2d, sx, sy, sw, sh, pixels);
   size_t length = static_cast<size_t>(sw) * static_cast<size_t>(sh) * 4u;
   qps::JsValGuard len_val(*ctx, JS_NewInt32(ctx, static_cast<int32_t>(length)));
   JSValue len_arg = len_val.get();
@@ -1191,8 +1189,9 @@ JSValue js_c2d_get_image_data(JSContext* ctx, JSValueConst this_val, int argc,
     size_t ab_size = 0;
     uint8_t* raw = JS_GetArrayBuffer(ctx, &ab_size, ab.get());
     if (raw != nullptr && pixels.ok()) {
-      size_t copy_len = pixels_len < byte_length ? pixels_len : byte_length;
-      memcpy(raw + byte_offset, pixels.get(), copy_len);
+      size_t copy_len =
+          pixels.size() < byte_length ? pixels.size() : byte_length;
+      memcpy(raw + byte_offset, pixels.data(), copy_len);
     }
   }
 
@@ -1388,7 +1387,7 @@ JSValue js_canvas_ctor(JSContext* ctx, JSValueConst new_target, int argc,
   if (argc >= 1 && JS_ToInt32(ctx, &width, argv[0]) != 0) return JS_EXCEPTION;
   if (argc >= 2 && JS_ToInt32(ctx, &height, argv[1]) != 0) return JS_EXCEPTION;
 
-  UniqueCanvas cvs;
+  OwnedCanvas cvs;
   if (CanvasCreate(width, height, cvs) != kOk) {
     return JS_ThrowRangeError(ctx, "Invalid canvas dimensions");
   }
@@ -1417,7 +1416,7 @@ JSValue js_create_canvas(JSContext* ctx, JSValueConst this_val, int argc,
   if (argc >= 2 && !JS_IsUndefined(argv[1])) {
     if (JS_ToInt32(ctx, &height, argv[1]) != 0) return JS_EXCEPTION;
   }
-  UniqueCanvas cvs;
+  OwnedCanvas cvs;
   if (CanvasCreate(width, height, cvs) != kOk) {
     return JS_ThrowRangeError(ctx, "Invalid canvas dimensions");
   }
@@ -1448,7 +1447,7 @@ JSValue js_canvas_get_context(JSContext* ctx, JSValueConst this_val, int argc,
     return cached.release();
   }
 
-  UniqueContext c2d;
+  OwnedContext c2d;
   if (ContextCreate(*cvs, c2d) != kOk) return JS_ThrowOutOfMemory(ctx);
   JSValue obj = JS_NewObjectClass(ctx, g_context2d_class_id);
   if (JS_IsException(obj)) {

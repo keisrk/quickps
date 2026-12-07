@@ -99,6 +99,41 @@ void RenderBackend::SurfaceClearAll(void* impl) {
   bl_context_destroy(&tmp);
 }
 
+bool RenderBackend::SurfaceReadFromFile(void* impl, const char* path) {
+  if (impl == nullptr || path == nullptr) {
+    return false;
+  }
+  return bl_image_read_from_file(static_cast<BLImageCore*>(impl), path,
+                                 nullptr) == BL_SUCCESS;
+}
+
+bool RenderBackend::SurfaceReadFromData(void* impl, const uint8_t* data,
+                                        size_t len) {
+  if (impl == nullptr || data == nullptr || len == 0) {
+    return false;
+  }
+  return bl_image_read_from_data(static_cast<BLImageCore*>(impl), data, len,
+                                 nullptr) == BL_SUCCESS;
+}
+
+bool RenderBackend::SurfaceGetSize(const void* impl, int& out_w, int& out_h) {
+  if (impl == nullptr) {
+    out_w = 0;
+    out_h = 0;
+    return false;
+  }
+  BLImageData data;
+  if (bl_image_get_data(static_cast<const BLImageCore*>(impl), &data) !=
+      BL_SUCCESS) {
+    out_w = 0;
+    out_h = 0;
+    return false;
+  }
+  out_w = data.size.w;
+  out_h = data.size.h;
+  return true;
+}
+
 /* --- RenderBackend (Blend2D production implementation) --- */
 
 bool RenderBackend::LockSurfaceRead(RenderCtxHandle& ctx, SurfaceView& out) {

@@ -1083,7 +1083,7 @@ JSValue js_c2d_draw_image(JSContext* ctx, JSValueConst this_val, int argc,
   } else {
     Image* img = JsGetImage(*ctx, argv[0]);
     if (img != nullptr) {
-      src_img = &img->surface;
+      src_img = ImageSurfaceConst(*img);
     }
   }
   if (src_img == nullptr) {

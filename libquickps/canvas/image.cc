@@ -4,39 +4,72 @@
 #include <string.h>
 
 #include "libquickps/canvas/base64.h"
+#include "libquickps/canvas/render_backend.h"
 
 namespace qps {
 
-namespace {
+namespace image_detail {
 
-char* replace_str(char* old, const char* val) {
-  free(old);
-  return strdup(val ? val : "");
+char* dup_str(const char* val) {
+  const char* s = val != nullptr ? val : "";
+  size_t len = strlen(s);
+  char* copy = static_cast<char*>(malloc(len + 1u));
+  if (copy == nullptr) {
+    return nullptr;
+  }
+  memcpy(copy, s, len + 1u);
+  return copy;
 }
 
-}  // namespace
+char* replace_str(char* old, const char* val) {
+  // Allocate before freeing `old` so self-aliasing (e.g., ImageSetSrc(img,
+  // ImageGetSrc(img))) cannot read freed memory.
+  char* copy = dup_str(val);
+  free(old);
+  return copy;
+}
+
+const char* find_char(const char* s, char ch) {
+  for (size_t i = 0; s[i] != '\0'; i++) {
+    if (s[i] == ch) {
+      return s + i;
+    }
+  }
+  return nullptr;
+}
+
+}  // namespace image_detail
 
 Status ImageCreate(int width, int height, OwnedImage& out) {
   out.reset();
-  OwnedImage img(static_cast<Image*>(calloc(1, sizeof(Image))));
-  if (!img.ok()) {
+  Image* raw = static_cast<Image*>(calloc(1, sizeof(Image)));
+  if (raw == nullptr) {
     return kErrOom;
   }
-  bl_image_init(&img->surface);
-  img->src = strdup("");
-  img->cross_origin = strdup("");
-  img->width = width;
-  img->height = height;
-  img->complete = true;
+  OwnedImage img(raw);
+  raw->surface = RenderBackend::SurfaceCreateHandle();
+  raw->src = image_detail::dup_str("");
+  raw->cross_origin = image_detail::dup_str("");
+  if (raw->surface == nullptr || raw->src == nullptr ||
+      raw->cross_origin == nullptr) {
+    return kErrOom;
+  }
+  raw->width = width;
+  raw->height = height;
+  raw->complete = true;
   out.swap(img);
   return kOk;
+}
+
+const BLImageCore* ImageSurfaceConst(const Image& img) {
+  return static_cast<const BLImageCore*>(img.surface);
 }
 
 void ImageDestroy(Image* img) {
   if (img == nullptr) {
     return;
   }
-  bl_image_destroy(&img->surface);
+  RenderBackend::SurfaceDestroyHandle(img->surface);
   free(img->src);
   free(img->cross_origin);
   free(img);
@@ -46,29 +79,28 @@ bool ImageLoadFromFile(Image& img, const char* path) {
   if (path == nullptr) {
     return false;
   }
-  img.src = replace_str(img.src, path);
-  BLResult res = bl_image_read_from_file(&img.surface, path, nullptr);
-  img.complete = (res == BL_SUCCESS);
+  img.src = image_detail::replace_str(img.src, path);
+  img.complete = RenderBackend::SurfaceReadFromFile(img.surface, path);
   return img.complete;
 }
 
 void ImageSetSrc(Image& img, const char* src) {
-  img.src = replace_str(img.src, src);
+  img.src = image_detail::replace_str(img.src, src);
   if (img.src != nullptr && strncmp(img.src, "data:", 5) == 0) {
-    const char* comma = strchr(img.src, ',');
+    const char* comma = image_detail::find_char(img.src, ',');
     if (comma != nullptr) {
       const char* payload = comma + 1;
       qps::Base64Bytes decoded;
       if (qps::Base64Decode(payload, strlen(payload), decoded) == qps::kOk &&
           decoded.size() > 0) {
-        bl_image_read_from_data(&img.surface, decoded.data(), decoded.size(),
-                                nullptr);
+        (void)RenderBackend::SurfaceReadFromData(img.surface, decoded.data(),
+                                                 decoded.size());
       }
     }
     img.complete = true;
   } else {
     // Direct filesystem access via src assignment is disallowed from JS.
-    bl_image_reset(&img.surface);
+    RenderBackend::SurfaceReset(img.surface);
     img.complete = false;
   }
 }
@@ -78,19 +110,21 @@ const char* ImageGetSrc(const Image& img) {
 }
 
 int ImageNaturalWidth(const Image& img) {
-  BLImageData data;
-  if (bl_image_get_data(&img.surface, &data) != BL_SUCCESS) {
+  int w = 0;
+  int h = 0;
+  if (!RenderBackend::SurfaceGetSize(img.surface, w, h)) {
     return 0;
   }
-  return data.size.w;
+  return w;
 }
 
 int ImageNaturalHeight(const Image& img) {
-  BLImageData data;
-  if (bl_image_get_data(&img.surface, &data) != BL_SUCCESS) {
+  int w = 0;
+  int h = 0;
+  if (!RenderBackend::SurfaceGetSize(img.surface, w, h)) {
     return 0;
   }
-  return data.size.h;
+  return h;
 }
 
 int ImageWidth(const Image& img) {
@@ -118,7 +152,7 @@ const char* ImageCrossOrigin(const Image& img) {
 }
 
 void ImageSetCrossOrigin(Image& img, const char* co) {
-  img.cross_origin = replace_str(img.cross_origin, co);
+  img.cross_origin = image_detail::replace_str(img.cross_origin, co);
 }
 
 }  // namespace qps

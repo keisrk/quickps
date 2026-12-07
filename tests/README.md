@@ -90,6 +90,8 @@ replacements in any file parsed by CBMC:
 | `__attribute__((nonnull))` | `QPS_NONNULL` (for `clang-tidy`) + explicit null check / `assert` | Parsed but silently ignored by CBMC |
 | `<math.h>` `isfinite` | `qps::IsFinite` (`libquickps/canvas/strutil.h`) | Uses `__CPROVER_isfinited` under `__CPROVER__`, IEEE-754 bit check otherwise |
 | Reference members in CBMC-parsed structs | Pointer members (e.g., `JsCtx* ctx_` in `js_backend.h`) | C++11 reference-member initialization error |
+| Anonymous `namespace { ... }` | Named `namespace foo_detail { ... }` (without `static`) | `unique namespace not supported yet` |
+| Assigning through `operator->()` (`owner->field = v`) | `T* raw = owner.get(); raw->field = v;` | `assignment error: 'operator->(...)' not an lvalue` |
 
 ---
 
@@ -99,11 +101,12 @@ CBMC verification in this repository is **partial and conditional**. Do not
 treat a passing `cbmc` suite as a proof of the entire binary:
 
 1. **Unverified code (stubs hide real backends):** CBMC-verified modules
-   (`base64.cc`, `color.cc`, `font_parse.cc`, `context_ops.cc`, `facade_ops.cc`)
+   (`base64.cc`, `color.cc`, `font_parse.cc`, `context_ops.cc`, `facade_ops.cc`,
+   `image.cc`)
    cannot include `<blend2d/blend2d.h>` or `<quickjs.h>`. They call narrow seam
    interfaces (`render_backend.h`, `js_backend.h`) backed by stubs in
    `tests/cbmc/stubs/`. CBMC checks **zero** lines of `*_bl.cc`, `*_qjs.cc`,
-   `context.cc`, `facade.cc`, `image.cc`, `font.cc`, `quickps.cc`, `qpsc.cc`,
+   `context.cc`, `facade.cc`, `font.cc`, `quickps.cc`, `qpsc.cc`,
    Blend2D, or QuickJS. Those files rely on `clang-tidy`, ASAN/UBSAN/LSAN, and
    unit/E2E tests.
 2. **Stub mismatch can produce false passes:** If a stub in `tests/cbmc/stubs/`

@@ -153,4 +153,34 @@ if cbmc.found() and goto_cc.found()
         suite: 'cbmc',
         timeout: 90,
     )
+
+    image_gb = custom_target(
+        'cbmc_image_gb',
+        input: [
+            files('image_harness.cc'),
+            files('stubs/render_backend_stub.cc'),
+            files('../../libquickps/canvas/image.cc'),
+            files('../../libquickps/canvas/base64.cc'),
+        ],
+        depend_files: files(
+            '../../libquickps/canvas/base64.h',
+            '../../libquickps/canvas/image.h',
+            '../../libquickps/canvas/render_backend.h',
+            '../../libquickps/canvas/status.h',
+            '../../libquickps/status.h',
+        ),
+        output: 'cbmc_image.gb',
+        command: [goto_cc] + goto_cc_cpp_args + ['@INPUT@', '-o', '@OUTPUT@'],
+    )
+
+    test(
+        'cbmc image',
+        cbmc,
+        args: cbmc_common_args + [
+            '--unwind', '12',
+            image_gb,
+        ],
+        suite: 'cbmc',
+        timeout: 90,
+    )
 endif

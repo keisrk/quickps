@@ -1,14 +1,14 @@
 #ifndef QUICKPS_CANVAS_IMAGE_H_
 #define QUICKPS_CANVAS_IMAGE_H_
 
-#include <blend2d/blend2d.h>
-
 #include "libquickps/status.h"
+
+struct BLImageCore;
 
 namespace qps {
 
 struct Image {
-  BLImageCore surface;
+  void* QPS_NULLABLE surface;
   char* QPS_NULLABLE src;
   char* QPS_NULLABLE cross_origin;
   int width;
@@ -60,6 +60,8 @@ class OwnedImage {
 };
 
 QPS_NODISCARD Status ImageCreate(int width, int height, OwnedImage& out);
+
+const BLImageCore* QPS_NULLABLE ImageSurfaceConst(const Image& img);
 
 bool ImageLoadFromFile(Image& img, const char* QPS_NULLABLE path);
 void ImageSetSrc(Image& img, const char* QPS_NULLABLE src);

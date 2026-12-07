@@ -51,6 +51,9 @@ class RenderBackend {
   static bool SurfaceAlloc(void* impl, int w, int h);
   static void SurfaceReset(void* impl);
   static void SurfaceClearAll(void* impl);
+  static bool SurfaceReadFromFile(void* impl, const char* path);
+  static bool SurfaceReadFromData(void* impl, const uint8_t* data, size_t len);
+  static bool SurfaceGetSize(const void* impl, int& out_w, int& out_h);
 
   static bool LockSurfaceRead(RenderCtxHandle& ctx, SurfaceView& out);
   static bool LockSurfaceWrite(RenderCtxHandle& ctx, SurfaceView& out);

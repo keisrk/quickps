@@ -3,6 +3,7 @@
 #include "libquickps/canvas/render_backend.h"
 
 extern "C" {
+int nondet_int(void);
 uint32_t nondet_uint32(void);
 bool nondet_bool(void);
 }
@@ -71,6 +72,38 @@ bool RenderBackend::SurfaceAlloc(void* impl, int w, int h) {
 void RenderBackend::SurfaceReset(void* impl) { (void)impl; }
 
 void RenderBackend::SurfaceClearAll(void* impl) { (void)impl; }
+
+bool RenderBackend::SurfaceReadFromFile(void* impl, const char* path) {
+  if (impl == nullptr || path == nullptr) {
+    return false;
+  }
+  return !nondet_bool();
+}
+
+bool RenderBackend::SurfaceReadFromData(void* impl, const uint8_t* data,
+                                        size_t len) {
+  if (impl == nullptr || data == nullptr || len == 0) {
+    return false;
+  }
+  (void)data[0];
+  (void)data[len - 1u];
+  return !nondet_bool();
+}
+
+bool RenderBackend::SurfaceGetSize(const void* impl, int& out_w, int& out_h) {
+  if (impl == nullptr || nondet_bool()) {
+    out_w = 0;
+    out_h = 0;
+    return false;
+  }
+  int w = nondet_int();
+  int h = nondet_int();
+  verify_assume(w >= 0 && w <= kMaxCanvasDim);
+  verify_assume(h >= 0 && h <= kMaxCanvasDim);
+  out_w = w;
+  out_h = h;
+  return true;
+}
 
 /* --- RenderBackend (bounded 2x2 surface view) --- */
 

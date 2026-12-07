@@ -8,18 +8,20 @@
 #include "libquickps/canvas/font.h"
 #include "libquickps/canvas/status.h"
 #include "libquickps/canvas/style.h"
+#include "libquickps/owned.h"
 
 namespace qps {
 
 struct Canvas;
 struct Context;
 
-using OnDrawFn = void (*)(Canvas& canvas, void* user_data);
+using OnDrawFn = void (*)(Canvas& canvas, void* QPS_NULLABLE user_data);
 
+// Non-owning view over an RGBA pixel buffer (size = width * height * 4).
 struct ImageData {
   int width;
   int height;
-  uint8_t* data;  // RGBA, size = width * height * 4; caller frees with free()
+  uint8_t* QPS_NULLABLE data;
   size_t data_len;
 };
 
@@ -36,31 +38,48 @@ struct TextMetrics {
 };
 
 // --- Canvas ---
-Canvas* CanvasCreate(int width, int height);
-void CanvasDestroy(Canvas* canvas);
+void CanvasDestroy(Canvas* QPS_NULLABLE canvas);
 
-BLImageCore* CanvasSurface(Canvas& canvas);
-const BLImageCore* CanvasSurfaceConst(const Canvas& canvas);
+struct CanvasDeleter {
+  static void Destroy(Canvas* QPS_NONNULL canvas) { CanvasDestroy(canvas); }
+};
+
+typedef UniquePtr<Canvas, CanvasDeleter> UniqueCanvas;
+
+QPS_NODISCARD Status CanvasCreate(int width, int height, UniqueCanvas& out);
+
+BLImageCore* QPS_NONNULL CanvasSurface(Canvas& canvas);
+const BLImageCore* QPS_NONNULL CanvasSurfaceConst(const Canvas& canvas);
 int CanvasWidth(const Canvas& canvas);
 int CanvasHeight(const Canvas& canvas);
 void CanvasSetWidth(Canvas& canvas, int width);
 void CanvasSetHeight(Canvas& canvas, int height);
-const char* CanvasGetAttribute(const Canvas& canvas, const char* attr);
-bool CanvasHasAttribute(const Canvas& canvas, const char* attr);
-bool CanvasWrite(const Canvas& canvas, const char* path);
-// Returns newly allocated NUL-terminated data URL (caller frees).
-char* CanvasToDataUrl(const Canvas& canvas, const char* type);
-void CanvasSetOnDraw(Canvas& canvas, OnDrawFn fn, void* user_data);
+const char* QPS_NONNULL CanvasGetAttribute(const Canvas& canvas,
+                                           const char* QPS_NULLABLE attr);
+bool CanvasHasAttribute(const Canvas& canvas, const char* QPS_NULLABLE attr);
+bool CanvasWrite(const Canvas& canvas, const char* QPS_NULLABLE path);
+QPS_NODISCARD Status CanvasToDataUrl(const Canvas& canvas,
+                                     const char* QPS_NULLABLE type,
+                                     UniqueCString& out_url);
+void CanvasSetOnDraw(Canvas& canvas, OnDrawFn QPS_NULLABLE fn,
+                     void* QPS_NULLABLE user_data);
 void CanvasInvokeOnDraw(Canvas& canvas);
 
 // --- Context2D ---
-Context* ContextCreate(Canvas& canvas);
-void ContextDestroy(Context* ctx);
+void ContextDestroy(Context* QPS_NULLABLE ctx);
 
-Canvas* ContextCanvas(const Context& ctx);
+struct ContextDeleter {
+  static void Destroy(Context* QPS_NONNULL ctx) { ContextDestroy(ctx); }
+};
+
+typedef UniquePtr<Context, ContextDeleter> UniqueContext;
+
+QPS_NODISCARD Status ContextCreate(Canvas& canvas, UniqueContext& out);
+
+Canvas* QPS_NULLABLE ContextCanvas(const Context& ctx);
 void ContextDetachCanvas(Context& ctx);
 void ContextRebind(Context& ctx);
-BLContextCore* ContextBl(Context& ctx);
+BLContextCore* QPS_NONNULL ContextBl(Context& ctx);
 
 bool ContextSave(Context& ctx);
 void ContextRestore(Context& ctx);
@@ -78,7 +97,8 @@ void ContextCreateRadialGradient(Context& ctx, double x0, double y0, double r0,
                                  double x1, double y1, double r1,
                                  Style& out_style);
 void ContextCreatePattern(Context& ctx, const Canvas& image,
-                          const char* repetition, Style& out_style);
+                          const char* QPS_NULLABLE repetition,
+                          Style& out_style);
 
 void ContextClearRect(Context& ctx, double x, double y, double w, double h);
 void ContextFillRect(Context& ctx, double x, double y, double w, double h);
@@ -100,17 +120,17 @@ void ContextRect(Context& ctx, double x, double y, double w, double h);
 bool ContextArc(Context& ctx, double x, double y, double radius,
                 double start_angle, double end_angle, bool anticlockwise);
 
-void ContextFill(Context& ctx, const char* fill_rule);
+void ContextFill(Context& ctx, const char* QPS_NULLABLE fill_rule);
 void ContextStroke(Context& ctx);
-void ContextClip(Context& ctx, const char* fill_rule);
+void ContextClip(Context& ctx, const char* QPS_NULLABLE fill_rule);
 bool ContextIsPointInPath(Context& ctx, double x, double y,
-                          const char* fill_rule);
+                          const char* QPS_NULLABLE fill_rule);
 
-void ContextFillText(Context& ctx, const char* text, double x, double y,
-                     bool has_max_width, double max_width);
-void ContextStrokeText(Context& ctx, const char* text, double x, double y,
-                       bool has_max_width, double max_width);
-TextMetrics ContextMeasureText(Context& ctx, const char* text);
+void ContextFillText(Context& ctx, const char* QPS_NULLABLE text, double x,
+                     double y, bool has_max_width, double max_width);
+void ContextStrokeText(Context& ctx, const char* QPS_NULLABLE text, double x,
+                       double y, bool has_max_width, double max_width);
+TextMetrics ContextMeasureText(Context& ctx, const char* QPS_NULLABLE text);
 
 void ContextDrawImageXy(Context& ctx, const BLImageCore& image, double dx,
                         double dy);
@@ -119,42 +139,47 @@ void ContextDrawImageRect(Context& ctx, const BLImageCore& image,
 void ContextDrawImageSub(Context& ctx, const BLImageCore& image,
                          const BLRect& dst, const BLRectI& src);
 
-ImageData ContextGetImageData(Context& ctx, int sx, int sy, int sw, int sh);
+QPS_NODISCARD Status ContextGetImageData(Context& ctx, int sx, int sy, int sw,
+                                         int sh, UniquePtr<uint8_t>& out_pixels,
+                                         size_t& out_len);
 void ContextPutImageData(Context& ctx, const ImageData& data, int dx, int dy,
                          const BLRectI& dirty_rect);
 
 bool ContextGetImageSmoothingEnabled(const Context& ctx);
 void ContextSetImageSmoothingEnabled(Context& ctx, bool enabled);
 
-void ContextSetLineDash(Context& ctx, const double* segments, size_t count);
-// Allocates and returns array of doubles (caller frees). Sets out_count.
-double* ContextGetLineDash(const Context& ctx, size_t& out_count);
+void ContextSetLineDash(Context& ctx, const double* QPS_NULLABLE segments,
+                        size_t count);
+QPS_NODISCARD Status ContextGetLineDash(const Context& ctx,
+                                        UniquePtr<double>& out_segs,
+                                        size_t& out_count);
 double ContextGetLineDashOffset(const Context& ctx);
 void ContextSetLineDashOffset(Context& ctx, double offset);
 
 double ContextGetLineWidth(const Context& ctx);
 void ContextSetLineWidth(Context& ctx, double width);
-const char* ContextGetLineCap(const Context& ctx);
-void ContextSetLineCap(Context& ctx, const char* cap);
-const char* ContextGetLineJoin(const Context& ctx);
-void ContextSetLineJoin(Context& ctx, const char* join);
+const char* QPS_NONNULL ContextGetLineCap(const Context& ctx);
+void ContextSetLineCap(Context& ctx, const char* QPS_NULLABLE cap);
+const char* QPS_NONNULL ContextGetLineJoin(const Context& ctx);
+void ContextSetLineJoin(Context& ctx, const char* QPS_NULLABLE join);
 double ContextGetMiterLimit(const Context& ctx);
 void ContextSetMiterLimit(Context& ctx, double limit);
 double ContextGetGlobalAlpha(const Context& ctx);
 void ContextSetGlobalAlpha(Context& ctx, double alpha);
-const char* ContextGetGlobalCompositeOperation(const Context& ctx);
-void ContextSetGlobalCompositeOperation(Context& ctx, const char* op);
+const char* QPS_NONNULL ContextGetGlobalCompositeOperation(const Context& ctx);
+void ContextSetGlobalCompositeOperation(Context& ctx,
+                                        const char* QPS_NULLABLE op);
 
-const char* ContextGetFont(const Context& ctx);
-void ContextSetFont(Context& ctx, const char* font);
-const char* ContextGetTextAlign(const Context& ctx);
-void ContextSetTextAlign(Context& ctx, const char* align);
-const char* ContextGetTextBaseline(const Context& ctx);
-void ContextSetTextBaseline(Context& ctx, const char* baseline);
-const char* ContextGetDirection(const Context& ctx);
-void ContextSetDirection(Context& ctx, const char* dir);
-const char* ContextGetLetterSpacing(const Context& ctx);
-void ContextSetLetterSpacing(Context& ctx, const char* spacing);
+const char* QPS_NONNULL ContextGetFont(const Context& ctx);
+void ContextSetFont(Context& ctx, const char* QPS_NULLABLE font);
+const char* QPS_NONNULL ContextGetTextAlign(const Context& ctx);
+void ContextSetTextAlign(Context& ctx, const char* QPS_NULLABLE align);
+const char* QPS_NONNULL ContextGetTextBaseline(const Context& ctx);
+void ContextSetTextBaseline(Context& ctx, const char* QPS_NULLABLE baseline);
+const char* QPS_NONNULL ContextGetDirection(const Context& ctx);
+void ContextSetDirection(Context& ctx, const char* QPS_NULLABLE dir);
+const char* QPS_NONNULL ContextGetLetterSpacing(const Context& ctx);
+void ContextSetLetterSpacing(Context& ctx, const char* QPS_NULLABLE spacing);
 
 void ContextGetFillStyle(const Context& ctx, Style& out_style);
 void ContextSetFillStyle(Context& ctx, const Style& style);

@@ -11,9 +11,9 @@ struct FontRegistry;
 
 FontRegistry& FontRegistryGet();
 
-bool FontRegistryRegisterFile(FontRegistry& reg, const char* path);
-bool FontRegistryRegisterMemory(FontRegistry& reg, const void* data,
-                                size_t size);
+bool FontRegistryRegisterFile(FontRegistry& reg, const char* QPS_NULLABLE path);
+bool FontRegistryRegisterMemory(FontRegistry& reg,
+                                const void* QPS_NULLABLE data, size_t size);
 
 // Resolves `spec` into `out_font` (must already be initialized via
 // bl_font_init).

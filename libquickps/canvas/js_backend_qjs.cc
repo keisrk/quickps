@@ -131,22 +131,15 @@ void CanvasBackend::SetLineDash(Context2dHandle& c2d, const double* segments,
 }
 
 qps::Status CanvasBackend::GetLineDash(const Context2dHandle& c2d,
-                                       OwnedBuf<double>& out_segs,
+                                       UniquePtr<double>& out_segs,
                                        size_t& out_count) {
-  out_segs.reset();
-  out_count = 0;
-  size_t count = 0;
-  double* raw =
-      ContextGetLineDash(reinterpret_cast<const Context&>(c2d), count);
-  out_segs.reset(raw);
-  out_count = count;
-  return qps::kOk;
+  return ContextGetLineDash(reinterpret_cast<const Context&>(c2d), out_segs,
+                            out_count);
 }
 
 qps::Status CanvasBackend::ToDataUrl(const CanvasHandle& cvs, const char* type,
-                                     OwnedBuf<char>& out_url) {
-  out_url.reset(CanvasToDataUrl(reinterpret_cast<const Canvas&>(cvs), type));
-  return out_url.ok() ? qps::kOk : qps::kErrOom;
+                                     UniqueCString& out_url) {
+  return CanvasToDataUrl(reinterpret_cast<const Canvas&>(cvs), type, out_url);
 }
 
 qps::Status CanvasBackend::WriteFile(const CanvasHandle& cvs,

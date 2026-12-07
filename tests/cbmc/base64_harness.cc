@@ -14,8 +14,8 @@ static size_t nondet_size_t(void) { return 3; }
 #endif
 
 static void verify_heap_roundtrip(const uint8_t* input, size_t len) {
-  qps::OwnedBuf<char> enc(qps::Base64Encode(input, len));
-  if (!enc.ok()) {
+  qps::UniqueCString enc;
+  if (qps::Base64Encode(input, len, enc) != qps::kOk) {
     return; /* malloc may fail */
   }
 
@@ -23,8 +23,8 @@ static void verify_heap_roundtrip(const uint8_t* input, size_t len) {
   assert(enc[enc_len] == '\0');
 
   size_t dec_len = 0;
-  qps::OwnedBuf<uint8_t> dec(qps::Base64Decode(enc.get(), enc_len, dec_len));
-  if (!dec.ok()) {
+  qps::UniquePtr<uint8_t> dec;
+  if (qps::Base64Decode(enc.get(), enc_len, dec, dec_len) != qps::kOk) {
     return; /* empty input or malloc may fail */
   }
 

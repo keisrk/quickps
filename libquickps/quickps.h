@@ -12,22 +12,22 @@
 namespace qps {
 
 struct ImageSpec {
-  const char* id;
-  const char* path;
+  const char* QPS_NONNULL id;
+  const char* QPS_NONNULL path;
 };
 
 struct ScopeConfig {
   int width = 640;
   int height = 480;
-  const ImageSpec* images = nullptr;
+  const ImageSpec* QPS_NULLABLE images = nullptr;
   size_t image_count = 0;
-  OnDrawFn on_draw = nullptr;
-  void* on_draw_user_data = nullptr;
+  OnDrawFn QPS_NULLABLE on_draw = nullptr;
+  void* QPS_NULLABLE on_draw_user_data = nullptr;
 };
 
 class QuickPs {
-  JSRuntime* rt_;
-  JSContext* ctx_;
+  JSRuntime* QPS_NULLABLE rt_;
+  JSContext* QPS_NULLABLE ctx_;
   JSValue paper_;
   JSValue canvas_ctor_;
   JSValue c2d_ctor_;
@@ -46,19 +46,21 @@ class QuickPs {
   void Terminate();
 
   JSContext& ctx() { return *ctx_; }
-  void DumpError(FILE* out) const;
+  void DumpError(FILE* QPS_NONNULL out) const;
 
-  QPS_NODISCARD qps::Status RegisterImage(const char* id, const char* path);
+  QPS_NODISCARD qps::Status RegisterImage(const char* QPS_NONNULL id,
+                                          const char* QPS_NONNULL path);
   QPS_NODISCARD qps::Status CreateCanvas(int width, int height,
                                          JsValGuard& out_canvas);
   QPS_NODISCARD qps::Status DefineScope(const ScopeConfig& config,
                                         JsValGuard& out_canvas);
   QPS_NODISCARD qps::Status Setup(JsValGuard& canvas, JsValGuard& out_scope);
-  QPS_NODISCARD qps::Status Compile(const char* source, JsValGuard& out_code);
+  QPS_NODISCARD qps::Status Compile(const char* QPS_NONNULL source,
+                                    JsValGuard& out_code);
   QPS_NODISCARD qps::Status Execute(const JsValGuard& scope,
                                     const JsValGuard& code);
   QPS_NODISCARD qps::Status ExportSvg(const JsValGuard& scope,
-                                      OwnedBuf<char>& out_svg);
+                                      UniqueCString& out_svg);
 };
 
 }  // namespace qps

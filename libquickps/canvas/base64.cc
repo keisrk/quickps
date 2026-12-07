@@ -55,20 +55,22 @@ size_t Base64EncodeBuf(const uint8_t* data, size_t len, char* out,
   return o;
 }
 
-char* Base64Encode(const uint8_t* data, size_t len) {
+Status Base64Encode(const uint8_t* data, size_t len, UniqueCString& out) {
+  out.reset();
   size_t enc_len = Base64EncodedLen(len);
   if (len > 0 && enc_len == 0) {
-    return nullptr;
+    return kErrInvalidArg;
   }
   if (enc_len == SIZE_MAX) {
-    return nullptr;
+    return kErrOom;
   }
-  char* out = static_cast<char*>(malloc(enc_len + 1u));
-  if (out == nullptr) {
-    return nullptr;
+  UniqueCString tmp(static_cast<char*>(malloc(enc_len + 1u)));
+  if (!tmp.ok()) {
+    return kErrOom;
   }
-  Base64EncodeBuf(data, len, out, enc_len + 1u);
-  return out;
+  Base64EncodeBuf(data, len, tmp.get(), enc_len + 1u);
+  out.swap(tmp);
+  return kOk;
 }
 int base64_char_value(unsigned char c) {
   if (c >= 'A' && c <= 'Z') {
@@ -120,18 +122,21 @@ size_t Base64DecodeBuf(const char* in, size_t in_len, uint8_t* out,
   return o;
 }
 
-uint8_t* Base64Decode(const char* in, size_t in_len, size_t& out_len) {
+Status Base64Decode(const char* in, size_t in_len, UniquePtr<uint8_t>& out,
+                    size_t& out_len) {
+  out.reset();
   out_len = 0;
   if (in == nullptr || in_len == 0) {
-    return nullptr;
+    return kErrInvalidArg;
   }
   size_t max_out = (in_len / 4u) * 3u + 3u;
-  uint8_t* out = static_cast<uint8_t*>(malloc(max_out));
-  if (out == nullptr) {
-    return nullptr;
+  UniquePtr<uint8_t> tmp(static_cast<uint8_t*>(malloc(max_out)));
+  if (!tmp.ok()) {
+    return kErrOom;
   }
-  out_len = Base64DecodeBuf(in, in_len, out, max_out);
-  return out;
+  out_len = Base64DecodeBuf(in, in_len, tmp.get(), max_out);
+  out.swap(tmp);
+  return kOk;
 }
 
 }  // namespace qps

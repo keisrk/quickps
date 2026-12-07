@@ -84,8 +84,8 @@ class ImageList {
       cap_ = new_cap;
     }
 
-    qps::OwnedBuf<char> id;
-    qps::OwnedBuf<char> path;
+    qps::UniqueCString id;
+    qps::UniqueCString path;
 
     const char* eq = strchr(spec, '=');
     if (eq != nullptr) {
@@ -133,11 +133,11 @@ bool FileExists(const char* path) {
   return stat(path, &st) == 0;
 }
 
-qps::Status ReadAllStream(FILE* fp, qps::OwnedBuf<char>& out) {
+qps::Status ReadAllStream(FILE* fp, qps::UniqueCString& out) {
   out.reset();
   size_t cap = 4096u;
   size_t len = 0;
-  qps::OwnedBuf<char> buf(static_cast<char*>(malloc(cap)));
+  qps::UniqueCString buf(static_cast<char*>(malloc(cap)));
   if (!buf.ok()) {
     return qps::kErrOom;
   }
@@ -146,7 +146,7 @@ qps::Status ReadAllStream(FILE* fp, qps::OwnedBuf<char>& out) {
     len += n;
     if (cap - len - 1u == 0) {
       cap *= 2u;
-      if (!buf.reallocate(cap)) {
+      if (!qps::ReallocateBuf(buf, cap)) {
         return qps::kErrOom;
       }
     }
@@ -183,7 +183,7 @@ bool RunCompiler(FILE* input, const char* output_path, int width, int height,
     }
   }
 
-  qps::OwnedBuf<char> source;
+  qps::UniqueCString source;
   qps::Status err = ReadAllStream(input, source);
   if (err != qps::kOk) {
     qps::LogError("[%s] Failed to read input", qps::StatusName(err));
@@ -197,7 +197,7 @@ bool RunCompiler(FILE* input, const char* output_path, int width, int height,
     return false;
   }
 
-  qps::OwnedBuf<qps::ImageSpec> specs;
+  qps::UniquePtr<qps::ImageSpec> specs;
   if (images.size() > 0) {
     specs.reset(static_cast<qps::ImageSpec*>(
         malloc(images.size() * sizeof(qps::ImageSpec))));
@@ -260,14 +260,14 @@ bool RunCompiler(FILE* input, const char* output_path, int width, int height,
   }
 
   if (HasSvgExtension(output_path)) {
-    qps::OwnedBuf<char> svg;
+    qps::UniqueCString svg;
     err = qps.ExportSvg(scope, svg);
     if (err != qps::kOk) {
       qps::LogError("[%s] ExportSvg failed", qps::StatusName(err));
       qps.DumpError(stderr);
       return false;
     }
-    qps::OwnedFile out(fopen(output_path, "wb"));
+    qps::UniqueFile out(fopen(output_path, "wb"));
     if (!out.ok()) {
       qps::LogError("Failed to open output file: %s", output_path);
       return false;
@@ -340,7 +340,7 @@ int main(int argc, char** argv) {
   if (strcmp(input_path, "-") == 0) {
     ok = RunCompiler(stdin, output_path, width, height, images);
   } else {
-    qps::OwnedFile fp(fopen(input_path, "rb"));
+    qps::UniqueFile fp(fopen(input_path, "rb"));
     if (!fp.ok()) {
       qps::LogError("Failed to open input file: %s", input_path);
       return EXIT_FAILURE;

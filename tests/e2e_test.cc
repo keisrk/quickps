@@ -57,7 +57,7 @@ TEST_F(E2eTest, ExportSvg) {
   ASSERT_EQ(qps_.Compile(kSource, code), qps::kOk);
   ASSERT_EQ(qps_.Execute(scope, code), qps::kOk);
 
-  qps::OwnedBuf<char> svg_buf;
+  qps::UniqueCString svg_buf;
   ASSERT_EQ(qps_.ExportSvg(scope, svg_buf), qps::kOk);
   ASSERT_TRUE(svg_buf.ok());
   std::string svg(svg_buf.get());

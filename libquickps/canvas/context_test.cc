@@ -44,19 +44,17 @@ class CanvasRenderingContext2dTest : public ::testing::Test {
 };
 
 TEST_F(CanvasRenderingContext2dTest, Blend2dApi) {
-  qps::Canvas* canvas = qps::CanvasCreate(600, 480);
-  ASSERT_NE(canvas, nullptr);
-  qps::Context* ctx = qps::ContextCreate(*canvas);
-  ASSERT_NE(ctx, nullptr);
-  qps::ContextDestroy(ctx);
-  qps::CanvasDestroy(canvas);
+  qps::UniqueCanvas canvas;
+  ASSERT_EQ(qps::CanvasCreate(600, 480, canvas), qps::kOk);
+  qps::UniqueContext ctx;
+  ASSERT_EQ(qps::ContextCreate(*canvas, ctx), qps::kOk);
 }
 
 TEST_F(CanvasRenderingContext2dTest, ClipShim) {
-  qps::Canvas* canvas = qps::CanvasCreate(100, 100);
-  ASSERT_NE(canvas, nullptr);
-  qps::Context* ctx = qps::ContextCreate(*canvas);
-  ASSERT_NE(ctx, nullptr);
+  qps::UniqueCanvas canvas;
+  ASSERT_EQ(qps::CanvasCreate(100, 100, canvas), qps::kOk);
+  qps::UniqueContext ctx;
+  ASSERT_EQ(qps::ContextCreate(*canvas, ctx), qps::kOk);
 
   ASSERT_TRUE(qps::ContextSave(*ctx));
   qps::ContextBeginPath(*ctx);
@@ -85,9 +83,6 @@ TEST_F(CanvasRenderingContext2dTest, ClipShim) {
   ASSERT_EQ(bl_image_get_data(qps::CanvasSurface(*canvas), &data), BL_SUCCESS);
   pixels = static_cast<const uint32_t*>(data.pixel_data);
   EXPECT_EQ(pixels[10 * stride + 10], 0xFF00FF00U);
-
-  qps::ContextDestroy(ctx);
-  qps::CanvasDestroy(canvas);
 }
 
 TEST_F(CanvasRenderingContext2dTest, CreateCanvasAndGetContextJSInterop) {

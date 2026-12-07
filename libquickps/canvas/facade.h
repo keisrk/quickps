@@ -5,6 +5,7 @@
 
 #include "libquickps/canvas/context.h"
 #include "libquickps/canvas/image.h"
+#include "libquickps/status.h"
 
 namespace qps {
 
@@ -19,10 +20,11 @@ JSValue RegisterContext2dClass(JSContext& ctx);
 JSValue RegisterImageClass(JSContext& ctx);
 JSValue NewCreateCanvasFn(JSContext& ctx);
 
-// Extract opaque pointers from JS values (returns nullptr on type mismatch).
-Canvas* JsGetCanvas(JSContext& ctx, JSValueConst val);
-Context* JsGetContext2d(JSContext& ctx, JSValueConst val);
-Image* JsGetImage(JSContext& ctx, JSValueConst val);
+// Extract non-owning opaque pointers from JS values (returns nullptr on type
+// mismatch).
+Canvas* QPS_NULLABLE JsGetCanvas(JSContext& ctx, JSValueConst val);
+Context* QPS_NULLABLE JsGetContext2d(JSContext& ctx, JSValueConst val);
+Image* QPS_NULLABLE JsGetImage(JSContext& ctx, JSValueConst val);
 
 }  // namespace qps
 

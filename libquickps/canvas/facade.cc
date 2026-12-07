@@ -166,12 +166,12 @@ JSValue js_image_ctor(JSContext* ctx, JSValueConst new_target, int argc,
   JS_FreeValue(ctx, proto);
   if (JS_IsException(obj)) return JS_EXCEPTION;
 
-  Image* img = ImageCreate(w, h);
-  if (img == nullptr) {
+  UniqueImage img;
+  if (ImageCreate(w, h, img) != kOk) {
     JS_FreeValue(ctx, obj);
     return JS_ThrowOutOfMemory(ctx);
   }
-  JS_SetOpaque(obj, img);
+  JS_SetOpaque(obj, img.release());
   return obj;
 }
 JSValue js_image_get_src(JSContext* ctx, JSValueConst this_val) {
@@ -347,12 +347,12 @@ JSValue js_c2d_ctor(JSContext* ctx, JSValueConst new_target, int argc,
   JS_FreeValue(ctx, proto);
   if (JS_IsException(obj)) return JS_EXCEPTION;
 
-  Context* c2d = ContextCreate(*canvas);
-  if (c2d == nullptr) {
+  UniqueContext c2d;
+  if (ContextCreate(*canvas, c2d) != kOk) {
     JS_FreeValue(ctx, obj);
     return JS_ThrowOutOfMemory(ctx);
   }
-  JS_SetOpaque(obj, c2d);
+  JS_SetOpaque(obj, c2d.release());
   return obj;
 }
 
@@ -1170,8 +1170,9 @@ JSValue js_c2d_get_image_data(JSContext* ctx, JSValueConst this_val, int argc,
     return JS_ThrowRangeError(ctx, "Invalid getImageData dimensions");
   }
 
-  ImageData buf = ContextGetImageData(*c2d, sx, sy, sw, sh);
-  qps::OwnedBuf<uint8_t> buf_guard(buf.data);
+  qps::UniquePtr<uint8_t> pixels;
+  size_t pixels_len = 0;
+  (void)ContextGetImageData(*c2d, sx, sy, sw, sh, pixels, pixels_len);
   size_t length = static_cast<size_t>(sw) * static_cast<size_t>(sh) * 4u;
   qps::JsValGuard len_val(*ctx, JS_NewInt32(ctx, static_cast<int32_t>(length)));
   JSValue len_arg = len_val.get();
@@ -1189,9 +1190,9 @@ JSValue js_c2d_get_image_data(JSContext* ctx, JSValueConst this_val, int argc,
   if (!ab.is_exception()) {
     size_t ab_size = 0;
     uint8_t* raw = JS_GetArrayBuffer(ctx, &ab_size, ab.get());
-    if (raw != nullptr && buf.data != nullptr) {
-      size_t copy_len = buf.data_len < byte_length ? buf.data_len : byte_length;
-      memcpy(raw + byte_offset, buf.data, copy_len);
+    if (raw != nullptr && pixels.ok()) {
+      size_t copy_len = pixels_len < byte_length ? pixels_len : byte_length;
+      memcpy(raw + byte_offset, pixels.get(), copy_len);
     }
   }
 
@@ -1387,23 +1388,21 @@ JSValue js_canvas_ctor(JSContext* ctx, JSValueConst new_target, int argc,
   if (argc >= 1 && JS_ToInt32(ctx, &width, argv[0]) != 0) return JS_EXCEPTION;
   if (argc >= 2 && JS_ToInt32(ctx, &height, argv[1]) != 0) return JS_EXCEPTION;
 
-  Canvas* cvs = CanvasCreate(width, height);
-  if (cvs == nullptr) {
+  UniqueCanvas cvs;
+  if (CanvasCreate(width, height, cvs) != kOk) {
     return JS_ThrowRangeError(ctx, "Invalid canvas dimensions");
   }
 
   JSValue proto = JS_GetPropertyStr(ctx, new_target, "prototype");
   if (JS_IsException(proto)) {
-    CanvasDestroy(cvs);
     return JS_EXCEPTION;
   }
   JSValue obj = JS_NewObjectProtoClass(ctx, proto, g_canvas_class_id);
   JS_FreeValue(ctx, proto);
   if (JS_IsException(obj)) {
-    CanvasDestroy(cvs);
     return JS_EXCEPTION;
   }
-  JS_SetOpaque(obj, cvs);
+  JS_SetOpaque(obj, cvs.release());
   return obj;
 }
 JSValue js_create_canvas(JSContext* ctx, JSValueConst this_val, int argc,
@@ -1418,16 +1417,15 @@ JSValue js_create_canvas(JSContext* ctx, JSValueConst this_val, int argc,
   if (argc >= 2 && !JS_IsUndefined(argv[1])) {
     if (JS_ToInt32(ctx, &height, argv[1]) != 0) return JS_EXCEPTION;
   }
-  Canvas* cvs = CanvasCreate(width, height);
-  if (cvs == nullptr) {
+  UniqueCanvas cvs;
+  if (CanvasCreate(width, height, cvs) != kOk) {
     return JS_ThrowRangeError(ctx, "Invalid canvas dimensions");
   }
   JSValue obj = JS_NewObjectClass(ctx, g_canvas_class_id);
   if (JS_IsException(obj)) {
-    CanvasDestroy(cvs);
     return JS_EXCEPTION;
   }
-  JS_SetOpaque(obj, cvs);
+  JS_SetOpaque(obj, cvs.release());
   return obj;
 }
 
@@ -1450,14 +1448,13 @@ JSValue js_canvas_get_context(JSContext* ctx, JSValueConst this_val, int argc,
     return cached.release();
   }
 
-  Context* c2d = ContextCreate(*cvs);
-  if (c2d == nullptr) return JS_ThrowOutOfMemory(ctx);
+  UniqueContext c2d;
+  if (ContextCreate(*cvs, c2d) != kOk) return JS_ThrowOutOfMemory(ctx);
   JSValue obj = JS_NewObjectClass(ctx, g_context2d_class_id);
   if (JS_IsException(obj)) {
-    ContextDestroy(c2d);
     return JS_EXCEPTION;
   }
-  JS_SetOpaque(obj, c2d);
+  JS_SetOpaque(obj, c2d.release());
 
   JS_DefinePropertyValueStr(ctx, obj, "canvas", JS_DupValue(ctx, this_val),
                             JS_PROP_ENUMERABLE | JS_PROP_CONFIGURABLE);

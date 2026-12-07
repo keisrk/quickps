@@ -15,6 +15,10 @@ project(
 cxx = meson.get_compiler('cpp')
 m_dep = cxx.find_library('m', required: false)
 embed_warn_args = cxx.get_supported_arguments(['-Wno-c23-extensions'])
+add_project_arguments(
+    cxx.get_supported_arguments(['-Wno-nullability-extension']),
+    language: 'cpp',
+)
 
 blend2d_dep = dependency('blend2d')
 gtest_dep = dependency('gtest_main', fallback: ['gtest', 'gtest_main_dep'])

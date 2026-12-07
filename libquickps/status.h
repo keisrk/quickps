@@ -9,6 +9,14 @@
 #define QPS_NODISCARD
 #endif
 
+#if defined(__clang__) && !defined(__CPROVER__)
+#define QPS_NULLABLE _Nullable
+#define QPS_NONNULL _Nonnull
+#else
+#define QPS_NULLABLE
+#define QPS_NONNULL
+#endif
+
 namespace qps {
 
 typedef uint32_t Status;
@@ -71,7 +79,7 @@ enum CliErr : uint32_t {
       3,
 };
 
-const char* StatusName(Status status);
+const char* QPS_NONNULL StatusName(Status status);
 
 }  // namespace qps
 

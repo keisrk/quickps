@@ -56,14 +56,15 @@ struct ParsedFontSpec {
 
 void InitDefaultFontSpec(ParsedFontSpec& spec);
 
-QPS_NODISCARD bool TryParseCssFont(const char* input, size_t len,
+QPS_NODISCARD bool TryParseCssFont(const char* QPS_NULLABLE input, size_t len,
                                    ParsedFontSpec& out);
-QPS_NODISCARD bool TryParseCssFont(const char* input, ParsedFontSpec& out);
+QPS_NODISCARD bool TryParseCssFont(const char* QPS_NULLABLE input,
+                                   ParsedFontSpec& out);
 
-QPS_NODISCARD bool TryParseCssLetterSpacing(const char* input, size_t len,
-                                            double font_size_px,
+QPS_NODISCARD bool TryParseCssLetterSpacing(const char* QPS_NULLABLE input,
+                                            size_t len, double font_size_px,
                                             double& out_px);
-QPS_NODISCARD bool TryParseCssLetterSpacing(const char* input,
+QPS_NODISCARD bool TryParseCssLetterSpacing(const char* QPS_NULLABLE input,
                                             double font_size_px,
                                             double& out_px);
 

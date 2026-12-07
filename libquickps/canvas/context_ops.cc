@@ -19,7 +19,7 @@ int ClampToRange(int64_t v, int max_val) {
 }  // namespace context_ops_detail
 
 qps::Status ContextGetImageData(RenderCtxHandle& ctx, int sx, int sy, int sw,
-                                int sh, OwnedBuf<uint8_t>& out_pixels,
+                                int sh, UniquePtr<uint8_t>& out_pixels,
                                 size_t& out_len) {
   out_pixels.reset();
   out_len = 0;
@@ -28,7 +28,7 @@ qps::Status ContextGetImageData(RenderCtxHandle& ctx, int sx, int sy, int sw,
     return qps::kCanvasErrInvalidDim;
   }
   size_t total = static_cast<size_t>(sw) * static_cast<size_t>(sh) * 4u;
-  OwnedBuf<uint8_t> buf(static_cast<uint8_t*>(calloc(total, 1u)));
+  UniquePtr<uint8_t> buf(static_cast<uint8_t*>(calloc(total, 1u)));
   if (!buf.ok()) {
     return qps::kErrOom;
   }
@@ -151,6 +151,9 @@ void ContextPutImageData(RenderCtxHandle& ctx, const PixelData& data, int dx,
 
 void ContextSetLineDash(RenderCtxHandle& ctx, const double* segments,
                         size_t count) {
+  if (segments == nullptr) {
+    count = 0;
+  }
   for (size_t i = 0; i < count; i++) {
     double v = segments[i];
     // IEEE-754 finite check without <math.h> (CBMC C++11 compatibility).
@@ -170,7 +173,7 @@ void ContextSetLineDash(RenderCtxHandle& ctx, const double* segments,
 }
 
 qps::Status ContextGetLineDash(const RenderCtxHandle& ctx,
-                               OwnedBuf<double>& out_segs, size_t& out_count) {
+                               UniquePtr<double>& out_segs, size_t& out_count) {
   out_segs.reset();
   out_count = 0;
   DashArray dash;
@@ -179,7 +182,7 @@ qps::Status ContextGetLineDash(const RenderCtxHandle& ctx,
   if (n == 0) {
     return qps::kOk;
   }
-  OwnedBuf<double> tmp(static_cast<double*>(malloc(n * sizeof(double))));
+  UniquePtr<double> tmp(static_cast<double*>(malloc(n * sizeof(double))));
   if (!tmp.ok()) {
     return qps::kErrOom;
   }

@@ -101,7 +101,7 @@ void scan_dir_recursive(FontRegistry* reg, const char* dir_path, int depth) {
     size_t dlen = strlen(dir_path);
     size_t nlen = strlen(ent->d_name);
     size_t full_len = dlen + 1u + nlen + 1u;
-    qps::OwnedBuf<char> full(static_cast<char*>(malloc(full_len)));
+    qps::UniqueCString full(static_cast<char*>(malloc(full_len)));
     if (!full.ok()) {
       continue;
     }

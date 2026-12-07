@@ -17,10 +17,11 @@ char* replace_str(char* old, const char* val) {
 
 }  // namespace
 
-Image* ImageCreate(int width, int height) {
-  Image* img = static_cast<Image*>(calloc(1, sizeof(Image)));
-  if (img == nullptr) {
-    return nullptr;
+Status ImageCreate(int width, int height, UniqueImage& out) {
+  out.reset();
+  UniqueImage img(static_cast<Image*>(calloc(1, sizeof(Image))));
+  if (!img.ok()) {
+    return kErrOom;
   }
   bl_image_init(&img->surface);
   img->src = strdup("");
@@ -28,7 +29,8 @@ Image* ImageCreate(int width, int height) {
   img->width = width;
   img->height = height;
   img->complete = true;
-  return img;
+  out.swap(img);
+  return kOk;
 }
 
 void ImageDestroy(Image* img) {
@@ -53,14 +55,15 @@ bool ImageLoadFromFile(Image& img, const char* path) {
 
 void ImageSetSrc(Image& img, const char* src) {
   img.src = replace_str(img.src, src);
-  if (strncmp(img.src, "data:", 5) == 0) {
+  if (img.src != nullptr && strncmp(img.src, "data:", 5) == 0) {
     const char* comma = strchr(img.src, ',');
     if (comma != nullptr) {
       const char* payload = comma + 1;
       size_t dec_len = 0;
-      qps::OwnedBuf<uint8_t> decoded(
-          qps::Base64Decode(payload, strlen(payload), dec_len));
-      if (decoded.ok() && dec_len > 0) {
+      qps::UniquePtr<uint8_t> decoded;
+      if (qps::Base64Decode(payload, strlen(payload), decoded, dec_len) ==
+              qps::kOk &&
+          dec_len > 0) {
         bl_image_read_from_data(&img.surface, decoded.get(), dec_len, nullptr);
       }
     }

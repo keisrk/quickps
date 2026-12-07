@@ -30,6 +30,7 @@ if cbmc.found() and goto_cc.found()
         depend_files: files(
             '../../libquickps/canvas/base64.h',
             '../../libquickps/owned.h',
+            '../../libquickps/status.h',
         ),
         output: 'cbmc_base64.gb',
         command: [goto_cc] + goto_cc_cpp_args + ['@INPUT@', '-o', '@OUTPUT@'],

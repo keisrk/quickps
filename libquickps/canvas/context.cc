@@ -223,13 +223,14 @@ void draw_with_clip_mask(Context* ctx, draw_op_fn fn, void* user_data) {
 }
 
 /* --- Canvas implementation --- */
-Canvas* CanvasCreate(int width, int height) {
+Status CanvasCreate(int width, int height, UniqueCanvas& out) {
+  out.reset();
   if (width > kMaxCanvasDim || height > kMaxCanvasDim) {
-    return nullptr;
+    return kErrInvalidArg;
   }
-  Canvas* canvas = static_cast<Canvas*>(calloc(1, sizeof(Canvas)));
-  if (canvas == nullptr) {
-    return nullptr;
+  UniqueCanvas canvas(static_cast<Canvas*>(calloc(1, sizeof(Canvas))));
+  if (!canvas.ok()) {
+    return kErrOom;
   }
   canvas->width = width;
   canvas->height = height;
@@ -237,14 +238,13 @@ Canvas* CanvasCreate(int width, int height) {
   if (width > 0 && height > 0) {
     if (bl_image_create(&canvas->surface, width, height, BL_FORMAT_PRGB32) !=
         BL_SUCCESS) {
-      bl_image_destroy(&canvas->surface);
-      free(canvas);
-      return nullptr;
+      return kErrOom;
     }
     qps::BlContext tmp(&canvas->surface, nullptr);
     bl_context_clear_all(tmp.raw());
   }
-  return canvas;
+  out.swap(canvas);
+  return kOk;
 }
 
 void CanvasDestroy(Canvas* canvas) {
@@ -318,9 +318,12 @@ bool CanvasWrite(const Canvas& canvas, const char* path) {
   return bl_image_write_to_file(&canvas.surface, path, nullptr) == BL_SUCCESS;
 }
 
-char* CanvasToDataUrl(const Canvas& canvas, const char* type) {
+Status CanvasToDataUrl(const Canvas& canvas, const char* type,
+                       UniqueCString& out_url) {
+  out_url.reset();
   if (bl_image_is_empty(&canvas.surface)) {
-    return strdup("data:image/png;base64,");
+    out_url.reset(strdup("data:image/png;base64,"));
+    return out_url.ok() ? kOk : kErrOom;
   }
   const char* codec_name = "PNG";
   const char* mime = "image/png";
@@ -344,24 +347,28 @@ char* CanvasToDataUrl(const Canvas& canvas, const char* type) {
   qps::BlArray buffer(BL_OBJECT_TYPE_ARRAY_UINT8);
   if (bl_image_write_to_data(&canvas.surface, buffer.raw(), codec.raw()) !=
       BL_SUCCESS) {
-    return strdup("");
+    out_url.reset(strdup(""));
+    return out_url.ok() ? kOk : kErrOom;
   }
 
   const uint8_t* raw =
       static_cast<const uint8_t*>(bl_array_get_data(buffer.raw()));
   size_t raw_size = bl_array_get_size(buffer.raw());
-  qps::OwnedBuf<char> b64(qps::Base64Encode(raw, raw_size));
-  if (!b64.ok()) {
-    return strdup("");
+  qps::UniqueCString b64;
+  if (qps::Base64Encode(raw, raw_size, b64) != qps::kOk) {
+    out_url.reset(strdup(""));
+    return out_url.ok() ? kOk : kErrOom;
   }
 
   size_t total = strlen("data:") + strlen(mime) + strlen(";base64,") +
                  strlen(b64.get()) + 1u;
-  char* out = static_cast<char*>(malloc(total));
-  if (out != nullptr) {
-    snprintf(out, total, "data:%s;base64,%s", mime, b64.get());
+  UniqueCString out(static_cast<char*>(malloc(total)));
+  if (!out.ok()) {
+    return kErrOom;
   }
-  return out;
+  snprintf(out.get(), total, "data:%s;base64,%s", mime, b64.get());
+  out_url.swap(out);
+  return kOk;
 }
 
 void CanvasSetOnDraw(Canvas& canvas, OnDrawFn fn, void* user_data) {
@@ -377,10 +384,11 @@ void CanvasInvokeOnDraw(Canvas& canvas) {
 
 /* --- Context2D implementation --- */
 
-Context* ContextCreate(Canvas& canvas) {
-  Context* ctx = static_cast<Context*>(calloc(1, sizeof(Context)));
-  if (ctx == nullptr) {
-    return nullptr;
+Status ContextCreate(Canvas& canvas, UniqueContext& out) {
+  out.reset();
+  UniqueContext ctx(static_cast<Context*>(calloc(1, sizeof(Context))));
+  if (!ctx.ok()) {
+    return kErrOom;
   }
   ctx->canvas = &canvas;
   bl_context_init(&ctx->context);
@@ -394,8 +402,9 @@ Context* ContextCreate(Canvas& canvas) {
     bl_context_set_fill_style_rgba(&ctx->context, &black);
     bl_context_set_stroke_style_rgba(&ctx->context, &black);
   }
-  canvas.active_context = ctx;
-  return ctx;
+  canvas.active_context = ctx.get();
+  out.swap(ctx);
+  return kOk;
 }
 
 void ContextDestroy(Context* ctx) {
@@ -1176,19 +1185,11 @@ void ContextDrawImageXy(Context& ctx, const BLImageCore& image, double dx,
   ContextDrawImageSub(ctx, image, dst, src);
 }
 
-ImageData ContextGetImageData(Context& ctx, int sx, int sy, int sw, int sh) {
-  ImageData out = {sw, sh, nullptr, 0};
-
+Status ContextGetImageData(Context& ctx, int sx, int sy, int sw, int sh,
+                           UniquePtr<uint8_t>& out_pixels, size_t& out_len) {
   qps::RenderCtxHandle ref = {
       &ctx.context, ctx.canvas != nullptr ? &ctx.canvas->surface : nullptr};
-  qps::OwnedBuf<uint8_t> pixels;
-  size_t len = 0;
-  qps::Status err = qps::ContextGetImageData(ref, sx, sy, sw, sh, pixels, len);
-  if (err == qps::kOk) {
-    out.data = pixels.release();
-    out.data_len = len;
-  }
-  return out;
+  return qps::ContextGetImageData(ref, sx, sy, sw, sh, out_pixels, out_len);
 }
 
 void ContextPutImageData(Context& ctx, const ImageData& data, int dx, int dy,
@@ -1219,19 +1220,11 @@ void ContextSetLineDash(Context& ctx, const double* segments, size_t count) {
   qps::ContextSetLineDash(ref, segments, count);
 }
 
-double* ContextGetLineDash(const Context& ctx, size_t& out_count) {
-  out_count = 0;
-
+Status ContextGetLineDash(const Context& ctx, UniquePtr<double>& out_segs,
+                          size_t& out_count) {
   qps::RenderCtxHandle ref = {const_cast<BLContextCore*>(&ctx.context),
                               nullptr};
-  qps::OwnedBuf<double> segs;
-  size_t count = 0;
-  qps::Status err = qps::ContextGetLineDash(ref, segs, count);
-  if (err != qps::kOk) {
-    return nullptr;
-  }
-  out_count = count;
-  return segs.release();
+  return qps::ContextGetLineDash(ref, out_segs, out_count);
 }
 
 double ContextGetLineDashOffset(const Context& ctx) {

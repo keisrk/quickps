@@ -45,7 +45,7 @@ static void verify_get_image_data() {
   ctx.dummy = 0;
   int sx = nondet_int();
   int sy = nondet_int();
-  qps::OwnedBuf<uint8_t> pixels;
+  qps::UniquePtr<uint8_t> pixels;
   size_t len = 0;
   qps::Status err = qps::ContextGetImageData(ctx, sx, sy, 1, 1, pixels, len);
   if (err == qps::kOk) {
@@ -86,7 +86,7 @@ static void verify_line_dash() {
   double segs[2] = {3.0, 5.0};
   qps::ContextSetLineDash(ctx, segs, 2u);
 
-  qps::OwnedBuf<double> dash_out;
+  qps::UniquePtr<double> dash_out;
   size_t dash_cnt = 0;
   qps::Status err = qps::ContextGetLineDash(ctx, dash_out, dash_cnt);
   if (err != qps::kOk) {

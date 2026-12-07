@@ -111,11 +111,11 @@ class CanvasBackend {
   static void SetLineDash(Context2dHandle& c2d, const double* segments,
                           size_t count);
   QPS_NODISCARD static qps::Status GetLineDash(const Context2dHandle& c2d,
-                                               OwnedBuf<double>& out_segs,
+                                               UniquePtr<double>& out_segs,
                                                size_t& out_count);
   QPS_NODISCARD static qps::Status ToDataUrl(const CanvasHandle& cvs,
                                              const char* type,
-                                             OwnedBuf<char>& out_url);
+                                             UniqueCString& out_url);
   QPS_NODISCARD static qps::Status WriteFile(const CanvasHandle& cvs,
                                              const char* path);
 };

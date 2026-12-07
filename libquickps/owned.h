@@ -7,20 +7,35 @@
 
 namespace qps {
 
-/* Minimal CBMC-safe RAII wrapper for malloc/calloc/realloc-owned buffers. */
-template <typename T>
-class OwnedBuf {
+struct FreeDeleter {
+  static void Destroy(void* p) { free(p); }
+};
+
+struct FileDeleter {
+  static void Destroy(FILE* fp) { fclose(fp); }
+};
+
+/* Minimal CBMC-safe, Lvalue-only unique ownership pointer (zero-overhead EBO).
+ */
+template <typename T, typename Deleter = FreeDeleter>
+class UniquePtr : private Deleter {
   T* ptr_;
 
  public:
-  OwnedBuf() : ptr_(nullptr) {}
-  explicit OwnedBuf(T* p) : ptr_(p) {}
-  ~OwnedBuf() { free(ptr_); }
-  OwnedBuf(const OwnedBuf&) = delete;
-  OwnedBuf& operator=(const OwnedBuf&) = delete;
+  UniquePtr() : ptr_(nullptr) {}
+  explicit UniquePtr(T* p) : ptr_(p) {}
+  ~UniquePtr() {
+    if (ptr_ != nullptr) {
+      this->Destroy(ptr_);
+    }
+  }
+  UniquePtr(const UniquePtr&) = delete;
+  UniquePtr& operator=(const UniquePtr&) = delete;
 
   T* get() const { return ptr_; }
   bool ok() const { return ptr_ != nullptr; }
+  T& operator*() const { return *ptr_; }
+  T* operator->() const { return ptr_; }
   T& operator[](size_t i) const { return ptr_[i]; }
 
   T* release() {
@@ -31,54 +46,34 @@ class OwnedBuf {
 
   void reset(T* p = nullptr) {
     if (ptr_ != p) {
-      free(ptr_);
+      if (ptr_ != nullptr) {
+        this->Destroy(ptr_);
+      }
       ptr_ = p;
     }
   }
 
-  bool reallocate(size_t count) {
-    T* next = static_cast<T*>(realloc(ptr_, count * sizeof(T)));
-    if (next == nullptr) {
-      return false;
-    }
-    ptr_ = next;
-    return true;
-  }
-
-  void swap(OwnedBuf& other) {
+  void swap(UniquePtr& other) {
     T* tmp = ptr_;
     ptr_ = other.ptr_;
     other.ptr_ = tmp;
   }
 };
 
-/* Minimal CBMC-safe RAII wrapper for stdio FILE* handles. */
-class OwnedFile {
-  FILE* fp_;
+typedef UniquePtr<char, FreeDeleter> UniqueCString;
+typedef UniquePtr<FILE, FileDeleter> UniqueFile;
 
- public:
-  OwnedFile() : fp_(nullptr) {}
-  explicit OwnedFile(FILE* fp) : fp_(fp) {}
-  ~OwnedFile() {
-    if (fp_ != nullptr) {
-      fclose(fp_);
-    }
+template <typename T>
+inline bool ReallocateBuf(UniquePtr<T, FreeDeleter>& buf, size_t count) {
+  T* prev = buf.release();
+  T* next = static_cast<T*>(realloc(prev, count * sizeof(T)));
+  if (next == nullptr) {
+    buf.reset(prev);
+    return false;
   }
-  OwnedFile(const OwnedFile&) = delete;
-  OwnedFile& operator=(const OwnedFile&) = delete;
-
-  FILE* get() const { return fp_; }
-  bool ok() const { return fp_ != nullptr; }
-
-  void reset(FILE* fp = nullptr) {
-    if (fp_ != fp) {
-      if (fp_ != nullptr) {
-        fclose(fp_);
-      }
-      fp_ = fp;
-    }
-  }
-};
+  buf.reset(next);
+  return true;
+}
 
 }  // namespace qps
 

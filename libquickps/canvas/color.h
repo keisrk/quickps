@@ -16,9 +16,10 @@ struct Color {
 };
 
 Color MakeColor(uint32_t rgba);
-QPS_NODISCARD bool TryParseColor(const char* str, size_t len, Color& out);
-QPS_NODISCARD bool TryParseColor(const char* str, Color& out);
-Color ColorFromString(const char* str);
+QPS_NODISCARD bool TryParseColor(const char* QPS_NULLABLE str, size_t len,
+                                 Color& out);
+QPS_NODISCARD bool TryParseColor(const char* QPS_NULLABLE str, Color& out);
+Color ColorFromString(const char* QPS_NULLABLE str);
 bool ColorEquals(Color lhs, Color rhs);
 
 }  // namespace qps

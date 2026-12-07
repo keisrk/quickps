@@ -8,14 +8,14 @@ namespace qps {
 
 QPS_NODISCARD qps::Status ContextGetImageData(RenderCtxHandle& ctx, int sx,
                                               int sy, int sw, int sh,
-                                              OwnedBuf<uint8_t>& out_pixels,
+                                              UniquePtr<uint8_t>& out_pixels,
                                               size_t& out_len);
 void ContextPutImageData(RenderCtxHandle& ctx, const PixelData& data, int dx,
                          int dy, const RectI& dirty_rect);
-void ContextSetLineDash(RenderCtxHandle& ctx, const double* segments,
-                        size_t count);
+void ContextSetLineDash(RenderCtxHandle& ctx,
+                        const double* QPS_NULLABLE segments, size_t count);
 QPS_NODISCARD qps::Status ContextGetLineDash(const RenderCtxHandle& ctx,
-                                             OwnedBuf<double>& out_segs,
+                                             UniquePtr<double>& out_segs,
                                              size_t& out_count);
 
 /* RAII canvas surface lifecycle (creation + resize + teardown under OOM). */

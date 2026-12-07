@@ -61,10 +61,10 @@ JsVal FacadeC2dSetLineDash(JsCtx& ctx, Context2dHandle& c2d, int argc,
     JsBackend::ToUint32(ctx, len_val.get(), len);
   }
 
-  OwnedBuf<double> segs(len > 0
-                            ? static_cast<double*>(malloc(
-                                  static_cast<size_t>(len) * sizeof(double)))
-                            : nullptr);
+  UniquePtr<double> segs(len > 0
+                             ? static_cast<double*>(malloc(
+                                   static_cast<size_t>(len) * sizeof(double)))
+                             : nullptr);
   if (len > 0 && !segs.ok()) {
     return JsBackend::ThrowOom(ctx);
   }
@@ -84,7 +84,7 @@ JsVal FacadeC2dGetLineDash(JsCtx& ctx, const Context2dHandle& c2d, int argc) {
   if (argc != 0) {
     return JsBackend::ThrowTypeError(ctx, "getLineDash takes 0 arguments");
   }
-  OwnedBuf<double> segs;
+  UniquePtr<double> segs;
   size_t count = 0;
   qps::Status err = CanvasBackend::GetLineDash(c2d, segs, count);
   if (err != qps::kOk) {
@@ -106,7 +106,7 @@ JsVal FacadeCanvasToDataUrl(JsCtx& ctx, const CanvasHandle& cvs, int argc,
     if (type_str.ok()) {
       type = type_str.c_str();
     }
-    OwnedBuf<char> url;
+    UniqueCString url;
     qps::Status err = CanvasBackend::ToDataUrl(cvs, type, url);
     if (err != qps::kOk || !url.ok()) {
       return JsBackend::ThrowOom(ctx);
@@ -114,7 +114,7 @@ JsVal FacadeCanvasToDataUrl(JsCtx& ctx, const CanvasHandle& cvs, int argc,
     return JsBackend::NewString(ctx, url.get());
   }
 
-  OwnedBuf<char> url;
+  UniqueCString url;
   qps::Status err = CanvasBackend::ToDataUrl(cvs, type, url);
   if (err != qps::kOk || !url.ok()) {
     return JsBackend::ThrowOom(ctx);

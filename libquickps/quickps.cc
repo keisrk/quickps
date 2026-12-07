@@ -339,7 +339,7 @@ qps::Status QuickPs::Execute(const JsValGuard& scope, const JsValGuard& code) {
 }
 
 qps::Status QuickPs::ExportSvg(const JsValGuard& scope,
-                               OwnedBuf<char>& out_svg) {
+                               UniqueCString& out_svg) {
   out_svg.reset();
   if (ctx_ == nullptr) {
     return qps::kErrInvalidArg;
@@ -359,7 +359,7 @@ qps::Status QuickPs::ExportSvg(const JsValGuard& scope,
   if (!str.ok()) {
     return qps::kErrOom;
   }
-  OwnedBuf<char> tmp(strdup(str.c_str()));
+  UniqueCString tmp(strdup(str.c_str()));
   if (!tmp.ok()) {
     return qps::kErrOom;
   }

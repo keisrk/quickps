@@ -20,10 +20,20 @@ quickps_dep = declare_dependency(
 )
 
 tests = files(
+    'canvas/base64_test.cc',
+    'canvas/bl_test.cc',
     'canvas/color_test.cc',
+    'canvas/context_ops_test.cc',
     'canvas/context_test.cc',
+    'canvas/facade_test.cc',
     'canvas/font_test.cc',
+    'canvas/image_test.cc',
+    'canvas/strutil_test.cc',
+    'canvas/style_test.cc',
+    'logger_test.cc',
+    'qjs_test.cc',
     'quickps_test.cc',
+    'status_test.cc',
 )
 
 unit_test = executable(

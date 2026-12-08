@@ -107,4 +107,35 @@ TEST_F(QuickPsTest, RegisterImageAndResolveViaRaster) {
   }
 }
 
+TEST_F(QuickPsTest, ErrorPathsAndSvgTextRaii) {
+  EXPECT_EQ(qps_.RegisterImage("missing", "/nonexistent/path/to/image.png"),
+            qps::kCanvasErrImageLoad);
+
+  qps::JsValGuard bad_code(qps_.ctx());
+  EXPECT_EQ(qps_.Compile("function ( {", bad_code), qps::kJsErrCompile);
+
+  qps::JsValGuard canvas(qps_.ctx());
+  ASSERT_EQ(qps_.CreateCanvas(100, 100, canvas), qps::kOk);
+  qps::JsValGuard scope(qps_.ctx());
+  ASSERT_EQ(qps_.Setup(canvas, scope), qps::kOk);
+
+  qps::JsValGuard throw_code(qps_.ctx());
+  ASSERT_EQ(qps_.Compile("throw new Error('boom');", throw_code), qps::kOk);
+  EXPECT_EQ(qps_.Execute(scope, throw_code), qps::kJsErrExecute);
+
+  qps::SvgText svg;
+  EXPECT_FALSE(svg.ok());
+  EXPECT_EQ(svg.c_str(), nullptr);
+  ASSERT_EQ(qps_.ExportSvg(scope, svg), qps::kOk);
+  ASSERT_TRUE(svg.ok());
+  EXPECT_NE(std::string(svg.c_str()).find("<svg"), std::string::npos);
+
+  qps::SvgText other;
+  svg.swap(other);
+  EXPECT_FALSE(svg.ok());
+  EXPECT_TRUE(other.ok());
+  other.reset();
+  EXPECT_FALSE(other.ok());
+}
+
 }  // namespace

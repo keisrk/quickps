@@ -1,3 +1,23 @@
+stub_conformance_tests = files(
+    'stubs/js_backend_stub_test.cc',
+    'stubs/render_backend_stub_test.cc',
+)
+
+stub_conformance_exe = executable(
+    'stub_conformance_test',
+    stub_conformance_tests,
+    include_directories: inc,
+    cpp_args: ['-Wno-pedantic'],
+    dependencies: [gtest_dep, quickps_dep],
+)
+
+test(
+    'stub conformance test',
+    stub_conformance_exe,
+    protocol: 'gtest',
+    workdir: meson.current_build_dir(),
+)
+
 cbmc = find_program('cbmc', required: false)
 goto_cc = find_program('goto-cc', required: false)
 src_root = meson.project_source_root()

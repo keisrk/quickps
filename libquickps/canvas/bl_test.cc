@@ -20,7 +20,7 @@ TEST(BlRaiiTest, StackWrappersLifecycle) {
     qps::BlPath path;
     bl_path_move_to(path.raw(), 0.0, 0.0);
     bl_path_line_to(path.raw(), 10.0, 10.0);
-    bl_context_fill_geometry(ctx.raw(), BL_GEOMETRY_TYPE_PATH, path.raw());
+    bl_context_fill_geometry(ctx.raw(), BL_GEOMETRY_TYPE_PATH_D, path.raw());
   }
 
   qps::BlContext default_ctx;

@@ -182,16 +182,36 @@ bool RenderBackend::LockSurfaceWrite(RenderCtxHandle& ctx, SurfaceView& out) {
 
 void RenderBackend::SetStrokeDash(RenderCtxHandle& ctx, const DashArray& dash) {
   if (ctx.bl_ctx != nullptr && dash.raw_impl() != nullptr) {
-    bl_context_set_stroke_dash_array(
-        ctx.bl_ctx, static_cast<const BLArrayCore*>(dash.raw_impl()));
+    size_t n = dash.size();
+    const double* src = dash.data();
+    if (n == 0 || src == nullptr) {
+      bl_context_reset_stroke_dash_array(ctx.bl_ctx);
+      return;
+    }
+    qps::BlArray f32_dash(BL_OBJECT_TYPE_ARRAY_FLOAT32);
+    bl_array_reserve(f32_dash.raw(), n);
+    for (size_t i = 0; i < n; i++) {
+      bl_array_append_f32(f32_dash.raw(), static_cast<float>(src[i]));
+    }
+    bl_context_set_stroke_dash_array_object(ctx.bl_ctx, f32_dash.raw());
   }
 }
 
 void RenderBackend::GetStrokeDash(const RenderCtxHandle& ctx,
                                   DashArray& out_dash) {
   if (ctx.bl_ctx != nullptr && out_dash.raw_impl() != nullptr) {
-    bl_context_get_stroke_dash_array(
-        ctx.bl_ctx, static_cast<BLArrayCore*>(out_dash.raw_impl()));
+    qps::BlStrokeOptions opts;
+    bl_context_get_stroke_options(ctx.bl_ctx, opts.raw());
+    BLArrayCore* dst = static_cast<BLArrayCore*>(out_dash.raw_impl());
+    bl_array_clear(dst);
+    size_t n = bl_stroke_options_get_dash_count(opts.raw());
+    const float* src = bl_stroke_options_get_dash_array(opts.raw());
+    if (n > 0 && src != nullptr) {
+      bl_array_reserve(dst, n);
+      for (size_t i = 0; i < n; i++) {
+        bl_array_append_f64(dst, static_cast<double>(src[i]));
+      }
+    }
   }
 }
 

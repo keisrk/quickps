@@ -1,6 +1,6 @@
 [wrap-git]
 url = https://github.com/asmjit/asmjit.git
-revision = 0464e1c8f1f43c861a0c73d4e59437fff255cdd9
+revision = 278dfe979a2facad7de271ff152af5868dd4d395
 patch_directory = asmjit
 
 [provide]

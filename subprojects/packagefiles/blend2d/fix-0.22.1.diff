@@ -1,0 +1,34 @@
+diff --git a/blend2d/core/context.cpp b/blend2d/core/context.cpp
+index b99c235..32a1c95 100644
+--- a/blend2d/core/context.cpp
++++ b/blend2d/core/context.cpp
+@@ -784,6 +784,7 @@ BL_API_IMPL BLResult bl_context_get_stroke_dash_array(const BLContextCore* self,
+   if (stroke_options._d.is_ref_counted()) {
+     // TRANSMUTE: BLStrokeOptions data (dash-array) into BLArray's data - Impls are the same.
+     BLArrayCore tmp;
++    ObjectLayer::retain_impl(stroke_options._d.dyn.impl.ptr);
+     ObjectLayer::init_dyn(&tmp, BL_OBJECT_TYPE_ARRAY_FLOAT32, BLObjectDetail::kMetaFlagDR, stroke_options._d.dyn.impl.ptr, static_cast<void*>(stroke_options._d.dyn.impl.ptr));
+     ObjectLayer::set_dyn_size(&tmp, ObjectLayer::dyn_size(&stroke_options));
+     ObjectLayer::set_dyn_capacity(&tmp, ObjectLayer::dyn_capacity(&stroke_options));
+diff --git a/blend2d/core/font_manager.cpp b/blend2d/core/font_manager.cpp
+index 4c0b9c8..04421ba 100644
+--- a/blend2d/core/font_manager.cpp
++++ b/blend2d/core/font_manager.cpp
+@@ -363,7 +363,7 @@ BL_API_IMPL bool bl_font_manager_has_face(const BLFontManagerCore* self, const B
+   BL_USING_DETAIL(bl::FontManagerDetail);
+ 
+   BL_ASSERT(ObjectLayer::is_object_valid(self));
+-  BL_ASSERT(self->_d.is_font_face());
++  BL_ASSERT(face->_d.is_font_face());
+ 
+   FontManagerPrivateImpl* self_impl = ObjectLayer::get_impl(self);
+   FontFacePrivateImpl* face_impl = ObjectLayer::get_impl(face);
+@@ -385,7 +385,7 @@ BL_API_IMPL BLResult bl_font_manager_add_face(BLFontManagerCore* self, const BLF
+   BL_USING_DETAIL(bl::FontManagerDetail);
+ 
+   BL_ASSERT(ObjectLayer::is_object_valid(self));
+-  BL_ASSERT(self->_d.is_font_face());
++  BL_ASSERT(face->_d.is_font_face());
+ 
+   if (!face->dcast().is_valid())
+     return bl_make_error(BL_ERROR_FONT_NOT_INITIALIZED);

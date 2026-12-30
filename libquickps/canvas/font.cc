@@ -221,7 +221,7 @@ bool FontRegistry::QuerySingleFamily(const char* family,
                                      const BLFontQueryProperties* props,
                                      BLFontFaceCore* out) {
   size_t fam_len = strlen(family);
-  if (bl_font_manager_query_face(&manager_, family, fam_len, props, out) ==
+  if (bl_font_manager_query_face_cstr(&manager_, family, props, out) ==
       BL_SUCCESS) {
     return true;
   }
@@ -266,9 +266,8 @@ bool FontRegistry::QuerySingleFamily(const char* family,
       }
     }
     unindexed_count_ = write_idx;
-    if (loaded_candidate &&
-        bl_font_manager_query_face(&manager_, family, fam_len, props, out) ==
-            BL_SUCCESS) {
+    if (loaded_candidate && bl_font_manager_query_face_cstr(
+                                &manager_, family, props, out) == BL_SUCCESS) {
       return true;
     }
   }
@@ -281,7 +280,7 @@ bool FontRegistry::QuerySingleFamily(const char* family,
     }
     unindexed_count_ = 0;
     all_files_indexed_ = true;
-    if (bl_font_manager_query_face(&manager_, family, fam_len, props, out) ==
+    if (bl_font_manager_query_face_cstr(&manager_, family, props, out) ==
         BL_SUCCESS) {
       return true;
     }

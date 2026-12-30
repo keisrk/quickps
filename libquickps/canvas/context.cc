@@ -289,9 +289,9 @@ Status Canvas::ToDataUrl(const char* type, DataUrl& out_url) const {
   }
 
   qps::BlImageCodec codec;
-  if (bl_image_codec_find_by_name(codec.raw(), codec_name, strlen(codec_name),
-                                  nullptr) != BL_SUCCESS) {
-    bl_image_codec_find_by_name(codec.raw(), "PNG", 3, nullptr);
+  if (bl_image_codec_find_by_name_cstr(codec.raw(), codec_name, nullptr) !=
+      BL_SUCCESS) {
+    bl_image_codec_find_by_name_cstr(codec.raw(), "PNG", nullptr);
     mime = "image/png";
   }
 
@@ -381,9 +381,6 @@ void Context::Destroy(Context* ctx) {
 
   text_state_destroy(&ctx->text_state_);
   bl_path_destroy(&ctx->path_);
-  /* Work around Blend2D rastercontext.cpp forgetting .dcast() on stroke_options
-   * dtor. */
-  ctx->SetLineDash(nullptr, 0);
   bl_context_end(&ctx->context_);
   bl_context_destroy(&ctx->context_);
   free(ctx);
@@ -1159,22 +1156,22 @@ Status Context::GetLineDash(LineDashBuf& out_segs) const {
 }
 
 double Context::line_dash_offset() const {
-  return bl_context_get_stroke_dash_offset(&context_);
+  return static_cast<double>(bl_context_get_stroke_dash_offset(&context_));
 }
 
 void Context::SetLineDashOffset(double offset) {
   if (isfinite(offset)) {
-    bl_context_set_stroke_dash_offset(&context_, offset);
+    bl_context_set_stroke_dash_offset(&context_, static_cast<float>(offset));
   }
 }
 
 double Context::line_width() const {
-  return bl_context_get_stroke_width(&context_);
+  return static_cast<double>(bl_context_get_stroke_width(&context_));
 }
 
 void Context::SetLineWidth(double width) {
   if (isfinite(width) && width > 0.0) {
-    bl_context_set_stroke_width(&context_, width);
+    bl_context_set_stroke_width(&context_, static_cast<float>(width));
   }
 }
 
@@ -1223,12 +1220,12 @@ void Context::SetLineJoin(const char* join) {
 }
 
 double Context::miter_limit() const {
-  return bl_context_get_stroke_miter_limit(&context_);
+  return static_cast<double>(bl_context_get_stroke_miter_limit(&context_));
 }
 
 void Context::SetMiterLimit(double limit) {
   if (isfinite(limit) && limit > 0.0) {
-    bl_context_set_stroke_miter_limit(&context_, limit);
+    bl_context_set_stroke_miter_limit(&context_, static_cast<float>(limit));
   }
 }
 
